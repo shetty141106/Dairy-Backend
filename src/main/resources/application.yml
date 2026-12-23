@@ -1,0 +1,20 @@
+spring:
+  application:
+    name: dairy-backend
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:local}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:change-this-local-dev-secret-key-at-least-32-chars}
+    access-minutes: ${JWT_ACCESS_MINUTES:15}
+    refresh-days-web: 7
+    refresh-days-mobile: 30
+  timezone: Asia/Kolkata

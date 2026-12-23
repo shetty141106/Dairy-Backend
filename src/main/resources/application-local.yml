@@ -1,0 +1,17 @@
+server:
+  port: 8081
+
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/dairy_db}
+    username: ${DB_USER:dairy_user}
+    password: ${DB_PASSWORD:dairy_password}
+  jpa:
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+
+logging:
+  level:
+    com.sparknity.dairy: DEBUG

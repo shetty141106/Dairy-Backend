@@ -1,0 +1,15 @@
+services:
+  postgres:
+    image: postgres:15
+    container_name: dairy-postgres
+    environment:
+      POSTGRES_DB: dairy_db
+      POSTGRES_USER: dairy_user
+      POSTGRES_PASSWORD: dairy_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata:
