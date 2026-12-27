@@ -1,0 +1,291 @@
+package com.example.dairy_backend.order.service;
+
+import com.example.dairy_backend.branch.entity.DeliverySlot;
+import com.example.dairy_backend.branch.repository.DeliverySlotRepository;
+import com.example.dairy_backend.common.exception.BusinessException;
+import com.example.dairy_backend.common.exception.ErrorCode;
+import com.example.dairy_backend.common.exception.ResourceNotFoundException;
+import com.example.dairy_backend.customer.entity.Customer;
+import com.example.dairy_backend.customer.entity.CustomerAddress;
+import com.example.dairy_backend.customer.service.CustomerService;
+import com.example.dairy_backend.inventory.service.InventoryService;
+import com.example.dairy_backend.order.dto.OrderDtos.*;
+import com.example.dairy_backend.order.entity.*;
+import com.example.dairy_backend.order.repository.OrderRepository;
+import com.example.dairy_backend.order.repository.OrderStatusHistoryRepository;
+import com.example.dairy_backend.product.entity.ProductVariant;
+import com.example.dairy_backend.product.service.ProductService;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.*;
+import java.time.format.DateTimeFormatter;
+import java.util.*;
+
+@Service
+@RequiredArgsConstructor
+public class OrderService {
+
+    private static final ZoneId BUSINESS_ZONE = ZoneId.of("Asia/Kolkata");
+
+    private final OrderRepository orderRepo;
+    private final OrderStatusHistoryRepository historyRepo;
+    private final DeliverySlotRepository slotRepo;
+    private final CustomerService customerService;
+    private final ProductService productService;
+    private final InventoryService inventoryService;
+    private final OrderStateMachine stateMachine;
+    private final ObjectMapper objectMapper;
+
+    // --- Customer Self Orders ---
+    @Transactional
+    public OrderResponse placeCustomerOrder(Long customerId, PlaceOrderRequest req) {
+        Customer customer = customerService.findCustomer(customerId);
+        CustomerAddress address = customerService.findAddress(req.addressId(), customerId);
+        DeliverySlot slot = findSlot(req.slotId());
+        ensureBeforeCutoff(req.deliveryDate(), slot);
+
+        return createOrderInternal(
+                customer, address, slot, req.deliveryDate(),
+                req.paymentMode() != null ? req.paymentMode() : PaymentMode.valueOf(customer.getBillingMode().name()),
+                req.items(), OrderType.ONE_TIME, null, PlacedVia.APP, false, customerId
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public List<OrderResponse> listCustomerOrders(Long customerId) {
+        return orderRepo.findByCustomerUserIdOrderByDeliveryDateDescIdDesc(customerId).stream()
+                .map(this::toOrderResponse).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public OrderResponse getCustomerOrder(Long customerId, Long orderId) {
+        Order order = orderRepo.findByIdAndCustomerUserId(orderId, customerId)
+                .orElseThrow(() -> new ResourceNotFoundException("Order not found"));
+        return toOrderResponse(order);
+    }
+
+    @Transactional
+    public OrderResponse cancelCustomerOrder(Long customerId, Long orderId, String reason) {
+        Order order = orderRepo.findByIdAndCustomerUserId(orderId, customerId)
+                .orElseThrow(() -> new ResourceNotFoundException("Order not found"));
+        ensureBeforeCutoff(order.getDeliveryDate(), order.getSlot());
+        return cancelOrderInternal(order, reason, customerId);
+    }
+
+    // --- Admin Orders ---
+    @Transactional
+    public OrderResponse createAdminOrder(AdminCreateOrderRequest req, Long adminUserId) {
+        Customer customer = customerService.findCustomer(req.customerId());
+        CustomerAddress address = customerService.findAddress(req.addressId(), req.customerId());
+        DeliverySlot slot = findSlot(req.slotId());
+
+        return createOrderInternal(
+                customer, address, slot, req.deliveryDate(),
+                req.paymentMode() != null ? req.paymentMode() : PaymentMode.valueOf(customer.getBillingMode().name()),
+                req.items(), OrderType.ONE_TIME, null, PlacedVia.ADMIN, req.allowShortage(), adminUserId
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public List<OrderResponse> listOrders(Long branchId) {
+        List<Order> list = branchId != null
+                ? orderRepo.findByBranchIdOrderByDeliveryDateDescIdDesc(branchId)
+                : orderRepo.findAll();
+        return list.stream().map(this::toOrderResponse).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public OrderResponse getOrder(Long orderId) {
+        return toOrderResponse(findOrder(orderId));
+    }
+
+    @Transactional
+    public OrderResponse cancelAdminOrder(Long orderId, String reason, Long adminUserId) {
+        return cancelOrderInternal(findOrder(orderId), reason, adminUserId);
+    }
+
+    @Transactional
+    public OrderResponse changeStatus(Long orderId, OrderStatus nextStatus, String reason, Long actorId) {
+        Order order = findOrder(orderId);
+        OrderStatus oldStatus = order.getStatus();
+        stateMachine.validateTransition(oldStatus, nextStatus);
+
+        order.setStatus(nextStatus);
+        order.setUpdatedBy(actorId);
+        orderRepo.save(order);
+
+        recordHistory(order, oldStatus, nextStatus, reason, actorId);
+        return toOrderResponse(order);
+    }
+
+    @Transactional(readOnly = true)
+    public List<OrderHistoryResponse> getHistory(Long orderId) {
+        return historyRepo.findByOrderIdOrderByChangedAtAsc(orderId).stream()
+                .map(h -> new OrderHistoryResponse(
+                        h.getId(), h.getFromStatus(), h.getToStatus(),
+                        h.getReason(), h.getChangedBy(), h.getChangedAt()))
+                .toList();
+    }
+
+    // --- Reusable Internal Creation (also called by Step 9 Subscription Generator) ---
+    @Transactional
+    public OrderResponse createOrderInternal(
+            Customer customer, CustomerAddress address, DeliverySlot slot,
+            LocalDate deliveryDate, PaymentMode paymentMode,
+            List<OrderItemRequest> itemReqs, OrderType orderType,
+            Long subscriptionId, PlacedVia placedVia, boolean allowShortage, Long actorId) {
+
+        Order order = new Order();
+        order.setOrderNo(generateOrderNo(deliveryDate));
+        order.setBranch(customer.getBranch());
+        order.setCustomer(customer);
+        order.setAddress(address);
+        order.setAddressSnapshot(snapshotAddress(address));
+        order.setOrderType(orderType);
+        order.setSubscriptionId(subscriptionId);
+        order.setDeliveryDate(deliveryDate);
+        order.setSlot(slot);
+        order.setStatus(OrderStatus.SCHEDULED);
+        order.setPaymentStatus(PaymentStatus.UNPAID);
+        order.setPaymentMode(paymentMode);
+        order.setPlacedVia(placedVia);
+        order.setCreatedBy(actorId);
+
+        BigDecimal subtotal = BigDecimal.ZERO;
+        BigDecimal totalTax = BigDecimal.ZERO;
+
+        for (OrderItemRequest ir : itemReqs) {
+            ProductVariant v = productService.findVariant(ir.variantId());
+            BigDecimal base = v.getSellingPrice().multiply(ir.quantity()).setScale(2, RoundingMode.HALF_UP);
+            BigDecimal tax = base.multiply(v.getTaxPercent())
+                    .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+
+            OrderItem item = new OrderItem();
+            item.setOrder(order);
+            item.setVariant(v);
+            item.setProductNameSnapshot(v.getProduct().getName() + " - " + v.getPackSize());
+            item.setQuantity(ir.quantity());
+            item.setUnitPrice(v.getSellingPrice());
+            item.setTaxPercent(v.getTaxPercent());
+            item.setLineTotal(base.add(tax));
+            order.getItems().add(item);
+
+            subtotal = subtotal.add(base);
+            totalTax = totalTax.add(tax);
+        }
+
+        order.setSubtotal(subtotal);
+        order.setTaxAmount(totalTax);
+        order.setTotalAmount(subtotal.add(totalTax).add(order.getDeliveryFee()).subtract(order.getDiscount()));
+        order = orderRepo.saveAndFlush(order);
+
+        boolean shortage = false;
+        for (OrderItem item : order.getItems()) {
+            boolean reserved = inventoryService.reserveForOrderItem(
+                    order.getBranch().getId(), item.getVariant().getId(),
+                    item.getId(), item.getQuantity(), allowShortage, actorId
+            );
+            if (!reserved) {
+                shortage = true;
+            }
+        }
+        if (shortage) {
+            order.setStockShortage(true);
+            orderRepo.save(order);
+        }
+
+        recordHistory(order, null, OrderStatus.SCHEDULED, "Order placed via " + placedVia, actorId);
+        return toOrderResponse(order);
+    }
+
+    // --- Helpers ---
+    public Order findOrder(Long id) {
+        return orderRepo.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Order not found"));
+    }
+
+    public void ensureBeforeCutoff(LocalDate deliveryDate, DeliverySlot slot) {
+        LocalDate cutoffDate = deliveryDate.minusDays(slot.getCutoffDaysBefore());
+        ZonedDateTime cutoffMoment = ZonedDateTime.of(cutoffDate, slot.getCutoffTime(), BUSINESS_ZONE);
+        if (ZonedDateTime.now(BUSINESS_ZONE).isAfter(cutoffMoment)) {
+            throw new BusinessException(ErrorCode.ORDER_CUTOFF_PASSED);
+        }
+    }
+
+    private OrderResponse cancelOrderInternal(Order order, String reason, Long actorId) {
+        OrderStatus oldStatus = order.getStatus();
+        stateMachine.validateTransition(oldStatus, OrderStatus.CANCELLED);
+
+        for (OrderItem item : order.getItems()) {
+            inventoryService.releaseOrderItem(item.getId(), "Order cancelled: " + order.getOrderNo(), actorId);
+        }
+
+        order.setStatus(OrderStatus.CANCELLED);
+        order.setCancelReason(reason);
+        order.setCancelledBy(actorId);
+        orderRepo.save(order);
+
+        recordHistory(order, oldStatus, OrderStatus.CANCELLED, reason, actorId);
+        return toOrderResponse(order);
+    }
+
+    private void recordHistory(Order order, OrderStatus from, OrderStatus to, String reason, Long actorId) {
+        OrderStatusHistory h = new OrderStatusHistory();
+        h.setOrder(order);
+        h.setFromStatus(from);
+        h.setToStatus(to);
+        h.setReason(reason);
+        h.setChangedBy(actorId);
+        historyRepo.save(h);
+    }
+
+    private DeliverySlot findSlot(Long slotId) {
+        return slotRepo.findById(slotId)
+                .orElseThrow(() -> new ResourceNotFoundException("Delivery slot not found"));
+    }
+
+    private String generateOrderNo(LocalDate date) {
+        String day = date.format(DateTimeFormatter.BASIC_ISO_DATE);
+        String suffix = UUID.randomUUID().toString().substring(0, 6).toUpperCase();
+        return "ORD-" + day + "-" + suffix;
+    }
+
+    private String snapshotAddress(CustomerAddress a) {
+        try {
+            Map<String, Object> snap = new LinkedHashMap<>();
+            snap.put("label", a.getLabel());
+            snap.put("line1", a.getLine1());
+            snap.put("line2", a.getLine2());
+            snap.put("landmark", a.getLandmark());
+            snap.put("city", a.getCity());
+            snap.put("pincode", a.getPincode());
+            snap.put("contactName", a.getContactName());
+            snap.put("contactPhone", a.getContactPhone());
+            return objectMapper.writeValueAsString(snap);
+        } catch (Exception e) {
+            return "{}";
+        }
+    }
+
+    public OrderResponse toOrderResponse(Order o) {
+        List<OrderItemResponse> itemDtos = o.getItems().stream()
+                .map(i -> new OrderItemResponse(
+                        i.getId(), i.getVariant().getId(), i.getProductNameSnapshot(),
+                        i.getQuantity(), i.getUnitPrice(), i.getTaxPercent(),
+                        i.getLineTotal(), i.getDeliveredQty()))
+                .toList();
+        return new OrderResponse(
+                o.getId(), o.getOrderNo(), o.getBranch().getId(), o.getCustomer().getUserId(),
+                o.getAddress().getId(), o.getAddressSnapshot(), o.getOrderType(),
+                o.getSubscriptionId(), o.getDeliveryDate(), o.getSlot().getId(),
+                o.getStatus(), o.getPaymentStatus(), o.getPaymentMode(),
+                o.getSubtotal(), o.getTaxAmount(), o.getDeliveryFee(), o.getDiscount(),
+                o.getTotalAmount(), o.isStockShortage(), o.getPlacedVia(), o.getVersion(), itemDtos
+        );
+    }
+}
