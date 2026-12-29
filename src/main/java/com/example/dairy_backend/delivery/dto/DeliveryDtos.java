@@ -1,0 +1,77 @@
+package com.example.dairy_backend.delivery.dto;
+
+import com.example.dairy_backend.delivery.entity.DeliveryRunStatus;
+import com.example.dairy_backend.delivery.entity.DeliveryStopStatus;
+import com.example.dairy_backend.delivery.entity.ProofType;
+import jakarta.validation.constraints.NotNull;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+
+public final class DeliveryDtos {
+    private DeliveryDtos() {}
+
+    public record GenerateRunsRequest(
+            @NotNull Long branchId,
+            @NotNull LocalDate deliveryDate,
+            @NotNull Long slotId
+    ) {}
+
+    public record AssignPartnerRequest(@NotNull Long partnerId) {}
+
+    public record CompleteStopRequest(
+            String otp,
+            BigDecimal latitude,
+            BigDecimal longitude
+    ) {}
+
+    public record FailStopRequest(
+            @NotNull Long failureReasonId,
+            String note,
+            BigDecimal latitude,
+            BigDecimal longitude
+    ) {}
+
+    public record CloseRunRequest(@NotNull BigDecimal cashDeposited) {}
+
+    public record PickListItem(
+            Long variantId,
+            String sku,
+            String productName,
+            BigDecimal totalQty
+    ) {}
+
+    public record DeliveryStopResponse(
+            Long id,
+            Long runId,
+            Long orderId,
+            String orderNo,
+            int sequenceNo,
+            DeliveryStopStatus status,
+            ProofType proofType,
+            String addressSnapshot,
+            BigDecimal orderTotal,
+            Instant deliveredAt,
+            Long failureReasonId,
+            String failureNote
+    ) {}
+
+    public record DeliveryRunResponse(
+            Long id,
+            String runNo,
+            Long branchId,
+            Long deliveryAreaId,
+            LocalDate deliveryDate,
+            Long slotId,
+            Long deliveryPartnerId,
+            DeliveryRunStatus status,
+            BigDecimal cashExpected,
+            BigDecimal cashDeposited,
+            Instant startedAt,
+            Instant completedAt,
+            Instant closedAt,
+            List<DeliveryStopResponse> stops
+    ) {}
+}
