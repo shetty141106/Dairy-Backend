@@ -244,3 +244,14 @@ The first local Maven compile reported two missing Spring Data repository method
 - Configured a JSON `AccessDeniedHandler` so authenticated requests lacking the required role/authority return HTTP 403 with the standard `ApiError` response and `FORBIDDEN` code.
 - Added Spring Boot/MockMvc integration tests for unauthenticated access to `/api/v1/auth/me` and a CUSTOMER attempting an admin report endpoint.
 - Direct commit to `master`; tests have not yet been executed against this commit. Verify locally and through GitHub Actions before considering this check complete.
+
+
+## DairyOS web frontend foundation — 31 December 2026
+
+- Created `frontend/` inside this backend repository on branch `feature/dairyos-frontend-foundation`.
+- Added a React 18 + Vite + TypeScript application foundation with Tailwind CSS v4, Framer Motion, GSAP, Three.js / React Three Fiber, Drei, TanStack Query, Axios, React Router, Recharts and Lucide.
+- Added the immersive dark emerald login experience with a Three.js animated scene, responsive layout, reduced-motion CSS fallback and accessible form controls.
+- Added API client wiring for `VITE_API_BASE_URL` (defaults to `http://localhost:8081`), login via `POST /api/v1/auth/login`, current-user lookup via `GET /api/v1/auth/me`, logout and refresh-token rotation.
+- Added a role-aware session display and initial responsive admin workspace shell. The dashboard reads live summary and alert data from `/api/v1/admin/reports/summary` and `/api/v1/admin/reports/alerts`.
+- Orders, subscriptions, inventory, customers, deliveries, branches and settings currently have navigation placeholders only; their screens and API workflows are not implemented yet.
+- This is an initial scaffold, not a completed frontend. Dependencies have not been installed and no local TypeScript build, browser test or end-to-end API verification has been run. Verify the auth response shape and CORS settings locally before treating integration as complete.

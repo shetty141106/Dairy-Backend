@@ -323,3 +323,17 @@ Resolved the two compile errors reported by the first local test run: the invoic
 ## Authentication response handling — 31 December 2026
 
 The merged security configuration now explicitly returns HTTP 401 for unauthenticated requests and HTTP 403 for authenticated users who lack the required role/authority. Both responses use the standard JSON `ApiError` structure. Added MockMvc integration coverage for these two cases. Run ` .\\mvnw.cmd test ` on the updated `master` and confirm GitHub Actions before marking the security verification complete.
+
+
+## DairyOS frontend implementation backlog — 31 December 2026
+
+The first frontend foundation has been scaffolded under `frontend/` on branch `feature/dairyos-frontend-foundation`. Remaining frontend work:
+1. Install dependencies and run `npm run build`; fix TypeScript, lint and browser issues.
+2. Verify login, `/api/v1/auth/me`, refresh-token rotation, logout, token storage policy and CORS against the running backend.
+3. Implement role/permission-aware navigation and distinct OWNER, ADMIN and BRANCH_MANAGER experiences. The backend remains the authority for access and branch scoping.
+4. Replace every placeholder route with real API-backed screens: branches/settings, staff, delivery partners, customers, catalogue, suppliers/procurement, inventory, orders, subscriptions, delivery operations, billing and reporting.
+5. Add pagination, filtering, validation, confirmation flows, error/empty/loading states and accessible reduced-motion behavior.
+6. Add API integration tests, responsive/browser checks and production build/deployment configuration.
+7. Customer and delivery-partner mobile applications remain separate future frontend deliverables; this `frontend/` directory is the admin web application.
+
+The scaffold's dashboard is wired to the existing summary and alert endpoints, but no visual placeholder or mocked data should be presented as a completed business workflow.

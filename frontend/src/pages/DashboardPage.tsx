@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { motion } from 'framer-motion'
-import { Activity, ArrowDownRight, ArrowUpRight, CalendarDays, ChevronDown, CircleAlert, Clock3, Droplets, PackageCheck, RefreshCw, ShoppingBag, Truck } from 'lucide-react'
-import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Activity, ArrowUpRight, CalendarDays, ChevronDown, CircleAlert, Droplets, PackageCheck, RefreshCw, ShoppingBag, Truck } from 'lucide-react'
 import api from '../lib/api'
 
 type Summary = { date: string; todaySales: number; totalTodayOrders: number; ordersByStatus: Record<string, number>; activeSubscriptions: number; deliveriesDone: number; deliveriesPending: number }

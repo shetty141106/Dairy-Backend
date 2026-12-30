@@ -1,5 +1,11 @@
 import axios from 'axios'
 
+declare module 'axios' {
+  export interface InternalAxiosRequestConfig {
+    _retried?: boolean
+  }
+}
+
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:8081',
   headers: { 'Content-Type': 'application/json' },
@@ -16,7 +22,7 @@ api.interceptors.response.use(
   async (error) => {
     const original = error.config
     const refreshToken = sessionStorage.getItem('dairyos.refreshToken')
-    if (error.response?.status === 401 && refreshToken && !original?._retried && !original?.url?.includes('/auth/refresh')) {
+    if (error.response?.status === 401 && refreshToken && original && !original._retried && !original.url?.includes('/auth/refresh')) {
       original._retried = true
       try {
         const { data } = await axios.post(`${api.defaults.baseURL}/api/v1/auth/refresh`, { refreshToken, clientType: 'WEB' })

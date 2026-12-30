@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { Activity, Bell, Boxes, ChevronDown, Command, LayoutDashboard, LogOut, Menu, Milk, Package, PanelLeftClose, Search, Settings2, ShoppingBasket, Truck, Users, X } from 'lucide-react'
+import { Activity, Bell, Boxes, ChevronDown, LayoutDashboard, LogOut, Menu, Milk, Search, Settings2, ShoppingBasket, Truck, Users, X } from 'lucide-react'
 import { motion } from 'framer-motion'
 import type { User } from '../lib/auth'
 import { logout } from '../lib/auth'

@@ -1,4 +1,5 @@
-import { FormEvent, useState } from 'react'
+import { useState } from 'react'
+import type { FormEvent } from 'react'
 import { motion } from 'framer-motion'
 import { ArrowUpRight, Eye, EyeOff, Fingerprint, Leaf, LockKeyhole, ShieldCheck, Sparkles } from 'lucide-react'
 import Scene from '../components/Scene'
@@ -18,7 +19,8 @@ export default function LoginPage({ onLogin }: Props) {
     setLoading(true)
     try { await onLogin(identifier.trim(), password) }
     catch (err) {
-      const message = err instanceof Error ? err.message : 'Unable to sign in. Please try again.'
+      const responseMessage = (err as { response?: { data?: { message?: string; detail?: string } } })?.response?.data
+      const message = responseMessage?.message || responseMessage?.detail || (err instanceof Error ? err.message : 'Unable to sign in. Please try again.')
       setError(message)
     } finally { setLoading(false) }
   }

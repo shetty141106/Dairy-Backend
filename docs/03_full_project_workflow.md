@@ -319,3 +319,14 @@ The Spring Security filter chain uses explicit handlers for authentication and a
 - An authenticated principal that lacks the role/authority required by an endpoint must result in HTTP 403 with a standard JSON `ApiError` carrying code `FORBIDDEN`.
 - These handlers do not replace the existing JWT validation, role checks or branch-scope checks; they make the HTTP response semantics and error payload consistent.
 - MockMvc integration tests cover the unauthenticated `/api/v1/auth/me` request and a CUSTOMER role attempting an admin report endpoint. Run the full Maven suite and CI on the commit before treating this verification as passed.
+
+
+## DairyOS frontend architecture and visual direction — 31 December 2026
+
+The admin web application lives in `frontend/` inside the `Dairy-Backend` repository. The approved design direction is dark luxury: charcoal/forest-green surfaces, emerald lighting, layered glass treatments, immersive but purposeful 3D, polished motion, responsive layouts and reduced-motion support. Premium animation must not obstruct fast operational work or replace accessible controls.
+
+Initial stack: React + Vite + TypeScript, Tailwind CSS v4, Framer Motion, GSAP, Three.js with React Three Fiber/Drei, TanStack Query, Axios, React Router, Recharts and Lucide. API base URL is configured by `VITE_API_BASE_URL` and defaults to `http://localhost:8081` for local development.
+
+Authentication integration follows the existing backend contract: `POST /api/v1/auth/login` with `identifier`, `password`, `clientType: WEB`, and `deviceInfo`; `GET /api/v1/auth/me`; `POST /api/v1/auth/refresh` with `refreshToken` and `clientType: WEB`; and `POST /api/v1/auth/logout` with `refreshToken`. Do not assume frontend role checks replace backend authorization. The backend must continue enforcing permissions and branch scope.
+
+The initial dashboard uses `GET /api/v1/admin/reports/summary` and `GET /api/v1/admin/reports/alerts`. The initial navigation contains placeholders for operational modules; implement each against the real controller DTOs and API contracts before calling it complete. The current scaffold has not yet been installed, built or end-to-end tested.
