@@ -141,4 +141,16 @@ The merged work establishes role/branch authorization, staff administration, del
 
 Module 2 and Module 3 are merged. Do not describe Module 4 as complete until tests pass, review is complete and its PR is explicitly approved and merged.
 
-Update this document whenever a PR is merged or a feature is completed.
+Update this document whenever a PR is merged or a feature is completed. 
+
+## 11. Latest verified repository status — 31 December 2026
+
+- PR #8 (Inventory completion) is merged into master.
+- Module 5 branch: `feature/module-5-delivery-proof-reconciliation`.
+- Delivery reliability changes currently pushed to this branch:
+  - Failed delivery OTP attempts are retained when an invalid/expired OTP raises a business exception (`noRollbackFor`).
+  - A stop cannot be marked failed unless it is currently OUT_FOR_DELIVERY.
+  - A delivery run can close only from IN_PROGRESS and only after every stop is DELIVERED or FAILED.
+  - Negative cash-deposit values are rejected.
+- These Module 5 changes are not yet locally tested or merged.
+- Existing OTP generation still uses a development mock SMS log; production SMS and proof media storage remain outstanding.
