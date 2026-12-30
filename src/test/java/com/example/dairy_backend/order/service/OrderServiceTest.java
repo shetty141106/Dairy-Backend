@@ -8,6 +8,7 @@ import com.example.dairy_backend.customer.entity.CustomerAddress;
 import com.example.dairy_backend.customer.entity.CustomerStatus;
 import com.example.dairy_backend.customer.service.CustomerService;
 import com.example.dairy_backend.inventory.service.InventoryService;
+import com.example.dairy_backend.order.entity.Order;
 import com.example.dairy_backend.order.repository.OrderRepository;
 import com.example.dairy_backend.order.repository.OrderStatusHistoryRepository;
 import com.example.dairy_backend.product.service.ProductService;
@@ -20,6 +21,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.*;
+import java.nio.charset.StandardCharsets;
+import java.util.Optional;
 
 @ExtendWith(MockitoExtension.class)
 class OrderServiceTest {
@@ -68,4 +71,26 @@ class OrderServiceTest {
         verify(slotRepo, never()).findById(anyLong());
         verifyNoInteractions(orderRepo, historyRepo, inventoryService, productService);
     }
+    @Test
+    void idempotencyKeyCannotBeReusedWithDifferentPayload() throws Exception {
+        when(objectMapper.writeValueAsBytes(any()))
+                .thenReturn("same-serialized-input".getBytes(StandardCharsets.UTF_8));
+
+        Customer existingCustomer = new Customer();
+        existingCustomer.setUserId(41L);
+        Order existingOrder = new Order();
+        existingOrder.setCustomer(existingCustomer);
+        existingOrder.setRequestHash("different-request-hash");
+        when(orderRepo.findByIdempotencyKey("order-key")).thenReturn(Optional.of(existingOrder));
+
+        var request = new com.example.dairy_backend.order.dto.OrderDtos.PlaceOrderRequest(
+                12L, java.time.LocalDate.now().plusDays(3), 7L, null, java.util.List.of()
+        );
+
+        assertThrows(BusinessException.class,
+                () -> service.placeCustomerOrder(41L, request, "order-key"));
+
+        verifyNoInteractions(customerService, slotRepo, inventoryService, productService);
+    }
 }
+

@@ -178,10 +178,50 @@ Additional delivery capabilities pushed to the active feature branch:
 Still not tested locally or merged. Production SMS and actual object storage uploads, partial deliveries, and integration tests remain open.
 
 
-## Module 6 — Customer & Order Management (implementation started)
+## Module 6 — Customer & Order Management (PR #10 merged into master)
 - Created feature branch `feature/module-6-customer-order-management` from the latest `master`.
 - Added customer account eligibility checks before customer-placed orders.
 - Added serviceability checks requiring an active delivery slot and active delivery area belonging to the customer's branch, with the address pincode included in that area's configured pincodes.
 - Added a no-op return for repeated order-status updates so duplicate status requests do not create duplicate history rows.
 - Added unit tests covering rejection of INACTIVE and BLOCKED customers attempting to place orders.
-- These changes are implementation progress only; the module is not complete, tests have not yet been run, and the branch is not merged.
+- PR #10 was subsequently merged into `master`. Follow-up backlog remains for customer-order idempotency, broader serviceability/rollback/authorization tests, and pagination/filtering.
+
+
+## Modules 7–10 coordinated hardening — 31 December 2026
+
+Started branch `feature/modules-7-10-hardening` from the active Module 6 branch after repository inspection. Existing subscription, delivery-run, billing/ledger and dashboard services were found; these are being extended rather than recreated. Added the first missing reporting API surface: `GET /api/v1/admin/reports/summary` and `GET /api/v1/admin/reports/alerts`, protected to OWNER/ADMIN/BRANCH_MANAGER and scoped through BranchAccessService. This branch is in progress; no tests have been run for this change and nothing is merged.
+
+
+### Further progress — Modules 7–10 hardening
+- Added `DashboardController` endpoints for summary and operational alerts. Both are restricted to OWNER/ADMIN/BRANCH_MANAGER and resolve branch scope through BranchAccessService; alert expiry range is validated.
+- Strengthened subscription creation with future/valid date checks, active same-branch delivery slot validation, active serviceable delivery-area and pincode checks, and unique weekdays in the valid 1–7 range.
+- Added pause-range and skip-date validation. Existing duplicate skip behavior remains idempotent.
+- These changes are pushed on `feature/modules-7-10-hardening`; tests have not yet been run and the branch is not merged.
+
+
+## Current implementation update — 31 December 2026
+
+- **Module 6:** PR #10 is merged into `master`; it is no longer an open/in-progress PR. Customer account eligibility, active same-branch slot and delivery-area checks, pincode serviceability and duplicate same-status history protection are part of the merged baseline.
+- **Modules 7–10:** PR #11 remains open as a draft on `feature/modules-7-10-hardening`, now based directly on `master`. It is not merged and no full test run is claimed for this branch.
+- Subscription creation validates start/end dates, active same-branch delivery slot, active serviceable delivery area, pincode coverage and weekday configuration. Pause/skip date validation is in place.
+- Billing hardening now locks payment rows during refunds, enforces cumulative successful-refund limits, rejects idempotency-key reuse with a different payment payload, and prevents duplicate non-void invoices for the same customer and billing period. A Flyway migration adds the invoice-period and delivery-run uniqueness guards.
+- Dashboard summary and alert queries now use date-, branch-, status- and shortage-scoped repository queries instead of scanning all orders/subscriptions/stops for those calculations.
+
+These changes are implementation progress only. They still require compilation, automated tests and PostgreSQL migration/integration verification.
+
+
+### Additional hardening progress
+- Added effective-dated subscription item changes through `POST /api/v1/customer/subscriptions/{id}/items`. Existing item versions are closed the day before the new effective date; historical order generation can continue using the prior version.
+- Delivery run generation now takes a PostgreSQL transaction-scoped advisory lock for the branch/date/slot key, with the Flyway unique index as a final duplicate-run guard.
+- Added GitHub Actions Maven CI using Java 17 and a PostgreSQL 16 service for pull requests targeting `master`. The workflow has been added but its first run has not yet been verified.
+
+
+### Customer order idempotency
+- Customer order creation now requires the `Idempotency-Key` request header.
+- The backend stores a unique key and SHA-256 request fingerprint with the order. Repeating the same request returns the existing order; reusing the key for a different customer or payload returns a conflict.
+- Database uniqueness protects concurrent duplicate submissions; database constraint violations are mapped to HTTP 409 so a client can retry and retrieve the committed order.
+- Flyway V16 adds the idempotency columns and unique index. Existing internal admin/subscription order creation remains compatible and does not require a customer idempotency key.
+
+
+### Compilation feedback fix
+The first local Maven compile reported two missing Spring Data repository methods. Fixed by aligning the invoice duplicate-check call with `existsByCustomerUserIdAndPeriodFromAndPeriodToAndStatusNot(...)` and adding `countByStatus(...)` to `SubscriptionRepository`. Awaiting a fresh local test run.

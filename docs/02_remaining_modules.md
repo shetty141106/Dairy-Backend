@@ -225,13 +225,69 @@ Remaining before Module 5 can be called complete:
 - Run closure checks that every delivered COD stop has a recorded collection, recalculates expected cash from delivered COD stops and exposes deposited-minus-expected variance.
 - Inventory reservation row locks are used for delivery completion/return operations.
 
-Remaining: actual multipart/object storage upload, production SMS provider, partial delivery/item-level quantity handling, additional cash exception/shortage workflow, and automated tests including PostgreSQL integration/concurrency. Module remains in progress and PR #9 remains draft.
+Remaining enhancements after merged PR #9: actual multipart/object storage upload, production SMS provider, partial delivery/item-level quantity handling, additional cash exception/shortage workflow, and automated tests including PostgreSQL integration/concurrency.
 
 
-## Module 6 — Customer & Order Management (remaining)
+## Module 6 — Customer & Order Management follow-up backlog (PR #10 merged)
 - Expand automated tests beyond the initial INACTIVE/BLOCKED customer rejection tests to cover inactive or cross-branch slots, inactive/cross-branch delivery areas, uncovered pincodes and valid serviceable orders.
 - Add idempotency for customer order creation, including safe handling of concurrent retries and mismatched request payloads.
 - Verify inventory reservation rollback and shortage policy under transaction failures.
 - Add customer order pagination/filtering and confirm customer ownership/branch authorization across every endpoint.
 - Review cancellation rules, duplicate status updates and order-history consistency.
 - Run the Maven test suite (Windows: `.\mvnw.cmd test`) and PostgreSQL integration tests; resolve failures before marking complete.
+
+
+## Modules 7–10 — coordinated hardening in progress
+
+Branch: `feature/modules-7-10-hardening` (based directly on `master`; PR #10 is merged).
+
+Repository inspection found existing implementations for subscriptions (create/pause/resume/skip/cancel and scheduled order generation), delivery runs (area grouping, assignment, pick lists, dispatch, proof and reconciliation), billing (ledger, manual payments, refunds and invoices), and dashboard calculations. Avoid duplicating these modules; complete their gaps and tests.
+
+Implemented first: added branch-scoped admin report endpoints at `/api/v1/admin/reports/summary` and `/api/v1/admin/reports/alerts`.
+
+Still required before these modules are complete:
+- Module 6 follow-up: expanded serviceability/cancellation/rollback/authorization tests, pagination/filtering and PostgreSQL concurrency verification. Basic customer-order idempotency is implemented and still needs tests.
+- Module 7: validate schedule date rules, pause/resume effective-date behavior, subscription item changes/effective dates, scheduler duplicate protection across instances, and job-run failure/retry tests.
+- Module 8: route sequencing/optimization policy, assignment capacity/eligibility, concurrent run generation protection, partial-delivery quantities, proof file storage and delivery integration tests.
+- Module 9: payment gateway initiation and signed webhook verification, duplicate webhook/idempotency handling, refund cumulative-limit and ledger consistency, invoice duplicate prevention and reconciliation tests.
+- Module 10: verify report calculations, add missing report APIs/filters/exports as required, enforce branch scoping, and add repository-level queries/tests to avoid loading every row into memory.
+- Run local Maven and PostgreSQL integration tests; do not mark any module complete until they pass and review is done.
+
+
+### Latest implementation progress — Modules 7–10
+- Report controller added: branch-scoped dashboard summary and alerts endpoints, with expiryDays constrained to 1–90.
+- Subscription creation now validates start/end dates, active slot/area, same-branch serviceability, pincode coverage and weekday values; pause and skip dates are validated and duplicate skip requests remain idempotent.
+- Remaining work and test requirements listed above are still open. These changes are not yet locally tested or merged.
+
+
+## Current remaining-work update — 31 December 2026
+
+PR #10 (Module 6) has been merged into `master`. PR #11 is the active draft for Modules 7–10 and is now based on `master`.
+
+Completed in the latest Module 7–10 hardening batch: subscription eligibility/date/schedule checks; protected branch-scoped report summary/alerts; payment-row locking and cumulative refund validation; mismatched payment idempotency-key reuse rejection; duplicate non-void invoice period prevention; and database-side dashboard filtering/counting. Flyway V15 adds invoice-period and delivery-run uniqueness indexes.
+
+Still required before Modules 7–10 can be called complete:
+- Module 7: subscription item add/update/remove with effective dates; scheduled job locking across application instances; explicit failed-job retry/recovery policy and tests.
+- Module 8: validate delivery-run uniqueness migration against existing data; partner capacity rules; explicit route/stop reordering; item-level partial delivery and returns; actual photo/signature object storage; integration tests.
+- Module 9: provider-specific payment initiation and signed webhook verification (requires a selected gateway and credentials); webhook idempotency; refund/reconciliation tests; invoice/payment pagination and query tests.
+- Module 10: additional sales/customer/inventory/delivery report endpoints, date filters and export; verify branch-scope and calculations; repository/query tests.
+- Cross-cutting: run ` .\\mvnw.cmd test ` on the latest branch and run Flyway/PostgreSQL integration and concurrency tests. No latest-branch test result is claimed yet.
+
+
+### Additional remaining-work update
+- Effective-dated subscription item replacement is now exposed for customer subscriptions. Automated tests are still required for future dates, existing item versions, overlapping/future versions and subscription ownership.
+- Delivery run generation now serializes concurrent requests for the same branch/date/slot using a PostgreSQL transaction-scoped advisory lock, backed by a unique index. Validate the migration against any existing database data and add concurrency tests.
+- Added a GitHub Actions Maven test workflow (Java 17 + PostgreSQL 16). Confirm its first PR run and fix any compile, test or migration failures.
+
+
+### Customer order idempotency update
+Customer one-time order creation now requires the `Idempotency-Key` header. The backend stores a SHA-256 fingerprint of the request, returns the existing order for an identical retry, and rejects key reuse with a different customer/payload. A unique database index prevents duplicate records under concurrency; database constraint conflicts return HTTP 409. Flyway V16 adds the key and fingerprint columns/index.
+
+Remaining Module 6 follow-up is now focused on expanded tests (serviceability, valid orders, cancellation/inventory rollback, authorization/ownership, pagination/filtering) and PostgreSQL concurrency verification; the basic idempotency implementation is present but must be tested.
+
+
+The customer-order idempotency mismatch test has been added. The GitHub Actions workflow is configured for pull requests into master only, with concurrency control to keep the latest PR run. CI is still pending and must be checked.
+
+
+### Latest compile fix
+Resolved the two compile errors reported by the first local test run: the invoice service now calls the repository method with the `StatusNot` suffix, and the subscription repository now exposes `countByStatus`. Run Maven again to discover any subsequent compile/test issues.

@@ -13,4 +13,9 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     List<Order> findByBranchIdAndDeliveryDateAndSlotIdAndStatus(
             Long branchId, LocalDate deliveryDate, Long slotId, OrderStatus status);
     List<Order> findByBranchIdOrderByDeliveryDateDescIdDesc(Long branchId);
+    List<Order> findByDeliveryDate(LocalDate deliveryDate);
+    List<Order> findByBranchIdAndDeliveryDate(Long branchId, LocalDate deliveryDate);
+    List<Order> findByStockShortageTrueAndStatusIn(List<OrderStatus> statuses);
+    List<Order> findByBranchIdAndStockShortageTrueAndStatusIn(Long branchId, List<OrderStatus> statuses);
+    Optional<Order> findByIdempotencyKey(String idempotencyKey);
 }

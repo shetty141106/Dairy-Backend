@@ -23,8 +23,9 @@ public class CustomerOrderController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public OrderResponse placeOrder(@AuthenticationPrincipal CurrentUser user,
+                                    @RequestHeader("Idempotency-Key") String idempotencyKey,
                                     @Valid @RequestBody PlaceOrderRequest req) {
-        return orderService.placeCustomerOrder(user.userId(), req);
+        return orderService.placeCustomerOrder(user.userId(), req, idempotencyKey);
     }
 
     @GetMapping

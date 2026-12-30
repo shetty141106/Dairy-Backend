@@ -127,7 +127,19 @@ public class LedgerService {
         if (req.idempotencyKey() != null && !req.idempotencyKey().isBlank()) {
             var existing = paymentRepo.findByIdempotencyKey(req.idempotencyKey());
             if (existing.isPresent()) {
-                return toPaymentResponse(existing.get());
+                Payment prior = existing.get();
+                boolean sameRequest = prior.getCustomer().getUserId().equals(req.customerId())
+                        && prior.getAmount().compareTo(req.amount()) == 0
+                        && prior.getPurpose() == req.purpose()
+                        && prior.getMethod() == req.method()
+                        && prior.getChannel() == req.channel()
+                        && java.util.Objects.equals(prior.getOrderId(), req.orderId())
+                        && java.util.Objects.equals(prior.getInvoiceId(), req.invoiceId());
+                if (!sameRequest) {
+                    throw new BusinessException(ErrorCode.CONFLICT,
+                            "Idempotency key was already used for a different payment request");
+                }
+                return toPaymentResponse(prior);
             }
         }
 
@@ -161,10 +173,21 @@ public class LedgerService {
     // --- Refund ---
     @Transactional
     public RefundResponse createRefund(Long paymentId, RefundRequest req, Long actorId) {
-        Payment p = paymentRepo.findById(paymentId)
+        Payment p = paymentRepo.findByIdForUpdate(paymentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Payment not found"));
-        if (req.amount().compareTo(p.getAmount()) > 0) {
-            throw new BusinessException(ErrorCode.VALIDATION_ERROR, "Refund cannot exceed payment amount");
+        if (p.getStatus() != PaymentTxnStatus.SUCCESS
+                && p.getStatus() != PaymentTxnStatus.PARTIALLY_REFUNDED) {
+            throw new BusinessException(ErrorCode.INVALID_STATE_TRANSITION,
+                    "Only successful or partially refunded payments can be refunded");
+        }
+        BigDecimal alreadyRefunded = refundRepo.findByPaymentId(paymentId).stream()
+                .filter(r -> "SUCCESS".equals(r.getStatus()))
+                .map(Refund::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal totalAfterRefund = alreadyRefunded.add(req.amount());
+        if (totalAfterRefund.compareTo(p.getAmount()) > 0) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR,
+                    "Cumulative refunds cannot exceed the original payment amount");
         }
 
         Refund r = new Refund();
@@ -176,7 +199,7 @@ public class LedgerService {
         r.setCreatedBy(actorId);
         r = refundRepo.save(r);
 
-        p.setStatus(req.amount().compareTo(p.getAmount()) == 0
+        p.setStatus(totalAfterRefund.compareTo(p.getAmount()) == 0
                 ? PaymentTxnStatus.REFUNDED
                 : PaymentTxnStatus.PARTIALLY_REFUNDED);
         paymentRepo.save(p);
@@ -202,7 +225,16 @@ public class LedgerService {
     // --- Generate Monthly Invoice from Delivered Orders ---
     @Transactional
     public InvoiceResponse generateInvoice(GenerateInvoiceRequest req, Long actorId) {
+        if (req.periodFrom().isAfter(req.periodTo())) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR,
+                    "Invoice period start must be on or before period end");
+        }
         Customer customer = customerService.findCustomer(req.customerId());
+        if (invoiceRepo.existsByCustomerUserIdAndPeriodFromAndPeriodToAndStatusNot(
+                req.customerId(), req.periodFrom(), req.periodTo(), InvoiceStatus.VOID)) {
+            throw new BusinessException(ErrorCode.CONFLICT,
+                    "An invoice already exists for this customer and billing period");
+        }
         List<Order> delivered = orderRepo
                 .findByCustomerUserIdOrderByDeliveryDateDescIdDesc(req.customerId()).stream()
                 .filter(o -> o.getStatus() == OrderStatus.DELIVERED)

@@ -1,6 +1,7 @@
 package com.example.dairy_backend.subscription.service;
 
 import com.example.dairy_backend.branch.entity.DeliverySlot;
+import com.example.dairy_backend.branch.entity.ActiveStatus;
 import com.example.dairy_backend.branch.repository.DeliverySlotRepository;
 import com.example.dairy_backend.common.exception.BusinessException;
 import com.example.dairy_backend.common.exception.ErrorCode;
@@ -20,12 +21,16 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.HashSet;
 import java.util.List;
 import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
 public class SubscriptionService {
+
+    private static final ZoneId BUSINESS_ZONE = ZoneId.of("Asia/Kolkata");
 
     private final SubscriptionRepository subRepo;
     private final SubscriptionSkipRepository skipRepo;
@@ -41,9 +46,37 @@ public class SubscriptionService {
         DeliverySlot slot = slotRepo.findById(req.slotId())
                 .orElseThrow(() -> new ResourceNotFoundException("Delivery slot not found"));
 
-        if (req.scheduleType() == ScheduleType.WEEKDAYS
-                && (req.weekdays() == null || req.weekdays().isEmpty())) {
-            throw new BusinessException(ErrorCode.VALIDATION_ERROR, "Weekdays required for WEEKDAYS schedule");
+        LocalDate today = LocalDate.now(BUSINESS_ZONE);
+        if (req.startDate().isBefore(today)
+                || (req.endDate() != null && req.endDate().isBefore(req.startDate()))) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR,
+                    "Subscription dates must be valid and start date cannot be in the past");
+        }
+        if (slot.getStatus() != ActiveStatus.ACTIVE
+                || !slot.getBranch().getId().equals(customer.getBranch().getId())) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR,
+                    "An active delivery slot from the customer's branch is required");
+        }
+        if (address.getDeliveryArea() == null
+                || address.getDeliveryArea().getStatus() != ActiveStatus.ACTIVE
+                || !address.getDeliveryArea().getBranch().getId().equals(customer.getBranch().getId())
+                || address.getPincode() == null
+                || address.getDeliveryArea().getPincodes() == null
+                || java.util.Arrays.stream(address.getDeliveryArea().getPincodes())
+                    .noneMatch(pin -> pin.equals(address.getPincode()))) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR,
+                    "The address is not serviceable for subscriptions");
+        }
+        if (req.scheduleType() == ScheduleType.WEEKDAYS) {
+            if (req.weekdays() == null || req.weekdays().isEmpty()
+                    || req.weekdays().stream().anyMatch(day -> day == null || day < 1 || day > 7)
+                    || new HashSet<>(req.weekdays()).size() != req.weekdays().size()) {
+                throw new BusinessException(ErrorCode.VALIDATION_ERROR,
+                        "WEEKDAYS schedule requires unique weekday values from 1 to 7");
+            }
+        } else if (req.weekdays() != null && !req.weekdays().isEmpty()) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR,
+                    "Weekdays can only be provided for a WEEKDAYS schedule");
         }
 
         Subscription sub = new Subscription();
@@ -75,6 +108,61 @@ public class SubscriptionService {
         return toResponse(subRepo.save(sub));
     }
 
+    @Transactional
+    public SubscriptionResponse changeItem(Long subId, Long customerIdOrNull, UpdateSubscriptionItemRequest req) {
+        Subscription sub = findSub(subId, customerIdOrNull);
+        if (sub.getStatus() != SubscriptionStatus.ACTIVE) {
+            throw new BusinessException(ErrorCode.INVALID_STATE_TRANSITION,
+                    "Items can only be changed on an ACTIVE subscription");
+        }
+
+        LocalDate effectiveFrom = req.effectiveFrom();
+        LocalDate today = LocalDate.now(BUSINESS_ZONE);
+        if (effectiveFrom.isBefore(today) || effectiveFrom.isBefore(sub.getStartDate())
+                || (sub.getEndDate() != null && effectiveFrom.isAfter(sub.getEndDate()))) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR,
+                    "Item effective date must be today or later and within the subscription period");
+        }
+
+        ProductVariant variant = productService.findVariant(req.variantId());
+        if (!variant.getProduct().isSubscribable()) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR,
+                    variant.getProduct().getName() + " is not subscribable");
+        }
+
+        List<SubscriptionItem> versions = sub.getItems().stream()
+                .filter(item -> item.getVariant().getId().equals(req.variantId()))
+                .toList();
+        boolean futureVersionExists = versions.stream()
+                .anyMatch(item -> item.getEffectiveFrom().isAfter(effectiveFrom)
+                        && (item.getEffectiveTo() == null || !item.getEffectiveTo().isBefore(effectiveFrom)));
+        if (futureVersionExists) {
+            throw new BusinessException(ErrorCode.CONFLICT,
+                    "A future item version already exists for this product variant");
+        }
+
+        SubscriptionItem current = versions.stream()
+                .filter(item -> !item.getEffectiveFrom().isAfter(effectiveFrom)
+                        && (item.getEffectiveTo() == null || !item.getEffectiveTo().isBefore(effectiveFrom)))
+                .max(java.util.Comparator.comparing(SubscriptionItem::getEffectiveFrom))
+                .orElse(null);
+        if (current != null) {
+            if (!effectiveFrom.isAfter(current.getEffectiveFrom())) {
+                throw new BusinessException(ErrorCode.VALIDATION_ERROR,
+                        "A replacement item must start after the current version's effective date");
+            }
+            current.setEffectiveTo(effectiveFrom.minusDays(1));
+        }
+
+        SubscriptionItem next = new SubscriptionItem();
+        next.setSubscription(sub);
+        next.setVariant(variant);
+        next.setQuantity(req.quantity());
+        next.setEffectiveFrom(effectiveFrom);
+        sub.getItems().add(next);
+        return toResponse(subRepo.save(sub));
+    }
+
     @Transactional(readOnly = true)
     public List<SubscriptionResponse> listByCustomer(Long customerId) {
         return subRepo.findByCustomerUserId(customerId).stream().map(this::toResponse).toList();
@@ -97,6 +185,12 @@ public class SubscriptionService {
         Subscription sub = findSub(subId, customerIdOrNull);
         if (sub.getStatus() != SubscriptionStatus.ACTIVE) {
             throw new BusinessException(ErrorCode.INVALID_STATE_TRANSITION, "Only ACTIVE subscriptions can be paused");
+        }
+        LocalDate today = LocalDate.now(BUSINESS_ZONE);
+        if (req.pausedFrom().isBefore(today)
+                || (req.pausedUntil() != null && req.pausedUntil().isBefore(req.pausedFrom()))
+                || (sub.getEndDate() != null && req.pausedFrom().isAfter(sub.getEndDate()))) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR, "Pause date range is invalid");
         }
         sub.setStatus(SubscriptionStatus.PAUSED);
         sub.setPausedFrom(req.pausedFrom());
@@ -129,6 +223,13 @@ public class SubscriptionService {
     @Transactional
     public void addSkip(Long subId, Long customerIdOrNull, SkipRequest req, Long actorId) {
         Subscription sub = findSub(subId, customerIdOrNull);
+        if (sub.getStatus() != SubscriptionStatus.ACTIVE
+                || req.skipDate().isBefore(sub.getStartDate())
+                || (sub.getEndDate() != null && req.skipDate().isAfter(sub.getEndDate()))
+                || req.skipDate().isBefore(LocalDate.now(BUSINESS_ZONE))) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR,
+                    "Skip date must be a future date within an active subscription");
+        }
         if (skipRepo.existsBySubscriptionIdAndSkipDate(sub.getId(), req.skipDate())) {
             return; // already skipped
         }

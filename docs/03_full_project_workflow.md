@@ -243,4 +243,48 @@ Repeated requests to change an order to its current status should be idempotent 
 
 ## 18. Module 6 implementation status
 
-The active branch `feature/module-6-customer-order-management` contains initial customer eligibility, delivery slot/area/pincode serviceability checks and duplicate same-status history protection. This is not a completion declaration. Initial unit tests cover INACTIVE/BLOCKED customer rejection. Remaining tests must cover slot/area/pincode serviceability, valid orders, order-creation idempotency and transaction/concurrency behavior. Local Maven test results remain outstanding.
+PR #10 has been merged into `master` with customer eligibility, delivery slot/area/pincode serviceability checks and duplicate same-status history protection. Follow-up backlog remains for full serviceability and valid-order tests, order-creation idempotency, transaction/concurrency behavior, and customer-order pagination/authorization coverage. The latest Module 7–10 branch still requires its own CI and PostgreSQL verification.
+
+
+## 19. Modules 7–10 — existing capabilities and hardening plan
+
+The repository already contains subscription management and scheduled order generation, delivery run allocation/assignment/dispatch/stop workflows, customer billing ledger/payments/refunds/invoices, and dashboard summary/alert calculations. These capabilities should be extended rather than reimplemented.
+
+A coordinated branch `feature/modules-7-10-hardening` was created from the active Module 6 branch. The first added API surface is a protected report controller exposing summary and alert endpoints. Both endpoints resolve the effective branch scope using BranchAccessService so branch managers cannot query another branch. Alert expiry window is constrained to 1–90 days.
+
+Completion criteria remain: scheduler concurrency/idempotency and effective-date tests; delivery route/capacity/concurrency and partial-delivery support; payment gateway and signed webhook processing with refund/invoice reconciliation; report query efficiency, exports and authorization; plus complete Maven/PostgreSQL integration tests. This is an implementation branch, not a completion or merge declaration.
+
+
+### Latest hardening changes
+The report API now exposes protected summary and alert endpoints with branch-manager scoping and a bounded expiry window. Subscription creation validates date ranges, weekday configuration, active slot/area, branch consistency and pincode coverage. Pause and skip operations validate their date ranges; repeated skip requests remain safe. These changes are pushed but still require local Maven and PostgreSQL integration tests.
+
+
+## 20. Latest backend hardening update — 31 December 2026
+
+Module 6 PR #10 has been merged into `master`. The active Modules 7–10 draft PR (#11) now targets `master` directly.
+
+Subscription creation now checks date ranges, schedule weekday values, active same-branch delivery slot, active delivery area and pincode coverage. Pause and skip operations validate date ranges; duplicate skip requests remain safe. The scheduled-order unique index on `(subscription_id, delivery_date)` remains the database-level duplicate-order safeguard.
+
+Billing now locks the payment row before refunding, totals successful refunds before accepting another refund, and rejects cumulative refunds above the original payment amount. Reusing a payment idempotency key with different request details is rejected. Invoice generation validates its period and prevents a second non-void invoice for the same customer and exact period. Flyway V15 adds a partial unique index for active invoice periods and a unique branch/area/slot/date delivery-run index.
+
+Dashboard summary and alert calculations use scoped repository queries for date-specific orders, shortage orders, failed stops and active subscription counts. These are query-efficiency improvements, not a complete reporting suite.
+
+The following are still integration-dependent or incomplete: production payment gateway and signed webhook flow, real media storage for delivery proof, item-level partial delivery, explicit delivery route optimization/capacity rules, subscription item effective-date management, cross-instance scheduler lock/retry handling, expanded reports/exports and full automated/PostgreSQL tests. Do not claim Modules 7–10 complete until these are implemented and verified.
+
+
+## 21. Subscription item changes, delivery run locking and CI
+
+A customer may now submit an effective-dated item change using `POST /api/v1/customer/subscriptions/{id}/items`. The service validates subscription ownership/status, subscribable product eligibility and the effective date. It closes the previous item version on the day before the new version starts, preserving the prior quantity for earlier delivery dates. Future overlapping versions are rejected.
+
+Delivery run generation obtains a PostgreSQL transaction-scoped advisory lock keyed by branch, delivery date and slot. Flyway V15 also adds a unique index for branch/area/slot/date to protect against duplicate runs. Existing databases must be checked for duplicate keys before applying this migration.
+
+A GitHub Actions workflow now runs the Maven test suite on Java 17 against PostgreSQL 16 for pull requests into master. Its first run must be checked before claiming CI success.
+
+
+## 22. Customer order retry safety
+
+The customer order endpoint requires an `Idempotency-Key` header. The backend stores the key and a SHA-256 fingerprint of the submitted request with the order. A repeated request with the same key and same authenticated customer/payload returns the original order rather than reserving stock or creating another order. Reusing the key for another customer or different payload is rejected as a conflict. A database unique index is the final guard for concurrent submissions, and uniqueness conflicts are returned as HTTP 409; clients can retry the same request to retrieve the created order. Admin and subscription-generated orders remain on their existing internal creation path.
+
+
+## 23. Compile feedback fix
+The first local Maven run exposed two repository method mismatches. The invoice generation service now calls the declared `existsByCustomerUserIdAndPeriodFromAndPeriodToAndStatusNot` method, and the subscription repository now declares `countByStatus(SubscriptionStatus)`. This is a source-level fix only; a successful rebuild/test run is still required.

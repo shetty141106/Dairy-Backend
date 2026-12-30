@@ -29,6 +29,12 @@ public final class SubscriptionDtos {
             @NotEmpty @Valid List<SubItemRequest> items
     ) {}
 
+    public record UpdateSubscriptionItemRequest(
+            @NotNull Long variantId,
+            @NotNull @DecimalMin("0.001") BigDecimal quantity,
+            @NotNull LocalDate effectiveFrom
+    ) {}
+
     public record PauseRequest(
             @NotNull LocalDate pausedFrom,
             LocalDate pausedUntil

@@ -34,6 +34,13 @@ public class CustomerSubscriptionController {
         return subService.create(user.userId(), req, user.userId());
     }
 
+    @PostMapping("/{id}/items")
+    public SubscriptionResponse changeItem(@AuthenticationPrincipal CurrentUser user,
+                                           @PathVariable Long id,
+                                           @Valid @RequestBody UpdateSubscriptionItemRequest req) {
+        return subService.changeItem(id, user.userId(), req);
+    }
+
     @PostMapping("/{id}/pause")
     public SubscriptionResponse pause(@AuthenticationPrincipal CurrentUser user,
                                       @PathVariable Long id,
