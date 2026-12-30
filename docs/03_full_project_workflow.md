@@ -253,3 +253,7 @@ The repository already contains subscription management and scheduled order gene
 A coordinated branch `feature/modules-7-10-hardening` was created from the active Module 6 branch. The first added API surface is a protected report controller exposing summary and alert endpoints. Both endpoints resolve the effective branch scope using BranchAccessService so branch managers cannot query another branch. Alert expiry window is constrained to 1–90 days.
 
 Completion criteria remain: scheduler concurrency/idempotency and effective-date tests; delivery route/capacity/concurrency and partial-delivery support; payment gateway and signed webhook processing with refund/invoice reconciliation; report query efficiency, exports and authorization; plus complete Maven/PostgreSQL integration tests. This is an implementation branch, not a completion or merge declaration.
+
+
+### Latest hardening changes
+The report API now exposes protected summary and alert endpoints with branch-manager scoping and a bounded expiry window. Subscription creation validates date ranges, weekday configuration, active slot/area, branch consistency and pincode coverage. Pause and skip operations validate their date ranges; repeated skip requests remain safe. These changes are pushed but still require local Maven and PostgreSQL integration tests.
