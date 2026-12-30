@@ -37,6 +37,8 @@ public class InventoryOperationsService {
     public TransferResponse createTransfer(CreateTransferRequest req, Long actorId) {
         if (req.sourceBranchId().equals(req.destinationBranchId()))
             throw new BusinessException(ErrorCode.VALIDATION_ERROR, "Source and destination branches must differ");
+        if (req.items() == null || req.items().isEmpty())
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR, "At least one transfer item is required");
         Branch source = branchService.findBranch(req.sourceBranchId());
         Branch destination = branchService.findBranch(req.destinationBranchId());
         StockTransfer transfer = new StockTransfer();
