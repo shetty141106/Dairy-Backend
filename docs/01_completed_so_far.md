@@ -221,3 +221,7 @@ These changes are implementation progress only. They still require compilation, 
 - The backend stores a unique key and SHA-256 request fingerprint with the order. Repeating the same request returns the existing order; reusing the key for a different customer or payload returns a conflict.
 - Database uniqueness protects concurrent duplicate submissions; database constraint violations are mapped to HTTP 409 so a client can retry and retrieve the committed order.
 - Flyway V16 adds the idempotency columns and unique index. Existing internal admin/subscription order creation remains compatible and does not require a customer idempotency key.
+
+
+### Compilation feedback fix
+The first local Maven compile reported two missing Spring Data repository methods. Fixed by aligning the invoice duplicate-check call with `existsByCustomerUserIdAndPeriodFromAndPeriodToAndStatusNot(...)` and adding `countByStatus(...)` to `SubscriptionRepository`. Awaiting a fresh local test run.
