@@ -229,7 +229,7 @@ Remaining: actual multipart/object storage upload, production SMS provider, part
 
 
 ## Module 6 — Customer & Order Management (remaining)
-- Add automated tests for inactive/blocked customer rejection, inactive or cross-branch slots, inactive/cross-branch delivery areas, uncovered pincodes and valid serviceable orders.
+- Expand automated tests beyond the initial INACTIVE/BLOCKED customer rejection tests to cover inactive or cross-branch slots, inactive/cross-branch delivery areas, uncovered pincodes and valid serviceable orders.
 - Add idempotency for customer order creation, including safe handling of concurrent retries and mismatched request payloads.
 - Verify inventory reservation rollback and shortage policy under transaction failures.
 - Add customer order pagination/filtering and confirm customer ownership/branch authorization across every endpoint.
