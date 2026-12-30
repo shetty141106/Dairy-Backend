@@ -6,6 +6,8 @@ import com.example.dairy_backend.branch.repository.*;
 import com.example.dairy_backend.common.exception.BusinessException;
 import com.example.dairy_backend.common.exception.ErrorCode;
 import com.example.dairy_backend.common.exception.ResourceNotFoundException;
+import com.example.dairy_backend.common.security.BranchAccessService;
+import com.example.dairy_backend.common.security.CurrentUser;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,20 +23,27 @@ public class BranchService {
     private final DeliveryAreaRepository areaRepo;
     private final DeliverySlotRepository slotRepo;
     private final FailureReasonRepository reasonRepo;
+    private final BranchAccessService branchAccessService;
 
     // --- Branches ---
     @Transactional(readOnly = true)
-    public List<BranchResponse> listBranches() {
+    public List<BranchResponse> listBranches(CurrentUser user) {
+        Long branchId = branchAccessService.resolveBranchId(user, null);
+        if (branchId != null) {
+            return List.of(toBranchResponse(findBranch(branchId)));
+        }
         return branchRepo.findAll().stream().map(this::toBranchResponse).toList();
     }
 
     @Transactional(readOnly = true)
-    public BranchResponse getBranch(Long id) {
+    public BranchResponse getBranch(Long id, CurrentUser user) {
+        branchAccessService.assertCanAccessBranch(user, id);
         return toBranchResponse(findBranch(id));
     }
 
     @Transactional
-    public BranchResponse createBranch(BranchRequest req) {
+    public BranchResponse createBranch(BranchRequest req, CurrentUser user) {
+        branchAccessService.assertCanAccessBranch(user, null);
         if (branchRepo.existsByCode(req.code().trim().toUpperCase())) {
             throw new BusinessException(ErrorCode.CONFLICT, "Branch code already exists");
         }
@@ -48,7 +57,8 @@ public class BranchService {
     }
 
     @Transactional
-    public BranchResponse updateBranch(Long id, BranchRequest req) {
+    public BranchResponse updateBranch(Long id, BranchRequest req, CurrentUser user) {
+        branchAccessService.assertCanAccessBranch(user, id);
         Branch b = findBranch(id);
         b.setName(req.name().trim());
         b.setAddress(req.address());
@@ -58,7 +68,8 @@ public class BranchService {
     }
 
     @Transactional
-    public BranchResponse updateBranchStatus(Long id, ActiveStatus status) {
+    public BranchResponse updateBranchStatus(Long id, ActiveStatus status, CurrentUser user) {
+        branchAccessService.assertCanAccessBranch(user, null);
         Branch b = findBranch(id);
         b.setStatus(status);
         return toBranchResponse(branchRepo.save(b));
@@ -66,7 +77,9 @@ public class BranchService {
 
     // --- Operational Settings ---
     @Transactional(readOnly = true)
-    public Map<String, String> getSettings(Long branchId) {
+    public Map<String, String> getSettings(Long branchId, CurrentUser user) {
+        Long scopedBranchId = branchAccessService.resolveBranchId(user, branchId);
+        branchId = scopedBranchId;
         Map<String, String> result = new LinkedHashMap<>();
         settingRepo.findByBranchIdIsNull()
                 .forEach(s -> result.put(s.getSettingKey(), s.getSettingValue()));
@@ -78,7 +91,8 @@ public class BranchService {
     }
 
     @Transactional
-    public Map<String, String> updateSettings(SettingsUpdateRequest req) {
+    public Map<String, String> updateSettings(SettingsUpdateRequest req, CurrentUser user) {
+        branchAccessService.assertCanAccessBranch(user, req.branchId());
         if (req.branchId() != null) {
             findBranch(req.branchId());
         }
@@ -94,18 +108,20 @@ public class BranchService {
             setting.setSettingValue(value);
             settingRepo.save(setting);
         });
-        return getSettings(req.branchId());
+        return getSettings(req.branchId(), user);
     }
 
     // --- Delivery Areas ---
     @Transactional(readOnly = true)
-    public List<DeliveryAreaResponse> listAreas(Long branchId) {
+    public List<DeliveryAreaResponse> listAreas(Long branchId, CurrentUser user) {
+        branchId = branchAccessService.resolveBranchId(user, branchId);
         List<DeliveryArea> areas = branchId != null ? areaRepo.findByBranchId(branchId) : areaRepo.findAll();
         return areas.stream().map(this::toAreaResponse).toList();
     }
 
     @Transactional
-    public DeliveryAreaResponse createArea(DeliveryAreaRequest req) {
+    public DeliveryAreaResponse createArea(DeliveryAreaRequest req, CurrentUser user) {
+        branchAccessService.assertCanAccessBranch(user, req.branchId());
         DeliveryArea a = new DeliveryArea();
         a.setBranch(findBranch(req.branchId()));
         a.setName(req.name().trim());
@@ -114,9 +130,11 @@ public class BranchService {
     }
 
     @Transactional
-    public DeliveryAreaResponse updateArea(Long id, DeliveryAreaRequest req) {
+    public DeliveryAreaResponse updateArea(Long id, DeliveryAreaRequest req, CurrentUser user) {
         DeliveryArea a = areaRepo.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Delivery area not found"));
+        branchAccessService.assertCanAccessBranch(user, a.getBranch().getId());
+        branchAccessService.assertCanAccessBranch(user, req.branchId());
         a.setBranch(findBranch(req.branchId()));
         a.setName(req.name().trim());
         a.setPincodes(req.pincodes());
@@ -124,22 +142,25 @@ public class BranchService {
     }
 
     @Transactional
-    public void deactivateArea(Long id) {
+    public void deactivateArea(Long id, CurrentUser user) {
         DeliveryArea a = areaRepo.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Delivery area not found"));
+        branchAccessService.assertCanAccessBranch(user, a.getBranch().getId());
         a.setStatus(ActiveStatus.INACTIVE);
         areaRepo.save(a);
     }
 
     // --- Delivery Slots ---
     @Transactional(readOnly = true)
-    public List<DeliverySlotResponse> listSlots(Long branchId) {
+    public List<DeliverySlotResponse> listSlots(Long branchId, CurrentUser user) {
+        branchId = branchAccessService.resolveBranchId(user, branchId);
         List<DeliverySlot> slots = branchId != null ? slotRepo.findByBranchId(branchId) : slotRepo.findAll();
         return slots.stream().map(this::toSlotResponse).toList();
     }
 
     @Transactional
-    public DeliverySlotResponse createSlot(DeliverySlotRequest req) {
+    public DeliverySlotResponse createSlot(DeliverySlotRequest req, CurrentUser user) {
+        branchAccessService.assertCanAccessBranch(user, req.branchId());
         DeliverySlot s = new DeliverySlot();
         s.setBranch(findBranch(req.branchId()));
         s.setName(req.name().trim());
@@ -151,9 +172,11 @@ public class BranchService {
     }
 
     @Transactional
-    public DeliverySlotResponse updateSlot(Long id, DeliverySlotRequest req) {
+    public DeliverySlotResponse updateSlot(Long id, DeliverySlotRequest req, CurrentUser user) {
         DeliverySlot s = slotRepo.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Delivery slot not found"));
+        branchAccessService.assertCanAccessBranch(user, s.getBranch().getId());
+        branchAccessService.assertCanAccessBranch(user, req.branchId());
         s.setBranch(findBranch(req.branchId()));
         s.setName(req.name().trim());
         s.setStartTime(req.startTime());
@@ -164,9 +187,10 @@ public class BranchService {
     }
 
     @Transactional
-    public void deactivateSlot(Long id) {
+    public void deactivateSlot(Long id, CurrentUser user) {
         DeliverySlot s = slotRepo.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Delivery slot not found"));
+        branchAccessService.assertCanAccessBranch(user, s.getBranch().getId());
         s.setStatus(ActiveStatus.INACTIVE);
         slotRepo.save(s);
     }
