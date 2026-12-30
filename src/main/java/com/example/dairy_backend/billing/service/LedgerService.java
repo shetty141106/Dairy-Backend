@@ -109,6 +109,11 @@ public class LedgerService {
         return generateInvoice(req, actorId);
     }
 
+    @Transactional(readOnly = true)
+    public boolean hasDeliveryCashCollection(Long stopId) {
+        return paymentRepo.findByIdempotencyKey("DELIVERY_STOP_CASH_" + stopId).isPresent();
+    }
+
     // --- Called on Delivery Completion: writes positive CHARGE entry ---
     @Transactional
     public void chargeOrderDelivery(Order order, Long actorId) {
