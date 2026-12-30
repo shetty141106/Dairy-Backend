@@ -102,7 +102,7 @@ Use database transactions and concurrency controls for reservation and stock upd
 3. On a failed delivery/return, staff records the returned quantity and inspection outcome.
 4. Sellable and damaged quantities must add up exactly to the returned quantity.
 5. Sellable quantity returns to available stock (and creates a traceable batch for expiry-tracked products); damaged quantity is recorded as wastage.
-6. A return is recorded once per order item. Repeated delivery/return operations must not apply stock changes twice.
+6. A return is intended to be recorded once per order item. Exactly-once behavior must be verified under concurrent requests.
 
 ### Inventory safeguards
 
@@ -207,3 +207,25 @@ Reports should use the same authorization and branch-scope rules as normal APIs.
 Subscriptions feed recurring orders into the same order and delivery pipeline. Procurement replenishes inventory. Finance reconciles the business activity into customer/supplier balances and reports.
 
 This workflow is the product-level reference. Exact API paths, state names and feature availability must match the implemented backend and should be updated as each module is completed.
+
+## 14. Actual repository implementation map (31 December 2026)
+
+The workflow above is the target business flow from the Sparknity guide. The Module 4 feature branch already has a broad baseline implementation:
+
+- Authentication: password login, customer OTP, refresh rotation/logout, current user and staff activation.
+- Setup: branch CRUD/status, operations settings, delivery areas, slots and failure reasons.
+- Catalogue: categories, products, variants, price updates/history and customer catalogue.
+- Customers: admin management, addresses and customer self-service.
+- Procurement/inventory: suppliers, purchases, receipts, stock balances, batches, reservations, adjustments, wastage and alerts. PR #8 adds transfers and returns.
+- Orders: customer/admin creation, list/detail/cancel, status and history with an order state machine.
+- Subscriptions: customer create/list/pause/resume/cancel/skip; admin list and generation/job history; scheduled generator currently uses a fixed 22:30 Asia/Kolkata cron.
+- Delivery: run generation, assignment, pick lists, dispatch, partner run/stop actions and run close.
+- Billing: customer wallet/transactions/invoices; admin manual payments, refunds, adjustments and invoice generation; delivery charge service.
+- Reporting: dashboard summary and alerts service; verify controller and authorization before claiming public APIs.
+- Staff/delivery partner administration and activation are implemented through the merged PRs.
+
+Known target-versus-current gaps to validate: new-customer OTP registration; subscription item effective-date changes and configurable scheduler with ShedLock; idempotency infrastructure for stock/money/order effects; signed gateway webhooks; full delivery proof and reconciliation integration; audit log, attendance, notification/support and report APIs; production tests and frontend repositories.
+
+Actual migrations V1–V12 already exist for the baseline; V13 is on the inventory completion branch. Existing source uses com.example.dairy_backend, while the guide illustrates com.sparknity.dairy. Existing controllers sometimes return lists rather than the guide's page contract; align during module audits rather than silently declaring compliance.
+
+Inventory delivery completion and return methods in PR #8 are not yet proven wired into delivery stop/run lifecycle. Before enabling that flow, verify exactly-once reconciliation, deterministic lock ordering, reservation locks, branch access and PostgreSQL integration tests. Keep PR #8 draft until reviewed and explicitly approved.
