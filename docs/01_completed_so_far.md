@@ -183,4 +183,5 @@ Still not tested locally or merged. Production SMS and actual object storage upl
 - Added customer account eligibility checks before customer-placed orders.
 - Added serviceability checks requiring an active delivery slot and active delivery area belonging to the customer's branch, with the address pincode included in that area's configured pincodes.
 - Added a no-op return for repeated order-status updates so duplicate status requests do not create duplicate history rows.
+- Added unit tests covering rejection of INACTIVE and BLOCKED customers attempting to place orders.
 - These changes are implementation progress only; the module is not complete, tests have not yet been run, and the branch is not merged.
