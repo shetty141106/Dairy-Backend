@@ -243,7 +243,7 @@ Repeated requests to change an order to its current status should be idempotent 
 
 ## 18. Module 6 implementation status
 
-The active branch `feature/module-6-customer-order-management` contains initial customer eligibility, delivery slot/area/pincode serviceability checks and duplicate same-status history protection. This is not a completion declaration. Initial unit tests cover INACTIVE/BLOCKED customer rejection. Remaining tests must cover slot/area/pincode serviceability, valid orders, order-creation idempotency and transaction/concurrency behavior. Local Maven test results remain outstanding.
+PR #10 has been merged into `master` with customer eligibility, delivery slot/area/pincode serviceability checks and duplicate same-status history protection. Follow-up backlog remains for full serviceability and valid-order tests, order-creation idempotency, transaction/concurrency behavior, and customer-order pagination/authorization coverage. The latest Module 7–10 branch still requires its own CI and PostgreSQL verification.
 
 
 ## 19. Modules 7–10 — existing capabilities and hardening plan
