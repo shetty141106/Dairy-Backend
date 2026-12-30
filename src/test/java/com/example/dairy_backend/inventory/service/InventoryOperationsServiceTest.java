@@ -5,6 +5,8 @@ import com.example.dairy_backend.common.exception.BusinessException;
 import com.example.dairy_backend.inventory.dto.InventoryOperationDtos.CreateTransferRequest;
 import com.example.dairy_backend.inventory.dto.InventoryOperationDtos.ReturnRequest;
 import com.example.dairy_backend.inventory.repository.*;
+import com.example.dairy_backend.inventory.entity.ReservationStatus;
+import com.example.dairy_backend.inventory.entity.StockReservation;
 import com.example.dairy_backend.product.service.ProductService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -18,6 +20,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class InventoryOperationsServiceTest {
@@ -58,5 +61,27 @@ class InventoryOperationsServiceTest {
         assertThrows(BusinessException.class, () -> service.recordReturn(request, 1L));
         verifyNoInteractions(balanceRepo, batchRepo, txnRepo, reservationRepo,
                 transferRepo, transferItemRepo, returnRepo, branchService, productService);
+    }
+    @Test
+    void returnRejectsAlreadyReturnedReservationBeforeChangingStock() {
+        StockReservation reservation = new StockReservation();
+        reservation.setStatus(ReservationStatus.RETURNED);
+        when(reservationRepo.lockByOrderItemId(30L)).thenReturn(List.of(reservation));
+        ReturnRequest request = new ReturnRequest(10L, 20L, 30L,
+                new BigDecimal("5.000"), new BigDecimal("5.000"), BigDecimal.ZERO,
+                null, "Duplicate return");
+
+        assertThrows(BusinessException.class, () -> service.recordReturn(request, 1L));
+        verifyNoInteractions(balanceRepo, batchRepo, txnRepo, returnRepo, branchService, productService);
+    }
+
+    @Test
+    void deliveryCompletionRejectsAlreadyDeliveredReservationBeforeChangingStock() {
+        StockReservation reservation = new StockReservation();
+        reservation.setStatus(ReservationStatus.DELIVERED);
+        when(reservationRepo.lockByOrderItemId(30L)).thenReturn(List.of(reservation));
+
+        assertThrows(BusinessException.class, () -> service.completeDelivery(10L, 30L, 1L));
+        verifyNoInteractions(balanceRepo, batchRepo, txnRepo, returnRepo, branchService, productService);
     }
 }
