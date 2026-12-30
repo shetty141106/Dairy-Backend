@@ -206,3 +206,21 @@ Recommended next order (supersedes stale section 10):
 8. Verify cross-module security, OpenAPI, CI and production configuration.
 
 Guide references: sections 5–8 (security, conventions, database and business engines), section 9 (API contract), sections 10–13 (admin UI, testing, deployment). Supplier portal and support are optional per guide. Do not mark any baseline module complete solely because its controller/service exists.
+
+
+## Verified gap-first priorities — 31 December 2026
+
+This section supersedes any earlier roadmap wording that implies the baseline modules must be recreated. Existing branch, catalogue, customer, order, subscription, delivery and billing code should be extended only where a guide requirement is confirmed missing.
+
+1. Inventory PR #8: rerun tests; add PostgreSQL concurrent delivery/return tests; verify transfer lock ordering and connect stock reconciliation to delivery lifecycle.
+2. Customer OTP onboarding: verify automatic creation for a new phone number and address serviceability.
+3. Orders: verify idempotency, cutoff, shortage handling and delivery/billing integration.
+4. Subscriptions: verify effective item modification, configurable scheduler and duplicate generation prevention.
+5. Delivery: verify OTP proof, uploads, collections, attendance and run reconciliation.
+6. Finance: verify online payment initiation, signature verification, webhooks, receipts and retry safety.
+7. Reporting: verify dashboard APIs and required sales, purchases, stock, wastage, receivables, delivery and collection reports/exports.
+8. Notifications: verify real SMS/push integration, device tokens and notification history.
+9. Common safeguards: verify audit logs, idempotency, pagination, rate limiting and secret hygiene.
+10. Frontends: inspect separate repositories before declaring screens missing.
+
+Inventory reservation locking and sequential duplicate tests have been added on the feature branch; actual test execution and database concurrency remain pending. Optional POS, bottle tracking, forecasting and supplier portal are not current implementation priorities.
