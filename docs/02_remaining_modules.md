@@ -4,15 +4,12 @@
 
 This is the implementation roadmap for the complete dairy-management product. It separates already merged work from work that remains to be designed, implemented, tested and integrated. The detailed scope of optional features should be confirmed before implementation.
 
-## 1. First: close the current authentication work
+## 1. Current implementation status
 
-1. Verify PR #4 (Module 2.3 Account Activation): run tests, inspect migration and review OTP expiry, attempts, rate limits, hashing and activation transitions.
-2. Merge PR #4 only after review and explicit approval.
-3. Rebase or retarget PR #5 (Module 2.4 Customer OTP Authentication Security) onto the correct base after PR #4 merges.
-4. Verify PR #5 tests for customer success, non-customer rejection, inactive customer rejection and failed-attempt persistence.
-5. Merge PR #5 only after review and explicit approval.
-
-Until this is complete, Module 2 should not be marked fully complete.
+- Modules 1 and 2 (authorization, staff, delivery partners and OTP security) are merged.
+- Module 3 (supplier and procurement) is merged in PR #7.
+- Module 4 (inventory completion) is under implementation on `feature/module-4-inventory-completion`; tests and review are pending.
+- Continue with the feature branch workflow. Do not merge without test review and explicit approval.
 
 ## 3. Phase 1 — Complete the platform foundation
 
