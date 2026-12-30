@@ -26,5 +26,7 @@ jobs:
           node-version: 20
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      - name: Lint frontend
+        run: npm run lint
       - name: Build frontend
         run: npm run build
