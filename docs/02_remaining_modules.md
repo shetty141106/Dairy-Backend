@@ -348,3 +348,19 @@ The scaffold's dashboard is wired to the existing summary and alert endpoints, b
 2. Verify actual login and API permissions/CORS, then exercise Orders list/detail/history/status/cancel and Subscriptions list/job-runs/generate-orders against local backend data.
 3. Implement remaining admin modules: inventory/products, customers, deliveries, branches, staff, delivery partners, procurement, finance/billing and settings.
 4. Add pagination and server-side filters if required by real dataset size; validate role/permission combinations with test accounts.
+
+
+## DairyOS frontend API integration — progress and remaining work
+
+**Implemented on `feature/dairyos-frontend-foundation`:**
+- Central admin API client maps the controller endpoints for dashboard, orders, subscriptions, catalogue, customers, branch configuration, inventory, delivery runs, staff, delivery partners, suppliers, procurement and finance.
+- Live admin list/create/detail workflows are wired for the primary management screens. The former placeholders for Products, Inventory, Customers, Deliveries, Branches, Settings, Staff, Delivery Partners, Suppliers, Purchases and Finance have been replaced with API-backed screens.
+
+**Still required before calling frontend API integration complete:**
+1. Run `npm install` and `npm run build`; fix every TypeScript/lint/build failure.
+2. Verify auth refresh, CORS, and each module using real OWNER, ADMIN and BRANCH_MANAGER accounts against the running backend.
+3. Complete the dedicated UI actions/forms for product variants and price history, customer address management/status, branch delivery areas/slots/failure reasons, stock opening/adjustment/wastage/transfers/reservations/expiry alerts, delivery run assign/dispatch/close/pick-list, staff role/status/branch changes, delivery partner areas/status/activation resend, purchase receive/cancel and supplier settlement, manual payments/refunds/ledger adjustments/invoice generation.
+4. Add server-side pagination/search/filter controls where the controller supports `PageResponse` (staff and delivery partners), rather than relying only on client-side search.
+5. Add role/permission-aware action visibility for each mutation; backend authorization and branch scoping remain the security boundary.
+6. Exercise success, validation, 401 refresh, 403 forbidden, conflict, empty and network-failure paths. Add automated component/API tests.
+7. Customer self-service and delivery-partner operational endpoints are intended for their respective mobile applications, not this Owner/Admin/Branch Manager web frontend.
