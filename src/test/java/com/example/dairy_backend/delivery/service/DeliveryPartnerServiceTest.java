@@ -1,5 +1,6 @@
 package com.example.dairy_backend.delivery.service;
 
+import com.example.dairy_backend.auth.service.AccountActivationService;
 import com.example.dairy_backend.branch.entity.ActiveStatus;
 import com.example.dairy_backend.branch.entity.Branch;
 import com.example.dairy_backend.branch.entity.DeliveryArea;
@@ -36,9 +37,10 @@ class DeliveryPartnerServiceTest {
     private final DeliveryPartnerRepository partners = mock(DeliveryPartnerRepository.class);
     private final DeliveryRunRepository runs = mock(DeliveryRunRepository.class);
     private final BranchAccessService branchAccess = mock(BranchAccessService.class);
+    private final AccountActivationService activationService = mock(AccountActivationService.class);
 
     private final DeliveryPartnerService service = new DeliveryPartnerService(
-            users, roles, branches, areas, partners, runs, branchAccess);
+            users, roles, branches, areas, partners, runs, branchAccess, activationService);
 
     @Test
     void createRegistersInactiveDeliveryAccountAndMapsBranchArea() {
@@ -68,6 +70,7 @@ class DeliveryPartnerServiceTest {
         assertEquals("Rahul Sharma", response.fullName());
         assertEquals("rahul@example.com", response.email());
         assertEquals(UserStatus.INACTIVE, response.accountStatus());
+        verify(activationService).sendActivationOtp(any(User.class));
         assertEquals(10L, response.branchId());
         assertEquals(Set.of(20L), response.areas().stream().map(a -> a.id()).collect(java.util.stream.Collectors.toSet()));
         verify(users).save(argThat(user -> user.getUserType() == UserType.DELIVERY

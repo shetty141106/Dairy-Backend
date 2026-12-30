@@ -1,5 +1,6 @@
 package com.example.dairy_backend.staff.service;
 
+import com.example.dairy_backend.auth.service.AccountActivationService;
 import com.example.dairy_backend.branch.entity.ActiveStatus;
 import com.example.dairy_backend.branch.entity.Branch;
 import com.example.dairy_backend.branch.repository.BranchRepository;
@@ -14,6 +15,7 @@ import com.example.dairy_backend.staff.entity.StaffProfile;
 import com.example.dairy_backend.staff.repository.StaffProfileRepository;
 import com.example.dairy_backend.user.entity.Role;
 import com.example.dairy_backend.user.entity.User;
+import com.example.dairy_backend.user.entity.UserActivationStatus;
 import com.example.dairy_backend.user.entity.UserStatus;
 import com.example.dairy_backend.user.entity.UserType;
 import com.example.dairy_backend.user.repository.RoleRepository;
@@ -42,6 +44,7 @@ public class StaffService {
     private final BranchRepository branchRepository;
     private final StaffProfileRepository staffProfileRepository;
     private final BranchAccessService branchAccessService;
+    private final AccountActivationService accountActivationService;
 
     @Transactional
     public StaffResponse create(CreateStaffRequest request, CurrentUser actor) {
@@ -69,6 +72,7 @@ public class StaffService {
         user.setEmail(email);
         user.setPasswordHash(null);
         user.setStatus(UserStatus.INACTIVE);
+        user.setActivationStatus(UserActivationStatus.PENDING);
         user.getRoles().add(staffRole);
         user = userRepository.save(user);
 
@@ -78,7 +82,9 @@ public class StaffService {
         profile.setDesignation(trimToNull(request.designation()));
         profile.setJoinedOn(request.joinedOn());
         profile.setNotes(trimToNull(request.notes()));
-        return toResponse(staffProfileRepository.save(profile));
+        StaffProfile saved = staffProfileRepository.save(profile);
+        accountActivationService.sendActivationOtp(user);
+        return toResponse(saved);
     }
 
     @Transactional(readOnly = true)
@@ -136,6 +142,9 @@ public class StaffService {
                     "Staff activation is only allowed through the OTP activation flow. This endpoint can only deactivate accounts.");
         }
         profile.getUser().setStatus(UserStatus.INACTIVE);
+        if (profile.getUser().getActivationStatus() == UserActivationStatus.PENDING) {
+            profile.getUser().setActivationStatus(UserActivationStatus.CANCELLED);
+        }
         userRepository.save(profile.getUser());
         return toResponse(profile);
     }
@@ -225,16 +234,10 @@ public class StaffService {
     private StaffResponse toResponse(StaffProfile profile) {
         User user = profile.getUser();
         return new StaffResponse(
-                user.getId(),
-                user.getFullName(),
-                user.getPhone(),
-                user.getEmail(),
-                user.getStatus(),
+                user.getId(), user.getFullName(), user.getPhone(), user.getEmail(), user.getStatus(),
                 profile.getBranch() != null ? profile.getBranch().getId() : null,
                 profile.getBranch() != null ? profile.getBranch().getName() : null,
-                profile.getDesignation(),
-                profile.getJoinedOn(),
-                profile.getNotes(),
+                profile.getDesignation(), profile.getJoinedOn(), profile.getNotes(),
                 user.getRoles().stream().map(Role::getCode).collect(Collectors.toSet())
         );
     }

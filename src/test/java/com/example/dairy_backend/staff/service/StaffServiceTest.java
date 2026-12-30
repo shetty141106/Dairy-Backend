@@ -1,5 +1,6 @@
 package com.example.dairy_backend.staff.service;
 
+import com.example.dairy_backend.auth.service.AccountActivationService;
 import com.example.dairy_backend.branch.entity.ActiveStatus;
 import com.example.dairy_backend.branch.entity.Branch;
 import com.example.dairy_backend.branch.repository.BranchRepository;
@@ -10,6 +11,7 @@ import com.example.dairy_backend.staff.entity.StaffProfile;
 import com.example.dairy_backend.staff.repository.StaffProfileRepository;
 import com.example.dairy_backend.user.entity.Role;
 import com.example.dairy_backend.user.entity.User;
+import com.example.dairy_backend.user.entity.UserActivationStatus;
 import com.example.dairy_backend.user.entity.UserStatus;
 import com.example.dairy_backend.user.entity.UserType;
 import com.example.dairy_backend.user.repository.RoleRepository;
@@ -30,8 +32,9 @@ class StaffServiceTest {
     private final BranchRepository branches = mock(BranchRepository.class);
     private final StaffProfileRepository profiles = mock(StaffProfileRepository.class);
     private final BranchAccessService branchAccess = mock(BranchAccessService.class);
+    private final AccountActivationService activationService = mock(AccountActivationService.class);
 
-    private final StaffService service = new StaffService(users, roles, branches, profiles, branchAccess);
+    private final StaffService service = new StaffService(users, roles, branches, profiles, branchAccess, activationService);
 
     @Test
     void createRegistersInactiveStaffWithDefaultStaffRole() {
@@ -61,6 +64,7 @@ class StaffServiceTest {
         assertEquals(50L, response.userId());
         assertEquals("Rahul Sharma", response.fullName());
         assertEquals(UserStatus.INACTIVE, response.status());
+        verify(activationService).sendActivationOtp(any(User.class));
         assertEquals(UserType.STAFF, capturedUserType());
         assertEquals(Set.of("STAFF"), response.roles());
         verify(branchAccess).resolveBranchId(owner, 10L);
