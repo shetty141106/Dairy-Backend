@@ -51,6 +51,14 @@ public class DeliveryPartnerController {
         return deliveryService.startStop(id, user.userId());
     }
 
+    @PostMapping("/stops/{id}/collect-cash")
+    public com.example.dairy_backend.billing.dto.BillingDtos.PaymentResponse collectCash(
+            @PathVariable Long id,
+            @Valid @RequestBody CashCollectionRequest req,
+            @AuthenticationPrincipal CurrentUser user) {
+        return deliveryService.collectCash(id, req, user.userId());
+    }
+
     @PostMapping("/stops/{id}/proof")
     public Long recordProof(@PathVariable Long id,
                             @Valid @RequestBody RecordProofRequest req,
