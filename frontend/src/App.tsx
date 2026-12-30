@@ -5,6 +5,7 @@ import LoginPage from './pages/LoginPage'
 import DashboardPage from './pages/DashboardPage'
 import OrdersPage from './pages/OrdersPage'
 import SubscriptionsPage from './pages/SubscriptionsPage'
+import AdminModulePage from './pages/AdminModulePage'
 import AppShell from './components/AppShell'
 import ProtectedRoute from './components/ProtectedRoute'
 import { getCurrentUser, login, type User } from './lib/auth'
@@ -49,11 +50,17 @@ export default function App() {
           <Route index element={<DashboardPage userName={user?.fullName || 'there'} />} />
           <Route path="orders" element={<OrdersPage user={user || { id: 0, fullName: "Workspace", roles: [], permissions: [] }} />} />
           <Route path="subscriptions" element={<SubscriptionsPage user={user || { id: 0, fullName: "Workspace", roles: [], permissions: [] }} />} />
-          <Route path="inventory" element={<Placeholder title="Products & inventory" />} />
-          <Route path="customers" element={<Placeholder title="Customers" />} />
-          <Route path="deliveries" element={<Placeholder title="Deliveries" />} />
-          <Route path="branches" element={<Placeholder title="Branches" />} />
-          <Route path="settings" element={<Placeholder title="Settings" />} />
+          <Route path="inventory" element={<AdminModulePage module="inventory" user={user || { id: 0, fullName: "Workspace", roles: [], permissions: [] }} />} />
+          <Route path="products" element={<AdminModulePage module="products" user={user || { id: 0, fullName: "Workspace", roles: [], permissions: [] }} />} />
+          <Route path="customers" element={<AdminModulePage module="customers" user={user || { id: 0, fullName: "Workspace", roles: [], permissions: [] }} />} />
+          <Route path="deliveries" element={<AdminModulePage module="deliveries" user={user || { id: 0, fullName: "Workspace", roles: [], permissions: [] }} />} />
+          <Route path="branches" element={<AdminModulePage module="branches" user={user || { id: 0, fullName: "Workspace", roles: [], permissions: [] }} />} />
+          <Route path="settings" element={<AdminModulePage module="branches" user={user || { id: 0, fullName: "Workspace", roles: [], permissions: [] }} />} />
+          <Route path="staff" element={<AdminModulePage module="staff" user={user || { id: 0, fullName: "Workspace", roles: [], permissions: [] }} />} />
+          <Route path="partners" element={<AdminModulePage module="partners" user={user || { id: 0, fullName: "Workspace", roles: [], permissions: [] }} />} />
+          <Route path="suppliers" element={<AdminModulePage module="suppliers" user={user || { id: 0, fullName: "Workspace", roles: [], permissions: [] }} />} />
+          <Route path="purchases" element={<AdminModulePage module="purchases" user={user || { id: 0, fullName: "Workspace", roles: [], permissions: [] }} />} />
+          <Route path="finance" element={<AdminModulePage module="finance" user={user || { id: 0, fullName: "Workspace", roles: [], permissions: [] }} />} />
         </Route>
         <Route path="*" element={<Navigate to={user ? '/' : '/login'} replace />} />
       </Routes>
