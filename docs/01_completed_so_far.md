@@ -264,3 +264,12 @@ The first local Maven compile reported two missing Spring Data repository method
 - Replaced the Subscriptions placeholder with an API-backed subscription register (`GET /api/v1/admin/subscriptions`), job-run history (`GET /api/v1/admin/subscriptions/job-runs`) and date-based order generation (`POST /api/v1/admin/subscriptions/generate-orders`). Job-run controls are shown only to OWNER/ADMIN roles, matching the controller.
 - Added loading, empty, error, retry, responsive table, detail, audit and mutation feedback states. No placeholder or fabricated business records are used in these two modules.
 - Frontend implementation has been committed to the feature branch; install/build and live API verification are still pending.
+
+
+## DairyOS admin API integration foundation — 31 December 2026
+
+- Added `frontend/src/lib/adminApi.ts` as the typed endpoint layer for the admin web workspace. It maps dashboard, orders, subscriptions, catalogue/categories/variants/pricing, customers/addresses, branches/settings/areas/slots/failure reasons, inventory stock/transactions/reservations/alerts/transfers/returns, delivery runs, staff, delivery partners/activation, suppliers, purchases/supplier payments, and billing/payments/refunds/ledger/invoices.
+- Added a reusable live-data admin module workspace with backend-connected list/create workflows for products, inventory, customers, branches, operating settings, delivery runs, staff, delivery partners, suppliers, purchases and finance. Added detail fetches for supported resources, live loading/error/empty states, search and retry.
+- Replaced the corresponding navigation placeholders with the new API-backed module routes and expanded navigation for staff, delivery partners, suppliers, purchases and finance.
+- Added dynamic forms based on the request DTOs for the implemented create flows. Complex nested purchase/partner payloads use JSON input; no dummy records are injected.
+- This is an integration foundation, not yet proof that every endpoint has a complete polished UI action. The remaining-work document tracks endpoint-level UI coverage, TypeScript build and live backend verification. Customer self-service and delivery-partner app endpoints remain outside the admin web application by design.
