@@ -28,13 +28,15 @@ public class DeliveryPartnerController {
     }
 
     @GetMapping("/runs/{id}")
-    public DeliveryRunResponse getRun(@PathVariable Long id) {
-        return deliveryService.getRun(id);
+    public DeliveryRunResponse getRun(@PathVariable Long id,
+                                       @AuthenticationPrincipal CurrentUser user) {
+        return deliveryService.getPartnerRun(id, user.userId());
     }
 
     @GetMapping("/runs/{id}/pick-list")
-    public List<PickListItem> pickList(@PathVariable Long id) {
-        return deliveryService.getPickList(id);
+    public List<PickListItem> pickList(@PathVariable Long id,
+                                        @AuthenticationPrincipal CurrentUser user) {
+        return deliveryService.getPartnerPickList(id, user.userId());
     }
 
     @PostMapping("/runs/{id}/start")

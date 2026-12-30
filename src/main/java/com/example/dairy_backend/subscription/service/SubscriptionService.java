@@ -85,6 +85,13 @@ public class SubscriptionService {
         return subRepo.findAll().stream().map(this::toResponse).toList();
     }
 
+    @Transactional(readOnly = true)
+    public List<SubscriptionResponse> listAllByBranch(Long branchId) {
+        return subRepo.findAll().stream()
+                .filter(sub -> sub.getCustomer().getBranch().getId().equals(branchId))
+                .map(this::toResponse).toList();
+    }
+
     @Transactional
     public SubscriptionResponse pause(Long subId, Long customerIdOrNull, PauseRequest req) {
         Subscription sub = findSub(subId, customerIdOrNull);

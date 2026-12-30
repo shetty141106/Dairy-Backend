@@ -9,6 +9,8 @@ import com.example.dairy_backend.branch.repository.FailureReasonRepository;
 import com.example.dairy_backend.common.exception.BusinessException;
 import com.example.dairy_backend.common.exception.ErrorCode;
 import com.example.dairy_backend.common.exception.ResourceNotFoundException;
+import com.example.dairy_backend.common.security.BranchAccessService;
+import com.example.dairy_backend.common.security.CurrentUser;
 import com.example.dairy_backend.delivery.dto.DeliveryDtos.*;
 import com.example.dairy_backend.delivery.entity.*;
 import com.example.dairy_backend.delivery.repository.DeliveryRunRepository;
@@ -24,6 +26,7 @@ import com.example.dairy_backend.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
@@ -54,12 +57,19 @@ public class DeliveryAllocationService {
     private final UserRepository userRepo;
     private final SecureRandom random = new SecureRandom();
     private final LedgerService ledgerService;
+    private final BranchAccessService branchAccessService;
+    private final JdbcTemplate jdbcTemplate;
 
     // --- 1. Plan & Generate Runs (Admin) ---
     @Transactional
-    public List<DeliveryRunResponse> generateRuns(GenerateRunsRequest req, Long actorId) {
+    public List<DeliveryRunResponse> generateRuns(GenerateRunsRequest req, Long actorId, CurrentUser user) {
+        branchAccessService.assertCanAccessBranch(user, req.branchId());
         DeliverySlot slot = slotRepo.findById(req.slotId())
                 .orElseThrow(() -> new ResourceNotFoundException("Delivery slot not found"));
+        branchAccessService.assertCanAccessBranch(user, slot.getBranch().getId());
+        if (!slot.getBranch().getId().equals(req.branchId())) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR, "Delivery slot does not belong to the selected branch");
+        }
 
         List<Order> eligible = orderRepo
                 .findByBranchIdAndDeliveryDateAndSlotIdAndStatus(
@@ -106,7 +116,8 @@ public class DeliveryAllocationService {
     }
 
     @Transactional(readOnly = true)
-    public List<DeliveryRunResponse> listRuns(Long branchId, LocalDate date) {
+    public List<DeliveryRunResponse> listRuns(Long branchId, LocalDate date, CurrentUser user) {
+        branchId = branchAccessService.resolveBranchId(user, branchId);
         return runRepo.findByBranchIdAndDeliveryDate(branchId, date).stream()
                 .map(this::toRunResponse).toList();
     }
@@ -122,10 +133,42 @@ public class DeliveryAllocationService {
         return toRunResponse(findRun(runId));
     }
 
+    @Transactional(readOnly = true)
+    public DeliveryRunResponse getAdminRun(Long runId, CurrentUser user) {
+        DeliveryRun run = findRun(runId);
+        branchAccessService.assertCanAccessBranch(user, run.getBranch().getId());
+        return toRunResponse(run);
+    }
+
+    @Transactional(readOnly = true)
+    public DeliveryRunResponse getPartnerRun(Long runId, Long partnerId) {
+        DeliveryRun run = findRun(runId);
+        ensurePartnerOwnsRun(run, partnerId);
+        return toRunResponse(run);
+    }
+
     // --- 2. Pick List (quantities per variant to load) ---
     @Transactional(readOnly = true)
     public List<PickListItem> getPickList(Long runId) {
         DeliveryRun run = findRun(runId);
+        return buildPickList(run);
+    }
+
+    @Transactional(readOnly = true)
+    public List<PickListItem> getAdminPickList(Long runId, CurrentUser user) {
+        DeliveryRun run = findRun(runId);
+        branchAccessService.assertCanAccessBranch(user, run.getBranch().getId());
+        return buildPickList(run);
+    }
+
+    @Transactional(readOnly = true)
+    public List<PickListItem> getPartnerPickList(Long runId, Long partnerId) {
+        DeliveryRun run = findRun(runId);
+        ensurePartnerOwnsRun(run, partnerId);
+        return buildPickList(run);
+    }
+
+    private List<PickListItem> buildPickList(DeliveryRun run) {
         Map<Long, PickListItem> totals = new LinkedHashMap<>();
         for (DeliveryStop stop : run.getStops()) {
             for (OrderItem item : stop.getOrder().getItems()) {
@@ -147,14 +190,22 @@ public class DeliveryAllocationService {
 
     // --- 3. Assign Delivery Partner (Admin) ---
     @Transactional
-    public DeliveryRunResponse assignPartner(Long runId, Long partnerId, Long actorId) {
+    public DeliveryRunResponse assignPartner(Long runId, Long partnerId, Long actorId, CurrentUser user) {
         DeliveryRun run = findRun(runId);
+        branchAccessService.assertCanAccessBranch(user, run.getBranch().getId());
         if (run.getStatus() != DeliveryRunStatus.PLANNED && run.getStatus() != DeliveryRunStatus.ASSIGNED) {
             throw new BusinessException(ErrorCode.INVALID_STATE_TRANSITION,
                     "Partner can only be changed before the run is LOADED");
         }
         User partner = userRepo.findById(partnerId)
                 .orElseThrow(() -> new ResourceNotFoundException("Delivery partner not found"));
+        List<Long> partnerBranches = jdbcTemplate.query(
+                "SELECT branch_id FROM delivery_partners WHERE user_id = ? AND status = 'ACTIVE'",
+                (rs, rowNum) -> rs.getLong("branch_id"), partnerId);
+        if (partnerBranches.isEmpty() || !partnerBranches.get(0).equals(run.getBranch().getId())) {
+            throw new BusinessException(ErrorCode.FORBIDDEN,
+                    "Delivery partner must be active and assigned to the run's branch");
+        }
 
         run.setDeliveryPartner(partner);
         run.setStatus(DeliveryRunStatus.ASSIGNED);
@@ -170,8 +221,9 @@ public class DeliveryAllocationService {
 
     // --- 4. Dispatch / Load Vehicle (Admin) ---
     @Transactional
-    public DeliveryRunResponse dispatchRun(Long runId, Long actorId) {
+    public DeliveryRunResponse dispatchRun(Long runId, Long actorId, CurrentUser user) {
         DeliveryRun run = findRun(runId);
+        branchAccessService.assertCanAccessBranch(user, run.getBranch().getId());
         if (run.getStatus() != DeliveryRunStatus.ASSIGNED) {
             throw new BusinessException(ErrorCode.INVALID_STATE_TRANSITION, "Run must be ASSIGNED before dispatch");
         }
@@ -272,8 +324,9 @@ public class DeliveryAllocationService {
 
     // --- 6. End-of-Day Reconcile & Close (Admin) ---
     @Transactional
-    public DeliveryRunResponse closeRun(Long runId, CloseRunRequest req) {
+    public DeliveryRunResponse closeRun(Long runId, CloseRunRequest req, CurrentUser user) {
         DeliveryRun run = findRun(runId);
+        branchAccessService.assertCanAccessBranch(user, run.getBranch().getId());
         run.setCashDeposited(req.cashDeposited());
         run.setCompletedAt(run.getCompletedAt() != null ? run.getCompletedAt() : Instant.now());
         run.setClosedAt(Instant.now());

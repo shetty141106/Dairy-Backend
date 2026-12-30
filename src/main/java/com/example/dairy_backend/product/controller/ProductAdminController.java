@@ -101,7 +101,7 @@ public class ProductAdminController {
     }
 
     @PatchMapping("/products/variants/{variantId}/availability")
-    @PreAuthorize("hasAnyRole('OWNER', 'ADMIN', 'BRANCH_MANAGER')")
+    @PreAuthorize("hasAnyRole('OWNER', 'ADMIN')")
     public VariantResponse updateAvailability(@PathVariable Long variantId,
                                               @Valid @RequestBody AvailabilityRequest req) {
         return productService.updateAvailability(variantId, req.isAvailable());

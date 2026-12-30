@@ -5,6 +5,8 @@ import com.example.dairy_backend.branch.repository.DeliverySlotRepository;
 import com.example.dairy_backend.common.exception.BusinessException;
 import com.example.dairy_backend.common.exception.ErrorCode;
 import com.example.dairy_backend.common.exception.ResourceNotFoundException;
+import com.example.dairy_backend.common.security.BranchAccessService;
+import com.example.dairy_backend.common.security.CurrentUser;
 import com.example.dairy_backend.customer.entity.Customer;
 import com.example.dairy_backend.customer.entity.CustomerAddress;
 import com.example.dairy_backend.customer.service.CustomerService;
@@ -39,6 +41,7 @@ public class OrderService {
     private final ProductService productService;
     private final InventoryService inventoryService;
     private final OrderStateMachine stateMachine;
+    private final BranchAccessService branchAccessService;
     private final ObjectMapper objectMapper;
 
     // --- Customer Self Orders ---
@@ -78,6 +81,68 @@ public class OrderService {
     }
 
     // --- Admin Orders ---
+    @Transactional
+    public OrderResponse createAdminOrder(AdminCreateOrderRequest req, Long adminUserId, CurrentUser user) {
+        Customer customer = customerService.findCustomer(req.customerId());
+        branchAccessService.assertCanAccessBranch(user, customer.getBranch().getId());
+        CustomerAddress address = customerService.findAddress(req.addressId(), req.customerId());
+        DeliverySlot slot = findSlot(req.slotId());
+        branchAccessService.assertCanAccessBranch(user, slot.getBranch().getId());
+        if (!slot.getBranch().getId().equals(customer.getBranch().getId())) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR,
+                    "Delivery slot must belong to the customer's branch");
+        }
+        if (address.getDeliveryArea() != null
+                && !address.getDeliveryArea().getBranch().getId().equals(customer.getBranch().getId())) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR,
+                    "Delivery area must belong to the customer's branch");
+        }
+
+        return createOrderInternal(
+                customer, address, slot, req.deliveryDate(),
+                req.paymentMode() != null ? req.paymentMode() : PaymentMode.valueOf(customer.getBillingMode().name()),
+                req.items(), OrderType.ONE_TIME, null, PlacedVia.ADMIN, req.allowShortage(), adminUserId
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public List<OrderResponse> listAdminOrders(Long branchId, CurrentUser user) {
+        Long scopedBranchId = branchAccessService.resolveBranchId(user, branchId);
+        List<Order> list = scopedBranchId != null
+                ? orderRepo.findByBranchIdOrderByDeliveryDateDescIdDesc(scopedBranchId)
+                : orderRepo.findAll();
+        return list.stream().map(this::toOrderResponse).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public OrderResponse getAdminOrder(Long orderId, CurrentUser user) {
+        Order order = findOrder(orderId);
+        branchAccessService.assertCanAccessBranch(user, order.getBranch().getId());
+        return toOrderResponse(order);
+    }
+
+    @Transactional
+    public OrderResponse cancelAdminOrder(Long orderId, String reason, Long adminUserId, CurrentUser user) {
+        Order order = findOrder(orderId);
+        branchAccessService.assertCanAccessBranch(user, order.getBranch().getId());
+        return cancelOrderInternal(order, reason, adminUserId);
+    }
+
+    @Transactional
+    public OrderResponse changeAdminOrderStatus(Long orderId, OrderStatus nextStatus, String reason,
+                                                Long actorId, CurrentUser user) {
+        Order order = findOrder(orderId);
+        branchAccessService.assertCanAccessBranch(user, order.getBranch().getId());
+        return changeStatus(orderId, nextStatus, reason, actorId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<OrderHistoryResponse> getAdminOrderHistory(Long orderId, CurrentUser user) {
+        Order order = findOrder(orderId);
+        branchAccessService.assertCanAccessBranch(user, order.getBranch().getId());
+        return getHistory(orderId);
+    }
+
     @Transactional
     public OrderResponse createAdminOrder(AdminCreateOrderRequest req, Long adminUserId) {
         Customer customer = customerService.findCustomer(req.customerId());

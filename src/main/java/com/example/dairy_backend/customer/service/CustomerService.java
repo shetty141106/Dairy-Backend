@@ -190,6 +190,10 @@ public class CustomerService {
         if (req.deliveryAreaId() != null) {
             DeliveryArea area = areaRepo.findById(req.deliveryAreaId())
                     .orElseThrow(() -> new ResourceNotFoundException("Delivery area not found"));
+            if (!area.getBranch().getId().equals(a.getCustomer().getBranch().getId())) {
+                throw new BusinessException(ErrorCode.VALIDATION_ERROR,
+                        "Delivery area must belong to the customer's branch");
+            }
             a.setDeliveryArea(area);
         } else {
             a.setDeliveryArea(null);
