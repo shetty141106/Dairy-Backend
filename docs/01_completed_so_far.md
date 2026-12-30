@@ -154,3 +154,14 @@ Update this document whenever a PR is merged or a feature is completed.
   - Negative cash-deposit values are rejected.
 - These Module 5 changes are not yet locally tested or merged.
 - Existing OTP generation still uses a development mock SMS log; production SMS and proof media storage remain outstanding.
+
+
+## Module 5 progress update — 31 December 2026
+
+The active delivery feature branch now also includes:
+- Delivery completion reconciles each dispatched order-item reservation out of dispatched stock.
+- Failed delivery returns each dispatched item through the inventory return workflow; expiry-tracked stock is classified as sellable only when its source batch has a valid non-expired expiry date, otherwise it is treated as damaged.
+- Photo/signature proof metadata can be submitted by the assigned partner through the proof endpoint, and the configured proof type is required before completing the stop.
+- Expected cash is calculated from COD orders only, rather than every order total.
+
+These changes are pushed but not locally tested or merged. This is still an in-progress module, not a claim that all delivery requirements are complete.
