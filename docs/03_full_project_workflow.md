@@ -284,3 +284,7 @@ A GitHub Actions workflow now runs the Maven test suite on Java 17 against Postg
 ## 22. Customer order retry safety
 
 The customer order endpoint requires an `Idempotency-Key` header. The backend stores the key and a SHA-256 fingerprint of the submitted request with the order. A repeated request with the same key and same authenticated customer/payload returns the original order rather than reserving stock or creating another order. Reusing the key for another customer or different payload is rejected as a conflict. A database unique index is the final guard for concurrent submissions, and uniqueness conflicts are returned as HTTP 409; clients can retry the same request to retrieve the created order. Admin and subscription-generated orders remain on their existing internal creation path.
+
+
+## 23. Compile feedback fix
+The first local Maven run exposed two repository method mismatches. The invoice generation service now calls the declared `existsByCustomerUserIdAndPeriodFromAndPeriodToAndStatusNot` method, and the subscription repository now declares `countByStatus(SubscriptionStatus)`. This is a source-level fix only; a successful rebuild/test run is still required.
