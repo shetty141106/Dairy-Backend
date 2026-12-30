@@ -68,7 +68,7 @@ export default function LoginPage({ onLogin }: Props) {
             {error && <div className="form-error" role="alert">{error}</div>}
             <button className="sign-in-button" type="submit" disabled={loading}>{loading ? <span className="button-spinner" /> : <>ENTER WORKSPACE <ArrowUpRight size={17} /></>}</button>
           </form>
-          <div className="card-foot"><span><LockKeyhole size={12} /> 256-BIT SECURE SESSION</span><span>DAIRYOS © 2026</span></div>
+          <div className="card-foot"><span><LockKeyhole size={12} /> SECURE AUTHENTICATED SESSION</span><span>DAIRYOS © 2026</span></div>
         </motion.section>
       </section>
       <footer className="login-footer"><span>THOUGHTFULLY DESIGNED FOR MODERN DAIRIES</span><span>PRECISION MEETS POSSIBILITY <span className="footer-star">✳</span></span></footer>
