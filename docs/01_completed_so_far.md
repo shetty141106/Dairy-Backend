@@ -165,3 +165,14 @@ The active delivery feature branch now also includes:
 - Expected cash is calculated from COD orders only, rather than every order total.
 
 These changes are pushed but not locally tested or merged. This is still an in-progress module, not a claim that all delivery requirements are complete.
+
+
+## Module 5 further progress — 31 December 2026
+
+Additional delivery capabilities pushed to the active feature branch:
+- Delivery-partner attendance check-in, check-out and today's attendance endpoints, with one attendance record per partner per business date and branch snapshot.
+- COD cash collection endpoint records a partner-collected cash payment in the customer ledger with an idempotency key per delivery stop.
+- Run closure requires cash collection records for delivered COD stops and recalculates expected cash from delivered COD orders; deposited-versus-expected variance is returned in the run response.
+- Inventory reservation rows are pessimistically locked during delivery completion and return reconciliation.
+
+Still not tested locally or merged. Production SMS and actual object storage uploads, partial deliveries, and integration tests remain open.
