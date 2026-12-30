@@ -1,7 +1,7 @@
 # Dairy Management System — Completed Work
 
 **Repository:** `shetty141106/Dairy-Backend`  
-**Status snapshot:** 31 December 2026  
+**Status snapshot:** 31 December 2026 — updated with Module 3 implementation  
 **Default branch:** `master`
 
 This document records the implementation progress known at the time it was written. A pull request being open does **not** mean its work is merged into `master`.
@@ -58,7 +58,7 @@ Known capabilities:
 
 ## 5. Module 2.3 — Staff and Delivery Partner Account Activation
 
-**PR #4 — open Draft; not merged in the recorded snapshot**  
+**PR #4 — merged**  
 **Branch:** `feature/module-2.3-account-activation`
 
 The proposed implementation covers:
@@ -74,7 +74,7 @@ Before merging, run the test suite and review the migration, activation lifecycl
 
 ## 6. Module 2.4 — Customer OTP Authentication Security
 
-**PR #5 — open Draft; not merged in the recorded snapshot**  
+**PR #5 — merged**  
 **Branch:** `feature/module-2.4-auth-security`  
 **Recorded base branch:** `feature/module-2.3-account-activation`
 
@@ -86,22 +86,22 @@ The proposed security changes:
 
 The PR description calls for tests covering customer login success, non-customer rejection, inactive-customer rejection and persistence of failed-attempt counters. Do not mark those tests as passed until the test run has been checked.
 
-## 7. Pull request status snapshot
+## 7. Module 3 — Supplier and Procurement\n\n**PR #7 — open Draft; implementation pushed, tests pending, not merged**  \n**Branch:** `feature/module-3-supplier-procurement`\n\nImplemented in the draft PR:\n- Supplier profiles with create, list/search, update and active/inactive status APIs.\n- Purchase drafts containing multiple purchase items.\n- Server-side subtotal, tax and total calculations using `BigDecimal`.\n- Purchase receiving integrated with the existing inventory service.\n- Stock batch creation and append-only `PURCHASE_RECEIPT` inventory transactions through the inventory engine.\n- Draft purchase cancellation.\n- Supplier payments, purchase payment allocation and outstanding-balance calculation.\n- Branch access validation for branch-scoped purchase operations.\n- Initial supplier service unit tests.\n\n**Important:** PR #7 has not been tested locally in this workflow. Run ` .\\mvnw.cmd test` from the repository root, fix any failures, and review the full diff before merging. Do not treat this module as complete/merged until tests pass and PR #7 is explicitly approved and merged.\n\n## 8. Pull request status snapshot
 
 | PR | Scope | Status in recorded snapshot |
 |---|---|---|
 | #1 | Role and branch authorization | Merged |
 | #2 | Staff management | Merged |
 | #3 | Delivery partner management | Merged |
-| #4 | Account activation | Open, Draft; pending verification and merge |
-| #5 | Customer OTP authentication security | Open, Draft; pending verification and merge |
+| #4 | Account activation | Merged |
+| #5 | Customer OTP authentication security | Merged |
 
 - [PR #4 — Account Activation](https://github.com/shetty141106/Dairy-Backend/pull/4)
-- [PR #5 — Customer OTP Authentication Security](https://github.com/shetty141106/Dairy-Backend/pull/5)
+- [PR #5 — Customer OTP Authentication Security](https://github.com/shetty141106/Dairy-Backend/pull/5)\n- [PR #7 — Supplier and Procurement](https://github.com/shetty141106/Dairy-Backend/pull/7) — open Draft; tests/review pending
 
 **Important dependency:** PR #5 was recorded as targeting the Module 2.3 feature branch because PR #4 had not yet merged. Verify/review PR #4 first. After it is merged, rebase or retarget PR #5 onto `master` as appropriate, then verify it independently.
 
-## 8. Current completion assessment
+## 9. Current completion assessment
 
 The merged work establishes role/branch authorization, staff administration and delivery-partner administration. Account activation and the customer OTP security hardening are still pending PR verification/merge in this snapshot.
 
