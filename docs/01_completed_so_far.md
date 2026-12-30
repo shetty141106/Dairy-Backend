@@ -112,7 +112,7 @@ Implemented in this branch:
 - Returned-stock inspection, separating sellable and damaged quantities.
 - Sellable returns replenish available stock; damaged returns create wastage ledger entries.
 - Batch-aware FEFO deduction for stock adjustments and branch/variant validation for explicit wastage batches.
-- Pessimistic stock-balance locking, transfer row locking, idempotent lifecycle state checks and branch authorization checks.
+- Pessimistic stock-balance locking, transfer row locking, lifecycle state rejection checks and branch authorization checks (exactly-once behavior remains unverified).
 - Flyway migration `V13__inventory_completion.sql`.
 
 **Important:** This branch has not yet been tested locally or merged. Run ` .\\mvnw.cmd test` from the repository root and resolve any failures before review. Do not merge until the diff and migration are reviewed and you explicitly approve.
@@ -142,3 +142,27 @@ The merged work establishes role/branch authorization, staff administration, del
 Module 2 and Module 3 are merged. Do not describe Module 4 as complete until tests pass, review is complete and its PR is explicitly approved and merged.
 
 Update this document whenever a PR is merged or a feature is completed.
+
+## Repository audit against Sparknity guide (31 December 2026)
+
+Scope: inspected the full source tree, pom, all migration names and representative controllers/services on the Module 4 feature branch. This is an implementation inventory, not a test or production-readiness certification.
+
+Existing baseline code (not necessarily introduced by the PRs above):
+
+| Area | Existing implementation evidence | Verification still needed |
+|---|---|---|
+| Branch and settings | Branch CRUD/status, operational settings, delivery areas, slots and failure reasons | Default-branch policy, cutoff validation, authorization and tests |
+| Catalogue | Categories, products, variants, price history and customer catalogue controller | Image upload/storage, pagination, tax and pricing rules |
+| Customers | Admin CRUD/status, addresses and self-service controller | New-customer OTP onboarding, serviceability and ownership tests |
+| Inventory | Opening stock, adjustments, wastage, reservations, low-stock and expiry alerts | Reservation/order concurrency, alerts, transfer/return PR #8 integration |
+| Orders | Customer/admin creation, cancellation, status and history; state machine | Cutoffs, idempotency, shortages, branch isolation and delivery/billing integration |
+| Subscriptions | Customer create/pause/resume/cancel/skip; admin listing and generation; scheduled generator | Effective item changes, configurable generation time, ShedLock, duplicate prevention and shortage handling |
+| Delivery | Run generation/listing, pick lists, assignment, dispatch, start, stop completion/failure, close | Proof verification, run reconciliation, cash, order/stock/billing integration |
+| Billing | Manual payments, refunds, adjustments, customer ledger/wallet, invoices and delivery charge service | Gateway/webhooks, idempotency, refund accounting, delivered quantity and invoice rules |
+| Reporting | DashboardService summary and alerts | Controller exposure, branch authorization, detailed reports |
+| Common | JWT, branch access, exception handling, OpenAPI configuration, DTOs | Audit log, idempotency, scheduler locking, integration tests |
+| Staff | Staff profile and management | Attendance, role/permission management, profile overrides |
+
+Migrations V1–V12 cover security, business setup, products, customers, inventory/suppliers, orders, subscriptions, delivery, billing, staff role and activation. V13 is the inventory completion branch migration. Migration names alone do not prove successful execution.
+
+Additional observations: the project uses Java package com.example.dairy_backend (not the guide's suggested package). pom declares Spring Boot 3.3.5 and Java 17. Existing tests are present for application context, activation, branch access, staff, delivery partners, supplier and inventory operations. No test results were verified in this audit.
