@@ -44,6 +44,7 @@ class StaffServiceTest {
         branch.setStatus(ActiveStatus.ACTIVE);
 
         when(users.existsByPhone("9876543210")).thenReturn(false);
+        when(branchAccess.resolveBranchId(owner, 10L)).thenReturn(10L);
         when(roles.findByCode("STAFF")).thenReturn(Optional.of(staffRole));
         when(branches.findById(10L)).thenReturn(Optional.of(branch));
         when(users.save(any(User.class))).thenAnswer(invocation -> {
@@ -79,6 +80,7 @@ class StaffServiceTest {
         branch.setId(10L);
         branch.setStatus(ActiveStatus.INACTIVE);
         when(users.existsByPhone("9876543210")).thenReturn(false);
+        when(branchAccess.resolveBranchId(owner, 10L)).thenReturn(10L);
         when(roles.findByCode("STAFF")).thenReturn(Optional.of(new Role()));
         when(branches.findById(10L)).thenReturn(Optional.of(branch));
 
