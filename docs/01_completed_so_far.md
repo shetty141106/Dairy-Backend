@@ -273,3 +273,11 @@ The first local Maven compile reported two missing Spring Data repository method
 - Replaced the corresponding navigation placeholders with the new API-backed module routes and expanded navigation for staff, delivery partners, suppliers, purchases and finance.
 - Added dynamic forms based on the request DTOs for the implemented create flows. Complex nested purchase/partner payloads use JSON input; no dummy records are injected.
 - This is an integration foundation, not yet proof that every endpoint has a complete polished UI action. The remaining-work document tracks endpoint-level UI coverage, TypeScript build and live backend verification. Customer self-service and delivery-partner app endpoints remain outside the admin web application by design.
+
+
+## DairyOS frontend visual and interaction refinement — 31 December 2026
+
+- Added a lightweight emerald particle-ray canvas to the login experience behind the existing Three.js centerpiece. It scales particle density to viewport size, caps device-pixel ratio, and renders a static reduced-motion version.
+- Replaced the decorative top-bar search with a navigation-page filter and Ctrl/Cmd+K focus shortcut; Escape clears the filter.
+- Removed the nonfunctional notification control and misleading hardcoded “all services online” claim from the workspace shell.
+- This is a visual/interaction refinement only. It does not complete remaining module workflows or prove API integration. Run the production build and browser checks locally before merging.
