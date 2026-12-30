@@ -78,6 +78,7 @@ public final class DeliveryDtos {
             DeliveryRunStatus status,
             BigDecimal cashExpected,
             BigDecimal cashDeposited,
+            BigDecimal cashVariance,
             Instant startedAt,
             Instant completedAt,
             Instant closedAt,
