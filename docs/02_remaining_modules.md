@@ -225,10 +225,10 @@ Remaining before Module 5 can be called complete:
 - Run closure checks that every delivered COD stop has a recorded collection, recalculates expected cash from delivered COD stops and exposes deposited-minus-expected variance.
 - Inventory reservation row locks are used for delivery completion/return operations.
 
-Remaining: actual multipart/object storage upload, production SMS provider, partial delivery/item-level quantity handling, additional cash exception/shortage workflow, and automated tests including PostgreSQL integration/concurrency. Module remains in progress and PR #9 remains draft.
+Remaining enhancements after merged PR #9: actual multipart/object storage upload, production SMS provider, partial delivery/item-level quantity handling, additional cash exception/shortage workflow, and automated tests including PostgreSQL integration/concurrency.
 
 
-## Module 6 — Customer & Order Management (remaining)
+## Module 6 — Customer & Order Management follow-up backlog (PR #10 merged)
 - Expand automated tests beyond the initial INACTIVE/BLOCKED customer rejection tests to cover inactive or cross-branch slots, inactive/cross-branch delivery areas, uncovered pincodes and valid serviceable orders.
 - Add idempotency for customer order creation, including safe handling of concurrent retries and mismatched request payloads.
 - Verify inventory reservation rollback and shortage policy under transaction failures.
@@ -239,14 +239,14 @@ Remaining: actual multipart/object storage upload, production SMS provider, part
 
 ## Modules 7–10 — coordinated hardening in progress
 
-Branch: `feature/modules-7-10-hardening` (based on the active Module 6 branch).
+Branch: `feature/modules-7-10-hardening` (based directly on `master`; PR #10 is merged).
 
 Repository inspection found existing implementations for subscriptions (create/pause/resume/skip/cancel and scheduled order generation), delivery runs (area grouping, assignment, pick lists, dispatch, proof and reconciliation), billing (ledger, manual payments, refunds and invoices), and dashboard calculations. Avoid duplicating these modules; complete their gaps and tests.
 
 Implemented first: added branch-scoped admin report endpoints at `/api/v1/admin/reports/summary` and `/api/v1/admin/reports/alerts`.
 
 Still required before these modules are complete:
-- Module 6: order idempotency, full serviceability/cancellation/rollback/authorization tests and pagination/filtering.
+- Module 6 follow-up: order idempotency, full serviceability/cancellation/rollback/authorization tests and pagination/filtering.
 - Module 7: validate schedule date rules, pause/resume effective-date behavior, subscription item changes/effective dates, scheduler duplicate protection across instances, and job-run failure/retry tests.
 - Module 8: route sequencing/optimization policy, assignment capacity/eligibility, concurrent run generation protection, partial-delivery quantities, proof file storage and delivery integration tests.
 - Module 9: payment gateway initiation and signed webhook verification, duplicate webhook/idempotency handling, refund cumulative-limit and ledger consistency, invoice duplicate prevention and reconciliation tests.
