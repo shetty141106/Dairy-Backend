@@ -1,7 +1,7 @@
 # Dairy Management System — Full Project Workflow
 
 **Status:** Functional architecture and business workflow reference  
-**Status snapshot:** 31 December 2026 — updated with Module 3 Supplier & Procurement
+**Status snapshot:** 31 December 2026 — updated with Module 4 Inventory Completion branch
 
 ## 1. System overview
 
@@ -83,6 +83,34 @@ Typical movements:
 - Adjustment/wastage/transfer: requires an authorized action and a reason.
 
 Use database transactions and concurrency controls for reservation and stock updates. Use FEFO when selecting batches with expiry dates.
+
+### Inter-branch stock transfer
+
+1. An authorized user creates a transfer from a source branch to a different destination branch.
+2. The backend locks the source branch/variant stock balance and checks available quantity.
+3. For expiry-tracked products, quantity is allocated from source batches in FEFO order.
+4. Creating the transfer moves quantity from available to reserved; it does not increase destination stock.
+5. Dispatch moves reserved quantity to dispatched and writes a `TRANSFER_OUT` ledger entry.
+6. Destination branch confirms receipt. The backend decreases source dispatched quantity, increases destination available quantity, recreates destination batches with the original batch/expiry information, and writes `TRANSFER_IN`.
+7. A transfer can be cancelled only before dispatch; cancellation releases reserved quantities and restores source batch balances.
+8. Both source and destination branch scope are checked on every lifecycle action.
+
+### Delivery completion and returns
+
+1. Delivery dispatch moves order-item reservations into the dispatched state.
+2. On successful delivery, backend reconciles dispatched quantities and marks reservations delivered. This is a state reconciliation, not a second stock-out transaction.
+3. On a failed delivery/return, staff records the returned quantity and inspection outcome.
+4. Sellable and damaged quantities must add up exactly to the returned quantity.
+5. Sellable quantity returns to available stock (and creates a traceable batch for expiry-tracked products); damaged quantity is recorded as wastage.
+6. A return is recorded once per order item. Repeated delivery/return operations must not apply stock changes twice.
+
+### Inventory safeguards
+
+- Stock balances are locked during stock-changing operations.
+- Batch allocations must reconcile with the stock balance; FEFO is used for expiry-tracked write-offs and transfers.
+- Explicit batch IDs must belong to the requested branch and product variant.
+- Transfer status transitions are constrained to CREATED → IN_TRANSIT → RECEIVED, with cancellation allowed only from CREATED.
+- Database constraints protect positive quantities, valid statuses, branch separation and one return per order item.
 
 ## 6. Subscription lifecycle
 
