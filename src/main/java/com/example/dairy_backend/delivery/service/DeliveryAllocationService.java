@@ -75,6 +75,14 @@ public class DeliveryAllocationService {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR, "Delivery slot does not belong to the selected branch");
         }
 
+        // Serialize run generation for the same branch/date/slot across application instances.
+        String lockKey = "delivery-runs:" + req.branchId() + ":" + req.deliveryDate() + ":" + req.slotId();
+        jdbcTemplate.query("SELECT pg_advisory_xact_lock(hashtext(?))",
+                ps -> ps.setString(1, lockKey), rs -> {
+                    if (rs.next()) rs.getObject(1);
+                    return null;
+                });
+
         List<Order> eligible = orderRepo
                 .findByBranchIdAndDeliveryDateAndSlotIdAndStatus(
                         req.branchId(), req.deliveryDate(), req.slotId(), OrderStatus.SCHEDULED)
