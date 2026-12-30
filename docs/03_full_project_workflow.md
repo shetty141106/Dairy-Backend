@@ -388,3 +388,5 @@ The Axios client serializes refresh-token rotation through a shared promise. Req
 Session expiry and sign-out clear React Query's cache to prevent one user's cached records from remaining visible after the session ends. The login visual layer respects reduced motion and includes a CSS fallback when WebGL is unavailable. The particle canvas resizes on viewport changes and handles pointer movement/click ripples without intercepting form interaction.
 
 CI build success does not replace live integration testing. Verify API payloads, CORS, permissions, token rotation, and mutation workflows against the running backend with each supported role.
+
+Status indicators in data-driven screens must reflect the actual query state; do not show green/live status while an API request is failing. Avoid unverified cryptographic-strength claims in login copy.
