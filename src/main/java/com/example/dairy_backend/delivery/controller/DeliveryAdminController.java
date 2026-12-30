@@ -24,6 +24,7 @@ public class DeliveryAdminController {
     private final BranchAccessService branchAccessService;
 
     @PostMapping("/generate")
+    @PreAuthorize("hasAuthority('DELIVERY_MANAGE')")
     public List<DeliveryRunResponse> generate(@Valid @RequestBody GenerateRunsRequest req,
                                               @AuthenticationPrincipal CurrentUser user) {
         return deliveryService.generateRuns(req, user.userId(), user);
@@ -47,6 +48,7 @@ public class DeliveryAdminController {
     }
 
     @PutMapping("/{id}/assign")
+    @PreAuthorize("hasAuthority('DELIVERY_MANAGE')")
     public DeliveryRunResponse assign(@PathVariable Long id,
                                       @Valid @RequestBody AssignPartnerRequest req,
                                       @AuthenticationPrincipal CurrentUser user) {
@@ -54,12 +56,14 @@ public class DeliveryAdminController {
     }
 
     @PostMapping("/{id}/dispatch")
+    @PreAuthorize("hasAuthority('DELIVERY_MANAGE')")
     public DeliveryRunResponse dispatch(@PathVariable Long id,
                                         @AuthenticationPrincipal CurrentUser user) {
         return deliveryService.dispatchRun(id, user.userId(), user);
     }
 
     @PostMapping("/{id}/close")
+    @PreAuthorize("hasAuthority('DELIVERY_MANAGE')")
     public DeliveryRunResponse close(@PathVariable Long id,
                                      @Valid @RequestBody CloseRunRequest req,
                                      @AuthenticationPrincipal CurrentUser user) {
