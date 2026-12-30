@@ -197,3 +197,14 @@ Started branch `feature/modules-7-10-hardening` from the active Module 6 branch 
 - Strengthened subscription creation with future/valid date checks, active same-branch delivery slot validation, active serviceable delivery-area and pincode checks, and unique weekdays in the valid 1–7 range.
 - Added pause-range and skip-date validation. Existing duplicate skip behavior remains idempotent.
 - These changes are pushed on `feature/modules-7-10-hardening`; tests have not yet been run and the branch is not merged.
+
+
+## Current implementation update — 31 December 2026
+
+- **Module 6:** PR #10 is merged into `master`; it is no longer an open/in-progress PR. Customer account eligibility, active same-branch slot and delivery-area checks, pincode serviceability and duplicate same-status history protection are part of the merged baseline.
+- **Modules 7–10:** PR #11 remains open as a draft on `feature/modules-7-10-hardening`, now based directly on `master`. It is not merged and no full test run is claimed for this branch.
+- Subscription creation validates start/end dates, active same-branch delivery slot, active serviceable delivery area, pincode coverage and weekday configuration. Pause/skip date validation is in place.
+- Billing hardening now locks payment rows during refunds, enforces cumulative successful-refund limits, rejects idempotency-key reuse with a different payment payload, and prevents duplicate non-void invoices for the same customer and billing period. A Flyway migration adds the invoice-period and delivery-run uniqueness guards.
+- Dashboard summary and alert queries now use date-, branch-, status- and shortage-scoped repository queries instead of scanning all orders/subscriptions/stops for those calculations.
+
+These changes are implementation progress only. They still require compilation, automated tests and PostgreSQL migration/integration verification.
