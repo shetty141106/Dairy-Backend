@@ -159,6 +159,11 @@ public class DeliveryPartnerService {
                     "A partner with an active delivery run cannot be placed on leave or deactivated");
         }
         partner.setStatus(status);
+        if (status == DeliveryPartnerStatus.INACTIVE
+                && partner.getUser().getActivationStatus() == UserActivationStatus.PENDING) {
+            partner.getUser().setActivationStatus(UserActivationStatus.CANCELLED);
+            userRepository.save(partner.getUser());
+        }
         return toResponse(deliveryPartnerRepository.save(partner));
     }
 
