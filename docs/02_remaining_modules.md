@@ -272,3 +272,9 @@ Still required before Modules 7–10 can be called complete:
 - Module 9: provider-specific payment initiation and signed webhook verification (requires a selected gateway and credentials); webhook idempotency; refund/reconciliation tests; invoice/payment pagination and query tests.
 - Module 10: additional sales/customer/inventory/delivery report endpoints, date filters and export; verify branch-scope and calculations; repository/query tests.
 - Cross-cutting: run ` .\\mvnw.cmd test ` on the latest branch and run Flyway/PostgreSQL integration and concurrency tests. No latest-branch test result is claimed yet.
+
+
+### Additional remaining-work update
+- Effective-dated subscription item replacement is now exposed for customer subscriptions. Automated tests are still required for future dates, existing item versions, overlapping/future versions and subscription ownership.
+- Delivery run generation now serializes concurrent requests for the same branch/date/slot using a PostgreSQL transaction-scoped advisory lock, backed by a unique index. Validate the migration against any existing database data and add concurrency tests.
+- Added a GitHub Actions Maven test workflow (Java 17 + PostgreSQL 16). Confirm its first PR run and fix any compile, test or migration failures.
