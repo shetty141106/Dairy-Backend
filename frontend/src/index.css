@@ -20,3 +20,18 @@
 @media(max-width:1180px){.module-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.job-run-panel{grid-template-columns:1fr}.generate-controls{grid-template-columns:160px 190px}.generate-controls label{grid-column:1/-1}}
 @media(max-width:760px){.module-heading{align-items:flex-start;flex-direction:column}.module-heading-actions{width:100%;justify-content:space-between}.module-metrics{gap:9px}.module-metric{padding:13px}.module-metric strong{font-size:21px}.module-toolbar{align-items:flex-start;flex-direction:column;padding:16px}.module-filters{width:100%;flex-wrap:wrap}.module-search{flex:1;min-width:0}.module-search input{width:100%}.module-select-wrap{max-width:100%}.table-footer{padding:11px 14px;flex-direction:column}.detail-drawer{padding:19px}.generate-controls{grid-template-columns:1fr}.generate-controls label{grid-column:auto}.generate-button{width:100%}.job-run-panel{padding:16px}.scope-note{display:none}}
 @media(prefers-reduced-motion:reduce){.spin{animation:none}}
+
+/* Admin module workspace */
+.module-create-button{width:auto;height:36px;margin:0;padding:0 13px;font-size:8px;border-radius:8px}
+.module-date-filter{height:36px;min-width:115px;max-width:150px;padding:0 9px;border:1px solid var(--line);border-radius:8px;background:#0b140f;color:#b9cbbf;font-size:9px;color-scheme:dark}
+.admin-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:23px 0}
+.admin-form-grid label{display:flex;flex-direction:column;gap:8px;color:#91a69a;font-size:8px;letter-spacing:.7px;font-weight:700}
+.admin-form-grid input,.admin-form-grid select,.admin-form-grid textarea{width:100%;min-width:0;border:1px solid var(--line);border-radius:8px;background:#08120d;color:#dcebe1;padding:11px;font:400 10px 'DM Sans';outline:none}
+.admin-form-grid input,.admin-form-grid select{height:39px}
+.admin-form-grid textarea{resize:vertical;line-height:1.6;font-family:monospace}
+.admin-form-grid input:focus,.admin-form-grid select:focus,.admin-form-grid textarea:focus{border-color:#55e6a366;box-shadow:0 0 0 3px #55e6a30d}
+.admin-form-grid select option{background:#101a14}
+.form-field-wide{grid-column:1/-1}
+.form-drawer>.sign-in-button{margin-top:0}
+.record-json{white-space:pre-wrap;overflow-wrap:anywhere;padding:15px;margin-top:20px;border:1px solid var(--line);border-radius:10px;background:#07100b;color:#a8c5b2;font-size:9px;line-height:1.7}
+@media(max-width:760px){.admin-form-grid{grid-template-columns:1fr}.form-field-wide{grid-column:auto}.module-create-button{width:100%}.module-date-filter{flex:1;max-width:none}}
