@@ -278,7 +278,7 @@ A customer may now submit an effective-dated item change using `POST /api/v1/cus
 
 Delivery run generation obtains a PostgreSQL transaction-scoped advisory lock keyed by branch, delivery date and slot. Flyway V15 also adds a unique index for branch/area/slot/date to protect against duplicate runs. Existing databases must be checked for duplicate keys before applying this migration.
 
-A GitHub Actions workflow now runs the Maven test suite on Java 17 against PostgreSQL 16 for pull requests into master and feature branch pushes. Its first run must be checked before claiming CI success.
+A GitHub Actions workflow now runs the Maven test suite on Java 17 against PostgreSQL 16 for pull requests into master. Its first run must be checked before claiming CI success.
 
 
 ## 22. Customer order retry safety
