@@ -368,3 +368,10 @@ The admin web app uses `frontend/src/lib/adminApi.ts` as the endpoint map and `f
 | Finance | `/api/v1/admin/payments`, manual payments/refunds, ledger adjustments, customer ledger/wallet, invoices and invoice generation |
 
 The API client maps the controller operations, but endpoint mapping alone is not considered finished UX. The remaining-work list records which complex mutations still need dedicated screens/forms and which verification steps are outstanding. The customer endpoints under `/api/v1/customer/**` and delivery-partner endpoints under `/api/v1/delivery/**` are separate app journeys and are intentionally not placed in admin navigation.
+
+
+## Admin frontend visual and interaction behavior — 31 December 2026
+
+The admin login uses an emerald particle-ray background layered behind the existing Three.js centerpiece. The effect is decorative, scales particle density to viewport size, caps device-pixel ratio, and provides a reduced-motion static state. Operational screens should prioritize legibility and responsiveness over continuous 3D effects.
+
+The workspace top-bar search filters navigation destinations and supports Ctrl/Cmd+K to focus and Escape to clear. Do not display fake notification counts or claim service health unless backed by a real health endpoint. Authentication, permissions, and branch scoping remain enforced by the backend.
