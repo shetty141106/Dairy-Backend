@@ -231,7 +231,7 @@ public class LedgerService {
         }
         Customer customer = customerService.findCustomer(req.customerId());
         if (invoiceRepo.existsByCustomerUserIdAndPeriodFromAndPeriodTo(
-                req.customerId(), req.periodFrom(), req.periodTo())) {
+                req.customerId(), req.periodFrom(), req.periodTo(), InvoiceStatus.VOID)) {
             throw new BusinessException(ErrorCode.CONFLICT,
                     "An invoice already exists for this customer and billing period");
         }
