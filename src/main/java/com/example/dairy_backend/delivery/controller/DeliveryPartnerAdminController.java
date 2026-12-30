@@ -22,7 +22,6 @@ public class DeliveryPartnerAdminController {
     private final DeliveryPartnerService deliveryPartnerService;
 
     @PostMapping
-    @PreAuthorize("hasAuthority('DELIVERY_MANAGE')")
     public DeliveryPartnerResponse create(@Valid @RequestBody CreateDeliveryPartnerRequest request,
                                           @AuthenticationPrincipal CurrentUser actor) {
         return deliveryPartnerService.create(request, actor);
@@ -46,7 +45,6 @@ public class DeliveryPartnerAdminController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasAuthority('DELIVERY_MANAGE')")
     public DeliveryPartnerResponse update(@PathVariable Long id,
                                           @Valid @RequestBody UpdateDeliveryPartnerRequest request,
                                           @AuthenticationPrincipal CurrentUser actor) {
@@ -54,7 +52,6 @@ public class DeliveryPartnerAdminController {
     }
 
     @PatchMapping("/{id}/status")
-    @PreAuthorize("hasAuthority('DELIVERY_MANAGE')")
     public DeliveryPartnerResponse updateStatus(@PathVariable Long id,
                                                 @Valid @RequestBody DeliveryPartnerStatusRequest request,
                                                 @AuthenticationPrincipal CurrentUser actor) {
@@ -62,7 +59,7 @@ public class DeliveryPartnerAdminController {
     }
 
     @PutMapping("/{id}/branch")
-    @PreAuthorize("hasAuthority('DELIVERY_MANAGE')")
+    @PreAuthorize("hasAnyRole('OWNER', 'ADMIN')")
     public DeliveryPartnerResponse changeBranch(@PathVariable Long id,
                                                  @Valid @RequestBody DeliveryPartnerBranchRequest request,
                                                  @AuthenticationPrincipal CurrentUser actor) {
@@ -70,7 +67,6 @@ public class DeliveryPartnerAdminController {
     }
 
     @PutMapping("/{id}/areas")
-    @PreAuthorize("hasAuthority('DELIVERY_MANAGE')")
     public DeliveryPartnerResponse updateAreas(@PathVariable Long id,
                                                @Valid @RequestBody DeliveryPartnerAreasRequest request,
                                                @AuthenticationPrincipal CurrentUser actor) {
