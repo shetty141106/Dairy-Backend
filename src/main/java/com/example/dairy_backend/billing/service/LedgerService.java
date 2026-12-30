@@ -230,7 +230,7 @@ public class LedgerService {
                     "Invoice period start must be on or before period end");
         }
         Customer customer = customerService.findCustomer(req.customerId());
-        if (invoiceRepo.existsByCustomerUserIdAndPeriodFromAndPeriodTo(
+        if (invoiceRepo.existsByCustomerUserIdAndPeriodFromAndPeriodToAndStatusNot(
                 req.customerId(), req.periodFrom(), req.periodTo(), InvoiceStatus.VOID)) {
             throw new BusinessException(ErrorCode.CONFLICT,
                     "An invoice already exists for this customer and billing period");
