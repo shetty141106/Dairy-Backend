@@ -27,7 +27,7 @@ public final class DeliveryDtos {
             BigDecimal longitude
     ) {}
 
-    public record FailStopRequest(
+    public record RecordProofRequest(\n            @NotNull ProofType proofType,\n            @NotNull String fileUrl,\n            BigDecimal latitude,\n            BigDecimal longitude\n    ) {}\n\n    public record FailStopRequest(
             @NotNull Long failureReasonId,
             String note,
             BigDecimal latitude,
