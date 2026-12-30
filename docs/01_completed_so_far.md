@@ -294,6 +294,6 @@ The first local Maven compile reported two missing Spring Data repository method
 - Clear React Query's cached user data on session expiry and clear the cache on sign-out, even if the logout network call fails.
 - Fixed dashboard sales fallback so a failed summary does not display a fabricated ₹0; removed an inert date selector.
 - Fixed delivery date defaults to use the browser's local date. Added numeric form validation, a WebGL fallback, reduced-motion handling for the 3D scene, and canvas resizing/pointer/click interaction for the particle background.
-- Frontend CI run #35 passed ESLint and the production build at commit `9f05ced`. Subsequent audit changes are awaiting their own CI run; do not treat that earlier pass as verification of the final audit commit.
+- Frontend CI run #45 passed ESLint and the TypeScript/Vite production build at frontend source commit `ac0d00a`. Later commits updated only project documentation; the frontend source in the passing run matches the current branch.
 
 - Replaced static “LIVE” indicators with actual loading/error/success states in the dashboard, Orders, Subscriptions and generic admin modules; removed an unverified “256-bit secure session” claim from the login screen.
