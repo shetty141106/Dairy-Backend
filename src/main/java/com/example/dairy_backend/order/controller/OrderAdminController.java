@@ -27,6 +27,7 @@ public class OrderAdminController {
     }
 
     @PostMapping
+    @PreAuthorize("hasAuthority('ORDER_WRITE')")
     @ResponseStatus(HttpStatus.CREATED)
     public OrderResponse create(@Valid @RequestBody AdminCreateOrderRequest req,
                                 @AuthenticationPrincipal CurrentUser user) {
@@ -39,6 +40,7 @@ public class OrderAdminController {
     }
 
     @PostMapping("/{id}/cancel")
+    @PreAuthorize("hasAuthority('ORDER_WRITE')")
     public OrderResponse cancel(@PathVariable Long id,
                                 @RequestBody(required = false) CancelOrderRequest req,
                                 @AuthenticationPrincipal CurrentUser user) {
@@ -47,6 +49,7 @@ public class OrderAdminController {
     }
 
     @PatchMapping("/{id}/status")
+    @PreAuthorize("hasAuthority('ORDER_WRITE')")
     public OrderResponse changeStatus(@PathVariable Long id,
                                       @Valid @RequestBody StatusChangeRequest req,
                                       @AuthenticationPrincipal CurrentUser user) {
