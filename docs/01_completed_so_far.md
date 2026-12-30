@@ -128,13 +128,14 @@ Implemented in this branch:
 | #5 | Customer OTP authentication security | Merged |
 | #6 | Project documentation | Merged |
 | #7 | Supplier and procurement | Merged |
-| Module 4 | Inventory completion | Feature branch; PR pending |
+| #8 | Inventory completion | Open Draft; tests/review pending |
 
 - [PR #4 — Account Activation](https://github.com/shetty141106/Dairy-Backend/pull/4)
 - [PR #5 — Customer OTP Authentication Security](https://github.com/shetty141106/Dairy-Backend/pull/5)
 - [PR #7 — Supplier and Procurement](https://github.com/shetty141106/Dairy-Backend/pull/7)
+- [PR #8 — Inventory Management Completion](https://github.com/shetty141106/Dairy-Backend/pull/8) — open Draft
 
-## 9. Current completion assessment
+## 10. Current completion assessment
 
 The merged work establishes role/branch authorization, staff administration, delivery-partner administration, account activation, customer OTP security and supplier/procurement. Module 4 is being developed on its feature branch and is not merged.
 
