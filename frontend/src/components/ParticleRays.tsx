@@ -77,7 +77,7 @@ export default function ParticleRays() {
 
     resize()
     draw()
-    if (!reducedMotion) window.addEventListener('resize', resize)
+    window.addEventListener('resize', resize)
     return () => {
       window.cancelAnimationFrame(animation)
       window.removeEventListener('resize', resize)
