@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { Activity, Bell, Boxes, ChevronDown, LayoutDashboard, LogOut, Menu, Milk, Search, Settings2, ShoppingBasket, Truck, Users, X } from 'lucide-react'
+import { Activity, Bell, Boxes, ChevronDown, LayoutDashboard, LogOut, Menu, Milk, Search, Settings2, ShoppingBasket, Truck, Users, X, Wallet, UserCog, Handshake, ClipboardList, Package } from 'lucide-react'
 import { motion } from 'framer-motion'
 import type { User } from '../lib/auth'
 import { logout } from '../lib/auth'
 
 const navGroups = [
   { label: 'WORKSPACE', items: [{ label: 'Overview', path: '/', icon: LayoutDashboard }, { label: 'Orders', path: '/orders', icon: ShoppingBasket }, { label: 'Subscriptions', path: '/subscriptions', icon: Activity }] },
-  { label: 'MANAGEMENT', items: [{ label: 'Products & stock', path: '/inventory', icon: Boxes }, { label: 'Customers', path: '/customers', icon: Users }, { label: 'Deliveries', path: '/deliveries', icon: Truck }] },
+  { label: 'MANAGEMENT', items: [{ label: 'Products', path: '/products', icon: Package }, { label: 'Inventory', path: '/inventory', icon: Boxes }, { label: 'Customers', path: '/customers', icon: Users }, { label: 'Deliveries', path: '/deliveries', icon: Truck }, { label: 'Staff', path: '/staff', icon: UserCog }, { label: 'Delivery partners', path: '/partners', icon: Handshake }, { label: 'Suppliers', path: '/suppliers', icon: Users }, { label: 'Purchases', path: '/purchases', icon: ClipboardList }, { label: 'Finance', path: '/finance', icon: Wallet }] },
   { label: 'CONFIGURATION', items: [{ label: 'Branches', path: '/branches', icon: Milk }, { label: 'Settings', path: '/settings', icon: Settings2 }] },
 ]
 
