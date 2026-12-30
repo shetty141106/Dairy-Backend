@@ -113,7 +113,7 @@ public class AuthService {
         return new OtpSendResponse("OTP sent successfully", OTP_EXPIRY_MINUTES * 60L);
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = BusinessException.class)
     public AuthResponse verifyCustomerOtp(OtpVerifyRequest req) {
         String phone = req.phone().trim();
         OtpRequest otp = otpRequestRepository
