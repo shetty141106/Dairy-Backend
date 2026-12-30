@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { motion } from 'framer-motion'
 import { Activity, ArrowUpRight, CalendarDays, ChevronDown, CircleAlert, Droplets, PackageCheck, RefreshCw, ShoppingBag, Truck } from 'lucide-react'
-import api from '../lib/api'
+import adminApi from '../lib/adminApi'
 
 type Summary = { date: string; todaySales: number; totalTodayOrders: number; ordersByStatus: Record<string, number>; activeSubscriptions: number; deliveriesDone: number; deliveriesPending: number }
 type Alerts = { lowStock: unknown[]; expiringBatches: unknown[]; stockShortageOrders: unknown[]; failedDeliveries: unknown[] }
@@ -10,8 +10,8 @@ const money = (value?: number) => new Intl.NumberFormat('en-IN', { style: 'curre
 const dateLabel = new Intl.DateTimeFormat('en-IN', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())
 
 export default function DashboardPage({ userName }: { userName: string }) {
-  const summary = useQuery({ queryKey: ['dashboard-summary'], queryFn: async () => (await api.get<Summary>('/api/v1/admin/reports/summary')).data })
-  const alerts = useQuery({ queryKey: ['dashboard-alerts'], queryFn: async () => (await api.get<Alerts>('/api/v1/admin/reports/alerts')).data })
+  const summary = useQuery({ queryKey: ['dashboard-summary'], queryFn: async () => await adminApi.dashboard.summary() as Summary })
+  const alerts = useQuery({ queryKey: ['dashboard-alerts'], queryFn: async () => await adminApi.dashboard.alerts() as Alerts })
   const data = summary.data
   const stats = [
     { label: "TODAY'S SALES", value: money(data?.todaySales), icon: Droplets, note: 'Sales recorded today', color: 'mint' },
