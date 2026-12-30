@@ -36,7 +36,7 @@ export default function AdminModulePage({module,user}:{module:string;user:User})
  const [formError,setFormError]=useState('')
  const canCreate=Boolean(config.createEndpoint)&&(!config.canCreate||config.canCreate.some(role=>user.roles?.some(r=>r.replace('ROLE_','')===role)))&&(!config.createPermission||user.permissions?.includes(config.createPermission))
  const endpoint=config.endpoint
- const query=useQuery({queryKey:['admin-module',module,endpoint],queryFn:async()=>{const params={...(config.query||{})};if(module==='deliveries'){params.branchId='';params.date=new Date().toISOString().slice(0,10)}const {data}=await api.get(endpoint,{params});return data},enabled:module!=='deliveries'})
+ const query=useQuery({queryKey:['admin-module',module,endpoint],queryFn:async()=>{const params:Record<string,string>={...(config.query||{})};if(module==='deliveries'){params.branchId='';params.date=new Date().toISOString().slice(0,10)}const {data}=await api.get(endpoint,{params});return data},enabled:module!=='deliveries'})
  const deliveryBranch=useState('')
  const deliveryDate=useState(new Date().toISOString().slice(0,10))
  const deliveryQuery=useQuery({queryKey:['admin-module','deliveries',deliveryBranch[0],deliveryDate[0]],queryFn:async()=> (await api.get(endpoint,{params:{branchId:deliveryBranch[0],date:deliveryDate[0]}})).data,enabled:module==='deliveries'&&Boolean(deliveryBranch[0]&&deliveryDate[0])})
