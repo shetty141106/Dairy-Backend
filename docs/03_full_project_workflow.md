@@ -217,3 +217,10 @@ Invalid/expired OTP attempts must be persisted even when the API returns a valid
 A run may be closed only while IN_PROGRESS and after every stop is in a terminal delivery state (DELIVERED or FAILED). Cash deposited must be non-negative. Cash expected must be based on orders that are actually collectable in cash, and closing must reconcile expected, deposited and variance rather than silently accepting an arbitrary amount.
 
 The current implementation branch adds the first state/transaction safeguards. Proof-row persistence, real SMS/media storage, cash collection breakdown, inventory-return integration, attendance and database concurrency tests remain pending; do not describe them as implemented until verified.
+
+
+## 15. Delivery workflow implementation progress
+
+The delivery service now reconciles dispatched stock on successful delivery and records failed-delivery stock returns through the inventory operations service. Expiry-tracked failed returns use source batch expiry information to classify sellable versus damaged stock. PHOTO/SIGNATURE proof metadata can be submitted by the assigned delivery partner and is required before completing a stop configured for that proof type. Expected cash is currently derived from COD orders only.
+
+The proof endpoint currently accepts an HTTPS storage URL; actual multipart upload/object storage and production SMS delivery are not configured. Partial item-level delivery, per-stop collection capture/ledger reconciliation, attendance, and PostgreSQL concurrency/integration coverage remain open work. Do not treat Module 5 as complete until these are implemented, tested and reviewed.
