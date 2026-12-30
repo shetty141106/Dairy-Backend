@@ -430,6 +430,18 @@ public class DeliveryAllocationService {
             throw new BusinessException(ErrorCode.INVALID_STATE_TRANSITION,
                     "All stops must be delivered or failed before closing the run");
         }
+        BigDecimal expectedCash = BigDecimal.ZERO;
+        for (DeliveryStop stop : run.getStops()) {
+            if (stop.getStatus() == DeliveryStopStatus.DELIVERED
+                    && stop.getOrder().getPaymentMode() == com.example.dairy_backend.order.entity.PaymentMode.COD) {
+                if (!ledgerService.hasDeliveryCashCollection(stop.getId())) {
+                    throw new BusinessException(ErrorCode.VALIDATION_ERROR,
+                            "Record COD cash collection for every delivered COD stop before closing the run");
+                }
+                expectedCash = expectedCash.add(stop.getOrder().getTotalAmount());
+            }
+        }
+        run.setCashExpected(expectedCash);
         run.setCashDeposited(req.cashDeposited());
         run.setCompletedAt(Instant.now());
         run.setClosedAt(Instant.now());
@@ -486,7 +498,7 @@ public class DeliveryAllocationService {
                 r.getDeliveryDate(), r.getSlot().getId(),
                 r.getDeliveryPartner() != null ? r.getDeliveryPartner().getId() : null,
                 r.getStatus(), r.getCashExpected(), r.getCashDeposited(),
-                r.getStartedAt(), r.getCompletedAt(), r.getClosedAt(),
+                r.getCashDeposited().subtract(r.getCashExpected()), r.getStartedAt(), r.getCompletedAt(), r.getClosedAt(),
                 r.getStops().stream().map(this::toStopResponse).toList()
         );
     }
