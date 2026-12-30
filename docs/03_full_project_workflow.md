@@ -229,3 +229,14 @@ Known target-versus-current gaps to validate: new-customer OTP registration; sub
 Actual migrations V1–V12 already exist for the baseline; V13 is on the inventory completion branch. Existing source uses com.example.dairy_backend, while the guide illustrates com.sparknity.dairy. Existing controllers sometimes return lists rather than the guide's page contract; align during module audits rather than silently declaring compliance.
 
 Inventory delivery completion and return methods in PR #8 are not yet proven wired into delivery stop/run lifecycle. Before enabling that flow, verify exactly-once reconciliation, deterministic lock ordering, reservation locks, branch access and PostgreSQL integration tests. Keep PR #8 draft until reviewed and explicitly approved.
+
+
+## Implementation priority and inventory safety update — 31 December 2026
+
+The target workflow above is not evidence that a feature is missing. Extend the existing implementation rather than recreate it.
+
+Current priority: verify the inventory branch before moving to customer onboarding, order integration, subscription scheduling, delivery proof, payments and reporting.
+
+Delivery completion and returns now acquire pessimistic locks on all existing order-item reservation rows in ID order before checking DISPATCHED status. Dispatch and release use the same reservation locking convention. Repeated terminal transitions are rejected before stock updates. This protects these existing reservation transitions; it does not guarantee that newly inserted reservations or external delivery callers are serialized unless they follow compatible transaction rules.
+
+Pending: PostgreSQL concurrent tests, transfer lock ordering review, actual delivery-stop integration and full end-to-end stock/payment reconciliation. Run the Maven suite and keep PR #8 draft until reviewed and explicitly approved.
