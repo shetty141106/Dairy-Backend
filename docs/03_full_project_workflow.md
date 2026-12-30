@@ -224,3 +224,12 @@ The current implementation branch adds the first state/transaction safeguards. P
 The delivery service now reconciles dispatched stock on successful delivery and records failed-delivery stock returns through the inventory operations service. Expiry-tracked failed returns use source batch expiry information to classify sellable versus damaged stock. PHOTO/SIGNATURE proof metadata can be submitted by the assigned delivery partner and is required before completing a stop configured for that proof type. Expected cash is currently derived from COD orders only.
 
 The proof endpoint currently accepts an HTTPS storage URL; actual multipart upload/object storage and production SMS delivery are not configured. Partial item-level delivery, per-stop collection capture/ledger reconciliation, attendance, and PostgreSQL concurrency/integration coverage remain open work. Do not treat Module 5 as complete until these are implemented, tested and reviewed.
+
+
+## 16. Attendance and cash collection workflow — Module 5 progress
+
+Delivery partners can mark attendance check-in/check-out for the current Asia/Kolkata business date. The database enforces one attendance row per partner per date and stores the branch and optional GPS coordinates.
+
+For a delivered COD order, the assigned partner can record the exact COD total as cash collected. The payment is recorded in the customer ledger with a stable delivery-stop idempotency key. Before run closure, every delivered COD stop must have a collection record. The run's expected cash is recalculated from delivered COD orders; the response includes deposited-minus-expected variance for reconciliation.
+
+This implementation still needs production SMS integration, actual photo/signature upload storage (the current proof API accepts an HTTPS storage URL), partial-delivery support, handling for cash shortages/overages and refunds, plus local and PostgreSQL integration/concurrency tests.
