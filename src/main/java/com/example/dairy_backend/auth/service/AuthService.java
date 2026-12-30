@@ -120,7 +120,8 @@ public class AuthService {
                 .findTopByPhoneAndPurposeAndVerifiedAtIsNullOrderByCreatedAtDesc(phone, OtpPurpose.LOGIN)
                 .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_OTP));
 
-        if (otp.getExpiresAt().isBefore(Instant.now()) || otp.getAttempts() >= MAX_OTP_ATTEMPTS) {
+        Instant now = Instant.now();
+        if (!otp.getExpiresAt().isAfter(now) || otp.getAttempts() >= MAX_OTP_ATTEMPTS) {
             throw new BusinessException(ErrorCode.INVALID_OTP);
         }
 
@@ -129,9 +130,6 @@ public class AuthService {
             otpRequestRepository.save(otp);
             throw new BusinessException(ErrorCode.INVALID_OTP);
         }
-
-        otp.setVerifiedAt(Instant.now());
-        otpRequestRepository.save(otp);
 
         boolean isNewUser = false;
         User user = userRepository.findByPhone(phone).orElse(null);
@@ -145,8 +143,18 @@ public class AuthService {
             user.setFullName(req.fullName() != null && !req.fullName().isBlank() ? req.fullName().trim() : "Customer");
             user.setStatus(UserStatus.ACTIVE);
             user.getRoles().add(customerRole);
+        } else {
+            // Customer OTP login must never authenticate staff, delivery, or supplier accounts.
+            if (user.getUserType() != UserType.CUSTOMER || user.getStatus() != UserStatus.ACTIVE) {
+                throw new BusinessException(ErrorCode.UNAUTHORIZED, "This account cannot use customer OTP login");
+            }
         }
-        user.setLastLoginAt(Instant.now());
+
+        // Consume the OTP only after confirming that the account is eligible to log in.
+        otp.setVerifiedAt(now);
+        otpRequestRepository.save(otp);
+
+        user.setLastLoginAt(now);
         user = userRepository.save(user);
 
         return issueTokens(user, "MOBILE", req.deviceInfo(), UUID.randomUUID(), isNewUser);
