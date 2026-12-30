@@ -284,3 +284,6 @@ Still required before Modules 7–10 can be called complete:
 Customer one-time order creation now requires the `Idempotency-Key` header. The backend stores a SHA-256 fingerprint of the request, returns the existing order for an identical retry, and rejects key reuse with a different customer/payload. A unique database index prevents duplicate records under concurrency; database constraint conflicts return HTTP 409. Flyway V16 adds the key and fingerprint columns/index.
 
 Remaining Module 6 follow-up is now focused on expanded tests (serviceability, valid orders, cancellation/inventory rollback, authorization/ownership, pagination/filtering) and PostgreSQL concurrency verification; the basic idempotency implementation is present but must be tested.
+
+
+The customer-order idempotency mismatch test has been added. The GitHub Actions workflow is configured for pull requests into master only, with concurrency control to keep the latest PR run. CI is still pending and must be checked.
