@@ -115,7 +115,7 @@ Implemented in this branch:
 - Pessimistic stock-balance locking, transfer row locking, lifecycle state rejection checks and branch authorization checks (exactly-once behavior remains unverified).
 - Flyway migration `V13__inventory_completion.sql`.
 
-**Important:** This branch has not yet been tested locally or merged. Run ` .\\mvnw.cmd test` from the repository root and resolve any failures before review. Do not merge until the diff and migration are reviewed and you explicitly approve.
+**Important:** The user reported a successful local Maven test run before the latest reservation-locking changes; rerun the suite after those changes. Run ` .\\mvnw.cmd test` from the repository root and resolve any failures before review. Do not merge until the diff and migration are reviewed and you explicitly approve.
 
 ## 9. Pull request status snapshot
 
@@ -166,3 +166,12 @@ Existing baseline code (not necessarily introduced by the PRs above):
 Migrations V1–V12 cover security, business setup, products, customers, inventory/suppliers, orders, subscriptions, delivery, billing, staff role and activation. V13 is the inventory completion branch migration. Migration names alone do not prove successful execution.
 
 Additional observations: the project uses Java package com.example.dairy_backend (not the guide's suggested package). pom declares Spring Boot 3.3.5 and Java 17. Existing tests are present for application context, activation, branch access, staff, delivery partners, supplier and inventory operations. No test results were verified in this audit.
+
+
+## Inventory review update — 31 December 2026
+
+On the Module 4 feature branch, delivery completion, return recording, reservation dispatch and release now use pessimistic order-item reservation locks. Existing reservations are locked in ID order before their status is checked or changed. Repeated completion/return after a terminal status is rejected before stock mutation. Two unit tests cover these sequential duplicate cases.
+
+Status: implementation pushed, local verification pending. This is not proof of exactly-once processing across every workflow. PostgreSQL concurrent-request integration tests, delivery lifecycle wiring and deterministic transfer lock ordering remain open. PR #8 remains draft and unmerged.
+
+The existing core modules listed in the repository audit are baseline implementations; they must not be rebuilt merely because the roadmap describes their target behavior.
