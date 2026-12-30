@@ -60,7 +60,7 @@ public class InventoryOperationsController {
     }
 
     @PostMapping("/delivery/complete")
-    @PreAuthorize("hasAuthority('ORDER_MANAGE')")
+    @PreAuthorize("hasAuthority('ORDER_WRITE')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void completeDelivery(@Valid @RequestBody DeliveryCompletionRequest request,
                                  @AuthenticationPrincipal CurrentUser user) {
