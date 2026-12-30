@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { motion } from 'framer-motion'
 import { ArrowUpRight, Eye, EyeOff, Fingerprint, Leaf, LockKeyhole, ShieldCheck, Sparkles } from 'lucide-react'
 import Scene from '../components/Scene'
+import ParticleRays from '../components/ParticleRays'
 
 type Props = { onLogin: (identifier: string, password: string) => Promise<void> }
 
@@ -27,6 +28,7 @@ export default function LoginPage({ onLogin }: Props) {
 
   return (
     <main className="login-page">
+      <ParticleRays />
       <div className="login-grain" />
       <div className="login-glow login-glow-one" />
       <div className="login-glow login-glow-two" />
