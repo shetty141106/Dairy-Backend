@@ -1,7 +1,29 @@
 # Dairy Management System — Full Project Workflow
 
 **Status:** Functional architecture and business workflow reference  
-**Status snapshot:** 31 December 2026 — updated with Module 4 Inventory Completion branch
+**Status snapshot:** 31 December 2026 — updated after PR #11 merge
+
+## Current implementation and release status — 31 December 2026
+
+**Merged baseline:** PRs #1–#11 are merged into `master`. PR #11, titled “feat: harden subscriptions, delivery, billing and reporting modules”, merged as `b2f9854ae7bd64320bf251efe600f5c8146c1279`.
+
+The backend has substantial implementations for authorization, staff and delivery-partner management, OTP activation/authentication, procurement, inventory, customer orders, subscriptions, delivery runs/proof/reconciliation, billing and dashboard reporting. Consult `01_completed_so_far.md` for the implementation record and `02_remaining_modules.md` for outstanding work.
+
+### Verification status
+- The user reported a successful local Maven test run on the Modules 7–10 feature branch before PR #11 was merged.
+- Run `.\mvnw.cmd test` again on the latest `master` to verify the merged commit.
+- GitHub Actions for PR #11 was waiting for an `ubuntu-latest` runner when the PR was merged. Do not record CI as passed until a completed successful run is observed.
+- Flyway V15/V16 and PostgreSQL integration/concurrency behavior still require verification against a representative database.
+
+### Recommended next sequence
+1. Stabilize and test the merged backend on `master`.
+2. Verify Flyway migrations, authorization boundaries, idempotency and concurrency-sensitive workflows with PostgreSQL.
+3. Close the backend gaps listed in `02_remaining_modules.md`.
+4. Build and integrate the React admin, customer and delivery-partner applications.
+5. Complete security, observability, deployment and end-to-end acceptance testing before production release.
+
+The workflows below describe the intended end-to-end product behavior. They are a product reference; they do not imply that every external integration, frontend or production operation is already delivered.
+ 
 
 ## 1. System overview
 
