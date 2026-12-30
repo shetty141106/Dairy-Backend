@@ -190,3 +190,10 @@ Still not tested locally or merged. Production SMS and actual object storage upl
 ## Modules 7–10 coordinated hardening — 31 December 2026
 
 Started branch `feature/modules-7-10-hardening` from the active Module 6 branch after repository inspection. Existing subscription, delivery-run, billing/ledger and dashboard services were found; these are being extended rather than recreated. Added the first missing reporting API surface: `GET /api/v1/admin/reports/summary` and `GET /api/v1/admin/reports/alerts`, protected to OWNER/ADMIN/BRANCH_MANAGER and scoped through BranchAccessService. This branch is in progress; no tests have been run for this change and nothing is merged.
+
+
+### Further progress — Modules 7–10 hardening
+- Added `DashboardController` endpoints for summary and operational alerts. Both are restricted to OWNER/ADMIN/BRANCH_MANAGER and resolve branch scope through BranchAccessService; alert expiry range is validated.
+- Strengthened subscription creation with future/valid date checks, active same-branch delivery slot validation, active serviceable delivery-area and pincode checks, and unique weekdays in the valid 1–7 range.
+- Added pause-range and skip-date validation. Existing duplicate skip behavior remains idempotent.
+- These changes are pushed on `feature/modules-7-10-hardening`; tests have not yet been run and the branch is not merged.
