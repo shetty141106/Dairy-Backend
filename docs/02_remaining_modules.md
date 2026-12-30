@@ -174,3 +174,32 @@ These are possible later enhancements, not assumed MVP requirements:
 - Unit/integration tests, including negative authorization cases.
 - Frontend integration and manual flow verification.
 - CI/test suite passes; code reviewed; PR merged only after explicit approval.
+
+## Updated implementation status — 31 December 2026
+
+PR #8 (Inventory completion) has been merged into master. The next active branch is `feature/module-5-delivery-proof-reconciliation`.
+
+### Module 5 — Delivery proof and reconciliation (in progress)
+
+Pushed initial delivery reliability safeguards:
+- Persist failed/expired OTP attempt counters despite business validation exceptions.
+- Enforce OUT_FOR_DELIVERY before a partner can mark a stop failed.
+- Prevent closing a run before all stops reach DELIVERED or FAILED.
+- Allow run closure only from IN_PROGRESS and reject negative cash deposits.
+
+Still remaining in this module:
+- Persist and validate proof records (OTP/photo/signature) and configure a real SMS provider.
+- Integrate delivery success/failure with inventory return reconciliation, including partial deliveries.
+- Correctly calculate cash expected from cash-collectable orders and reconcile partner collections/shortages.
+- Add delivery-run locking, duplicate request protection and PostgreSQL integration tests.
+- Add delivery partner attendance if required by the product guide.
+
+### Next priorities after Module 5
+
+1. Complete and test delivery proof, stock/return and cash reconciliation.
+2. Customer OTP onboarding and delivery serviceability verification.
+3. Order idempotency, cut-off and shortage handling.
+4. Subscription effective-date modifications and duplicate-safe scheduler.
+5. Payment gateway initiation, signed webhooks and reconciliation.
+6. Reports, exports, notifications and audit/idempotency safeguards.
+7. Verify and integrate the separate frontend repositories.
