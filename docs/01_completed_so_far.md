@@ -178,13 +178,13 @@ Additional delivery capabilities pushed to the active feature branch:
 Still not tested locally or merged. Production SMS and actual object storage uploads, partial deliveries, and integration tests remain open.
 
 
-## Module 6 — Customer & Order Management (implementation started)
+## Module 6 — Customer & Order Management (PR #10 merged into master)
 - Created feature branch `feature/module-6-customer-order-management` from the latest `master`.
 - Added customer account eligibility checks before customer-placed orders.
 - Added serviceability checks requiring an active delivery slot and active delivery area belonging to the customer's branch, with the address pincode included in that area's configured pincodes.
 - Added a no-op return for repeated order-status updates so duplicate status requests do not create duplicate history rows.
 - Added unit tests covering rejection of INACTIVE and BLOCKED customers attempting to place orders.
-- These changes are implementation progress only; the module is not complete, tests have not yet been run, and the branch is not merged.
+- PR #10 was subsequently merged into `master`. Follow-up backlog remains for customer-order idempotency, broader serviceability/rollback/authorization tests, and pagination/filtering.
 
 
 ## Modules 7–10 coordinated hardening — 31 December 2026
