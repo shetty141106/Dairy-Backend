@@ -95,6 +95,12 @@ public class Order extends BaseEntity {
     @Column(name = "placed_via", nullable = false, length = 30)
     private PlacedVia placedVia = PlacedVia.APP;
 
+    @Column(name = "idempotency_key", unique = true, length = 128)
+    private String idempotencyKey;
+
+    @Column(name = "request_hash", length = 64)
+    private String requestHash;
+
     @Version
     private Long version;
 
