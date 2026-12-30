@@ -29,6 +29,15 @@ public class InventoryOperationsController {
         return operations.createTransfer(request, user.userId());
     }
 
+    @GetMapping("/transfers/{transferId}")
+    public TransferResponse getTransfer(@PathVariable Long transferId,
+                                        @AuthenticationPrincipal CurrentUser user) {
+        TransferResponse transfer = operations.getTransfer(transferId);
+        branchAccess.assertCanAccessBranch(user, transfer.sourceBranchId());
+        branchAccess.assertCanAccessBranch(user, transfer.destinationBranchId());
+        return transfer;
+    }
+
     @PostMapping("/transfers/{transferId}/dispatch")
     @PreAuthorize("hasAuthority('STOCK_ADJUST')")
     public TransferResponse dispatchTransfer(@PathVariable Long transferId,
