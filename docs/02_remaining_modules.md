@@ -258,3 +258,17 @@ Still required before these modules are complete:
 - Report controller added: branch-scoped dashboard summary and alerts endpoints, with expiryDays constrained to 1–90.
 - Subscription creation now validates start/end dates, active slot/area, same-branch serviceability, pincode coverage and weekday values; pause and skip dates are validated and duplicate skip requests remain idempotent.
 - Remaining work and test requirements listed above are still open. These changes are not yet locally tested or merged.
+
+
+## Current remaining-work update — 31 December 2026
+
+PR #10 (Module 6) has been merged into `master`. PR #11 is the active draft for Modules 7–10 and is now based on `master`.
+
+Completed in the latest Module 7–10 hardening batch: subscription eligibility/date/schedule checks; protected branch-scoped report summary/alerts; payment-row locking and cumulative refund validation; mismatched payment idempotency-key reuse rejection; duplicate non-void invoice period prevention; and database-side dashboard filtering/counting. Flyway V15 adds invoice-period and delivery-run uniqueness indexes.
+
+Still required before Modules 7–10 can be called complete:
+- Module 7: subscription item add/update/remove with effective dates; scheduled job locking across application instances; explicit failed-job retry/recovery policy and tests.
+- Module 8: validate delivery-run uniqueness migration against existing data; partner capacity rules; explicit route/stop reordering; item-level partial delivery and returns; actual photo/signature object storage; integration tests.
+- Module 9: provider-specific payment initiation and signed webhook verification (requires a selected gateway and credentials); webhook idempotency; refund/reconciliation tests; invoice/payment pagination and query tests.
+- Module 10: additional sales/customer/inventory/delivery report endpoints, date filters and export; verify branch-scope and calculations; repository/query tests.
+- Cross-cutting: run ` .\\mvnw.cmd test ` on the latest branch and run Flyway/PostgreSQL integration and concurrency tests. No latest-branch test result is claimed yet.
