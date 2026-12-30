@@ -244,3 +244,12 @@ Repeated requests to change an order to its current status should be idempotent 
 ## 18. Module 6 implementation status
 
 The active branch `feature/module-6-customer-order-management` contains initial customer eligibility, delivery slot/area/pincode serviceability checks and duplicate same-status history protection. This is not a completion declaration. Initial unit tests cover INACTIVE/BLOCKED customer rejection. Remaining tests must cover slot/area/pincode serviceability, valid orders, order-creation idempotency and transaction/concurrency behavior. Local Maven test results remain outstanding.
+
+
+## 19. Modules 7–10 — existing capabilities and hardening plan
+
+The repository already contains subscription management and scheduled order generation, delivery run allocation/assignment/dispatch/stop workflows, customer billing ledger/payments/refunds/invoices, and dashboard summary/alert calculations. These capabilities should be extended rather than reimplemented.
+
+A coordinated branch `feature/modules-7-10-hardening` was created from the active Module 6 branch. The first added API surface is a protected report controller exposing summary and alert endpoints. Both endpoints resolve the effective branch scope using BranchAccessService so branch managers cannot query another branch. Alert expiry window is constrained to 1–90 days.
+
+Completion criteria remain: scheduler concurrency/idempotency and effective-date tests; delivery route/capacity/concurrency and partial-delivery support; payment gateway and signed webhook processing with refund/invoice reconciliation; report query efficiency, exports and authorization; plus complete Maven/PostgreSQL integration tests. This is an implementation branch, not a completion or merge declaration.
