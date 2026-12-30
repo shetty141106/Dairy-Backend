@@ -375,3 +375,16 @@ Still required:
 2. Check the login animation on a WebGL2-capable and lower-powered device, plus reduced-motion and mobile viewport behavior.
 3. Verify navigation filtering, Ctrl/Cmd+K focus, and Escape clearing.
 4. Continue dedicated API-backed module actions, role/permission visibility, and end-to-end testing listed above. Visual polish does not mean those workflows are complete.
+
+
+## Frontend audit follow-up — 31 December 2026
+
+**Fixed in the feature branch:** CI cache setup against the missing lockfile, duplicate TypeScript config properties, role-inaccessible Categories/Suppliers navigation and routes, branch-manager job-run refresh, Orders permission visibility, refresh-token concurrency/stale-401 handling, query-cache clearing on session expiry/sign-out, false zero dashboard metric, local delivery-date calculation, numeric form validation, and login reduced-motion/WebGL fallback behavior. Added ESLint and a CI lint step.
+
+**Still to verify / implement:**
+1. Wait for Frontend CI on the latest audit commit; confirm both lint and production build pass after all final edits.
+2. Run the frontend locally against the running backend and verify login, expired-token refresh, simultaneous 401 responses, logout during network failure, and OWNER/ADMIN/BRANCH_MANAGER route access.
+3. Verify mobile navigation search, reduced-motion behavior, and the login fallback on a device/browser without WebGL.
+4. Complete dedicated workflows that the generic admin screen does not yet expose: product variants/pricing/availability, customer addresses/status, branch areas/slots/failure reasons, stock opening/wastage/transfers/reservations/alerts, delivery pick-list/assign/dispatch/close, staff/partner updates and pagination, purchase receive/cancel/supplier settlements, refunds/ledger adjustments/invoice generation.
+5. Add automated component/API tests and a committed npm lockfile for reproducible installs. CI currently uses `npm install` without caching because no lockfile exists.
+6. Perform live API verification for each role and each mutation. GitHub CI builds the frontend but does not validate live backend authorization, CORS, or response payloads.
