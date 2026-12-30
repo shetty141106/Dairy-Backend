@@ -36,10 +36,9 @@ public class DashboardService {
     public DashboardSummaryResponse getSummary(Long branchId, LocalDate date) {
         LocalDate target = date != null ? date : LocalDate.now(BUSINESS_ZONE);
 
-        List<Order> todayOrders = orderRepo.findAll().stream()
-                .filter(o -> o.getDeliveryDate().equals(target))
-                .filter(o -> branchId == null || o.getBranch().getId().equals(branchId))
-                .toList();
+        List<Order> todayOrders = branchId == null
+                ? orderRepo.findByDeliveryDate(target)
+                : orderRepo.findByBranchIdAndDeliveryDate(branchId, target);
 
         BigDecimal todaySales = todayOrders.stream()
                 .filter(o -> o.getStatus() == OrderStatus.DELIVERED)
@@ -54,9 +53,9 @@ public class DashboardService {
             }
         }
 
-        long activeSubs = subRepo.findByStatus(SubscriptionStatus.ACTIVE).stream()
-                .filter(s -> branchId == null || s.getCustomer().getBranch().getId().equals(branchId))
-                .count();
+        long activeSubs = branchId == null
+                ? subRepo.countByStatus(SubscriptionStatus.ACTIVE)
+                : subRepo.countByStatusAndCustomerBranchId(SubscriptionStatus.ACTIVE, branchId);
 
         long done = todayOrders.stream().filter(o -> o.getStatus() == OrderStatus.DELIVERED).count();
         long pending = todayOrders.stream()
@@ -77,17 +76,18 @@ public class DashboardService {
                 ? inventoryService.listExpiringBatches(branchId, expiryDays)
                 : List.<com.example.dairy_backend.inventory.dto.InventoryDtos.StockBatchResponse>of();
 
-        List<ShortageOrderAlert> shortages = orderRepo.findAll().stream()
-                .filter(Order::isStockShortage)
-                .filter(o -> o.getStatus() == OrderStatus.SCHEDULED || o.getStatus() == OrderStatus.ASSIGNED)
-                .filter(o -> branchId == null || o.getBranch().getId().equals(branchId))
+        List<OrderStatus> shortageStatuses = List.of(OrderStatus.SCHEDULED, OrderStatus.ASSIGNED);
+        List<Order> shortageOrders = branchId == null
+                ? orderRepo.findByStockShortageTrueAndStatusIn(shortageStatuses)
+                : orderRepo.findByBranchIdAndStockShortageTrueAndStatusIn(branchId, shortageStatuses);
+        List<ShortageOrderAlert> shortages = shortageOrders.stream()
                 .map(o -> new ShortageOrderAlert(o.getId(), o.getOrderNo(), o.getDeliveryDate(), o.getBranch().getId()))
                 .toList();
 
-        List<FailedDeliveryAlert> failed = stopRepo.findByStatus(DeliveryStopStatus.FAILED).stream()
-                .filter(s -> branchId == null || s.getRun().getBranch().getId().equals(branchId))
-                .map(this::toFailedAlert)
-                .toList();
+        List<DeliveryStop> failedStops = branchId == null
+                ? stopRepo.findByStatus(DeliveryStopStatus.FAILED)
+                : stopRepo.findByStatusAndRunBranchId(DeliveryStopStatus.FAILED, branchId);
+        List<FailedDeliveryAlert> failed = failedStops.stream().map(this::toFailedAlert).toList();
 
         return new DashboardAlertsResponse(lowStock, expiring, shortages, failed);
     }
