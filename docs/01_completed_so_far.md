@@ -208,3 +208,9 @@ Started branch `feature/modules-7-10-hardening` from the active Module 6 branch 
 - Dashboard summary and alert queries now use date-, branch-, status- and shortage-scoped repository queries instead of scanning all orders/subscriptions/stops for those calculations.
 
 These changes are implementation progress only. They still require compilation, automated tests and PostgreSQL migration/integration verification.
+
+
+### Additional hardening progress
+- Added effective-dated subscription item changes through `POST /api/v1/customer/subscriptions/{id}/items`. Existing item versions are closed the day before the new effective date; historical order generation can continue using the prior version.
+- Delivery run generation now takes a PostgreSQL transaction-scoped advisory lock for the branch/date/slot key, with the Flyway unique index as a final duplicate-run guard.
+- Added GitHub Actions Maven CI using Java 17 and a PostgreSQL 16 service for pull requests targeting `master` and pushes to feature branches. The workflow has been added but its first run has not yet been verified.
