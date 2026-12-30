@@ -57,14 +57,14 @@ public class BranchAdminController {
 
     // Operational settings
     @GetMapping("/settings/operations")
-    @PreAuthorize("hasAnyRole('OWNER', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('OWNER', 'ADMIN', 'BRANCH_MANAGER')")
     public Map<String, String> getSettings(@RequestParam(required = false) Long branchId,
                                              @AuthenticationPrincipal CurrentUser user) {
         return branchService.getSettings(branchId, user);
     }
 
     @PutMapping("/settings/operations")
-    @PreAuthorize("hasAnyRole('OWNER', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('OWNER', 'ADMIN', 'BRANCH_MANAGER')")
     public Map<String, String> updateSettings(@Valid @RequestBody SettingsUpdateRequest req,
                                                 @AuthenticationPrincipal CurrentUser user) {
         return branchService.updateSettings(req, user);
