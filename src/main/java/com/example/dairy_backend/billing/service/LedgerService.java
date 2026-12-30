@@ -6,6 +6,8 @@ import com.example.dairy_backend.billing.repository.*;
 import com.example.dairy_backend.common.exception.BusinessException;
 import com.example.dairy_backend.common.exception.ErrorCode;
 import com.example.dairy_backend.common.exception.ResourceNotFoundException;
+import com.example.dairy_backend.common.security.BranchAccessService;
+import com.example.dairy_backend.common.security.CurrentUser;
 import com.example.dairy_backend.customer.entity.Customer;
 import com.example.dairy_backend.customer.service.CustomerService;
 import com.example.dairy_backend.order.entity.Order;
@@ -31,6 +33,7 @@ public class LedgerService {
     private final InvoiceRepository invoiceRepo;
     private final OrderRepository orderRepo;
     private final CustomerService customerService;
+    private final BranchAccessService branchAccessService;
 
     // --- Balance & Ledger Reads ---
     @Transactional(readOnly = true)
@@ -61,6 +64,49 @@ public class LedgerService {
                 ? invoiceRepo.findByCustomerUserIdOrderByPeriodFromDesc(customerId)
                 : invoiceRepo.findAll();
         return list.stream().map(this::toInvoiceResponse).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<PaymentResponse> getPaymentsByBranch(Long branchId) {
+        return paymentRepo.findAll().stream()
+                .filter(p -> p.getCustomer().getBranch().getId().equals(branchId))
+                .map(this::toPaymentResponse).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<InvoiceResponse> getInvoicesByBranch(Long branchId) {
+        return invoiceRepo.findAll().stream()
+                .filter(i -> i.getCustomer().getBranch().getId().equals(branchId))
+                .map(this::toInvoiceResponse).toList();
+    }
+
+    @Transactional
+    public PaymentResponse recordPaymentForAdmin(ManualPaymentRequest req, Long actorId, CurrentUser user) {
+        Customer customer = customerService.findCustomer(req.customerId());
+        branchAccessService.assertCanAccessBranch(user, customer.getBranch().getId());
+        return recordPayment(req, actorId);
+    }
+
+    @Transactional
+    public RefundResponse createRefundForAdmin(Long paymentId, RefundRequest req, Long actorId, CurrentUser user) {
+        Payment payment = paymentRepo.findById(paymentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Payment not found"));
+        branchAccessService.assertCanAccessBranch(user, payment.getCustomer().getBranch().getId());
+        return createRefund(paymentId, req, actorId);
+    }
+
+    @Transactional
+    public LedgerEntryResponse addAdjustmentForAdmin(AdjustmentRequest req, Long actorId, CurrentUser user) {
+        Customer customer = customerService.findCustomer(req.customerId());
+        branchAccessService.assertCanAccessBranch(user, customer.getBranch().getId());
+        return addAdjustment(req, actorId);
+    }
+
+    @Transactional
+    public InvoiceResponse generateInvoiceForAdmin(GenerateInvoiceRequest req, Long actorId, CurrentUser user) {
+        Customer customer = customerService.findCustomer(req.customerId());
+        branchAccessService.assertCanAccessBranch(user, customer.getBranch().getId());
+        return generateInvoice(req, actorId);
     }
 
     // --- Called on Delivery Completion: writes positive CHARGE entry ---
