@@ -21,20 +21,21 @@ public class OrderAdminController {
     private final OrderService orderService;
 
     @GetMapping
-    public List<OrderResponse> list(@RequestParam(required = false) Long branchId) {
-        return orderService.listOrders(branchId);
+    public List<OrderResponse> list(@RequestParam(required = false) Long branchId,
+                                    @AuthenticationPrincipal CurrentUser user) {
+        return orderService.listAdminOrders(branchId, user);
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public OrderResponse create(@Valid @RequestBody AdminCreateOrderRequest req,
                                 @AuthenticationPrincipal CurrentUser user) {
-        return orderService.createAdminOrder(req, user.userId());
+        return orderService.createAdminOrder(req, user.userId(), user);
     }
 
     @GetMapping("/{id}")
-    public OrderResponse get(@PathVariable Long id) {
-        return orderService.getOrder(id);
+    public OrderResponse get(@PathVariable Long id, @AuthenticationPrincipal CurrentUser user) {
+        return orderService.getAdminOrder(id, user);
     }
 
     @PostMapping("/{id}/cancel")
@@ -42,18 +43,18 @@ public class OrderAdminController {
                                 @RequestBody(required = false) CancelOrderRequest req,
                                 @AuthenticationPrincipal CurrentUser user) {
         String reason = req != null ? req.reason() : "Cancelled by admin";
-        return orderService.cancelAdminOrder(id, reason, user.userId());
+        return orderService.cancelAdminOrder(id, reason, user.userId(), user);
     }
 
     @PatchMapping("/{id}/status")
     public OrderResponse changeStatus(@PathVariable Long id,
                                       @Valid @RequestBody StatusChangeRequest req,
                                       @AuthenticationPrincipal CurrentUser user) {
-        return orderService.changeStatus(id, req.status(), req.reason(), user.userId());
+        return orderService.changeAdminOrderStatus(id, req.status(), req.reason(), user.userId(), user);
     }
 
     @GetMapping("/{id}/history")
-    public List<OrderHistoryResponse> history(@PathVariable Long id) {
-        return orderService.getHistory(id);
+    public List<OrderHistoryResponse> history(@PathVariable Long id, @AuthenticationPrincipal CurrentUser user) {
+        return orderService.getAdminOrderHistory(id, user);
     }
 }
