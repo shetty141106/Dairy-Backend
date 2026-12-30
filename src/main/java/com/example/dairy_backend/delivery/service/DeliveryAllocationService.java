@@ -274,7 +274,7 @@ public class DeliveryAllocationService {
         return toStopResponse(stopRepo.save(stop));
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = BusinessException.class)
     public DeliveryStopResponse completeStop(Long stopId, CompleteStopRequest req, Long partnerId) {
         DeliveryStop stop = findStop(stopId);
         ensurePartnerOwnsRun(stop.getRun(), partnerId);
@@ -313,6 +313,9 @@ public class DeliveryAllocationService {
     public DeliveryStopResponse failStop(Long stopId, FailStopRequest req, Long partnerId) {
         DeliveryStop stop = findStop(stopId);
         ensurePartnerOwnsRun(stop.getRun(), partnerId);
+        if (stop.getStatus() != DeliveryStopStatus.OUT_FOR_DELIVERY) {
+            throw new BusinessException(ErrorCode.INVALID_STATE_TRANSITION, "Start the stop before marking it failed");
+        }
 
         FailureReason reason = reasonRepo.findById(req.failureReasonId())
                 .orElseThrow(() -> new ResourceNotFoundException("Failure reason not found"));
@@ -333,8 +336,20 @@ public class DeliveryAllocationService {
     public DeliveryRunResponse closeRun(Long runId, CloseRunRequest req, CurrentUser user) {
         DeliveryRun run = findRun(runId);
         branchAccessService.assertCanAccessBranch(user, run.getBranch().getId());
+        if (run.getStatus() != DeliveryRunStatus.IN_PROGRESS) {
+            throw new BusinessException(ErrorCode.INVALID_STATE_TRANSITION, "Only an IN_PROGRESS run can be closed");
+        }
+        if (req.cashDeposited().signum() < 0) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR, "Cash deposited cannot be negative");
+        }
+        boolean hasOpenStops = run.getStops().stream().anyMatch(stop ->
+                stop.getStatus() != DeliveryStopStatus.DELIVERED && stop.getStatus() != DeliveryStopStatus.FAILED);
+        if (hasOpenStops) {
+            throw new BusinessException(ErrorCode.INVALID_STATE_TRANSITION,
+                    "All stops must be delivered or failed before closing the run");
+        }
         run.setCashDeposited(req.cashDeposited());
-        run.setCompletedAt(run.getCompletedAt() != null ? run.getCompletedAt() : Instant.now());
+        run.setCompletedAt(Instant.now());
         run.setClosedAt(Instant.now());
         run.setStatus(DeliveryRunStatus.CLOSED);
         return toRunResponse(runRepo.save(run));
