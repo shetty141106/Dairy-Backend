@@ -388,3 +388,5 @@ Still required:
 4. Complete dedicated workflows that the generic admin screen does not yet expose: product variants/pricing/availability, customer addresses/status, branch areas/slots/failure reasons, stock opening/wastage/transfers/reservations/alerts, delivery pick-list/assign/dispatch/close, staff/partner updates and pagination, purchase receive/cancel/supplier settlements, refunds/ledger adjustments/invoice generation.
 5. Add automated component/API tests and a committed npm lockfile for reproducible installs. CI currently uses `npm install` without caching because no lockfile exists.
 6. Perform live API verification for each role and each mutation. GitHub CI builds the frontend but does not validate live backend authorization, CORS, or response payloads.
+
+- Latest UI status indicators now reflect actual query loading/errors; the login no longer advertises an unverified encryption strength. Confirm these final refinements in the latest CI run.
