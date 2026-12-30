@@ -235,3 +235,20 @@ Remaining: actual multipart/object storage upload, production SMS provider, part
 - Add customer order pagination/filtering and confirm customer ownership/branch authorization across every endpoint.
 - Review cancellation rules, duplicate status updates and order-history consistency.
 - Run the Maven test suite (Windows: `.\mvnw.cmd test`) and PostgreSQL integration tests; resolve failures before marking complete.
+
+
+## Modules 7–10 — coordinated hardening in progress
+
+Branch: `feature/modules-7-10-hardening` (based on the active Module 6 branch).
+
+Repository inspection found existing implementations for subscriptions (create/pause/resume/skip/cancel and scheduled order generation), delivery runs (area grouping, assignment, pick lists, dispatch, proof and reconciliation), billing (ledger, manual payments, refunds and invoices), and dashboard calculations. Avoid duplicating these modules; complete their gaps and tests.
+
+Implemented first: added branch-scoped admin report endpoints at `/api/v1/admin/reports/summary` and `/api/v1/admin/reports/alerts`.
+
+Still required before these modules are complete:
+- Module 6: order idempotency, full serviceability/cancellation/rollback/authorization tests and pagination/filtering.
+- Module 7: validate schedule date rules, pause/resume effective-date behavior, subscription item changes/effective dates, scheduler duplicate protection across instances, and job-run failure/retry tests.
+- Module 8: route sequencing/optimization policy, assignment capacity/eligibility, concurrent run generation protection, partial-delivery quantities, proof file storage and delivery integration tests.
+- Module 9: payment gateway initiation and signed webhook verification, duplicate webhook/idempotency handling, refund cumulative-limit and ledger consistency, invoice duplicate prevention and reconciliation tests.
+- Module 10: verify report calculations, add missing report APIs/filters/exports as required, enforce branch scoping, and add repository-level queries/tests to avoid loading every row into memory.
+- Run local Maven and PostgreSQL integration tests; do not mark any module complete until they pass and review is done.
