@@ -1,6 +1,7 @@
 package com.example.dairy_backend.order.service;
 
 import com.example.dairy_backend.branch.entity.DeliverySlot;
+import com.example.dairy_backend.branch.entity.ActiveStatus;
 import com.example.dairy_backend.branch.repository.DeliverySlotRepository;
 import com.example.dairy_backend.common.exception.BusinessException;
 import com.example.dairy_backend.common.exception.ErrorCode;
@@ -9,6 +10,7 @@ import com.example.dairy_backend.common.security.BranchAccessService;
 import com.example.dairy_backend.common.security.CurrentUser;
 import com.example.dairy_backend.customer.entity.Customer;
 import com.example.dairy_backend.customer.entity.CustomerAddress;
+import com.example.dairy_backend.customer.entity.CustomerStatus;
 import com.example.dairy_backend.customer.service.CustomerService;
 import com.example.dairy_backend.inventory.service.InventoryService;
 import com.example.dairy_backend.order.dto.OrderDtos.*;
@@ -49,7 +51,9 @@ public class OrderService {
     public OrderResponse placeCustomerOrder(Long customerId, PlaceOrderRequest req) {
         Customer customer = customerService.findCustomer(customerId);
         CustomerAddress address = customerService.findAddress(req.addressId(), customerId);
+        ensureCustomerCanOrder(customer);
         DeliverySlot slot = findSlot(req.slotId());
+        validateDeliverySelection(customer, address, slot);
         ensureBeforeCutoff(req.deliveryDate(), slot);
 
         return createOrderInternal(
@@ -88,6 +92,8 @@ public class OrderService {
         CustomerAddress address = customerService.findAddress(req.addressId(), req.customerId());
         DeliverySlot slot = findSlot(req.slotId());
         branchAccessService.assertCanAccessBranch(user, slot.getBranch().getId());
+        ensureCustomerCanOrder(customer);
+        validateDeliverySelection(customer, address, slot);
         if (!slot.getBranch().getId().equals(customer.getBranch().getId())) {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR,
                     "Delivery slot must belong to the customer's branch");
@@ -178,6 +184,9 @@ public class OrderService {
     public OrderResponse changeStatus(Long orderId, OrderStatus nextStatus, String reason, Long actorId) {
         Order order = findOrder(orderId);
         OrderStatus oldStatus = order.getStatus();
+        if (oldStatus == nextStatus) {
+            return toOrderResponse(order);
+        }
         stateMachine.validateTransition(oldStatus, nextStatus);
 
         order.setStatus(nextStatus);
@@ -266,6 +275,45 @@ public class OrderService {
 
         recordHistory(order, null, OrderStatus.SCHEDULED, "Order placed via " + placedVia, actorId);
         return toOrderResponse(order);
+    }
+
+    // --- Customer and delivery eligibility ---
+    private void ensureCustomerCanOrder(Customer customer) {
+        if (customer.getStatus() != CustomerStatus.ACTIVE) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR,
+                    "Customer account is not active and cannot place orders");
+        }
+    }
+
+    private void validateDeliverySelection(Customer customer, CustomerAddress address, DeliverySlot slot) {
+        Long branchId = customer.getBranch().getId();
+        if (!slot.getBranch().getId().equals(branchId)) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR,
+                    "Selected delivery slot does not serve the customer's branch");
+        }
+        if (slot.getStatus() != ActiveStatus.ACTIVE) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR,
+                    "Selected delivery slot is inactive");
+        }
+        if (address.getDeliveryArea() == null) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR,
+                    "Selected address is not assigned to a delivery area");
+        }
+        var area = address.getDeliveryArea();
+        if (!area.getBranch().getId().equals(branchId)) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR,
+                    "Selected delivery area does not serve the customer's branch");
+        }
+        if (area.getStatus() != ActiveStatus.ACTIVE) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR,
+                    "Selected delivery area is inactive");
+        }
+        boolean pincodeServed = area.getPincodes() != null
+                && Arrays.stream(area.getPincodes()).anyMatch(pin -> pin.equals(address.getPincode()));
+        if (!pincodeServed) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR,
+                    "Customer address pincode is not covered by the selected delivery area");
+        }
     }
 
     // --- Helpers ---
