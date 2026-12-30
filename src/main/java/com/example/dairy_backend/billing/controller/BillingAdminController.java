@@ -2,6 +2,8 @@ package com.example.dairy_backend.billing.controller;
 
 import com.example.dairy_backend.billing.dto.BillingDtos.*;
 import com.example.dairy_backend.billing.service.LedgerService;
+import com.example.dairy_backend.common.security.BranchAccessService;
+import com.example.dairy_backend.customer.service.CustomerService;
 import com.example.dairy_backend.common.security.CurrentUser;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -19,10 +21,20 @@ import java.util.List;
 public class BillingAdminController {
 
     private final LedgerService ledgerService;
+    private final BranchAccessService branchAccessService;
+    private final CustomerService customerService;
 
     @GetMapping("/payments")
-    public List<PaymentResponse> payments(@RequestParam(required = false) Long customerId) {
-        return ledgerService.getPayments(customerId);
+    public List<PaymentResponse> payments(@RequestParam(required = false) Long customerId,
+                                           @RequestParam(required = false) Long branchId,
+                                           @AuthenticationPrincipal CurrentUser user) {
+        if (customerId != null) {
+            assertCustomerAccess(customerId, user);
+            return ledgerService.getPayments(customerId);
+        }
+        Long scopedBranchId = branchAccessService.resolveBranchId(user, branchId);
+        return scopedBranchId == null ? ledgerService.getPayments(null)
+                : ledgerService.getPaymentsByBranch(scopedBranchId);
     }
 
     @PostMapping("/payments/manual")
@@ -30,7 +42,7 @@ public class BillingAdminController {
     @ResponseStatus(HttpStatus.CREATED)
     public PaymentResponse recordManualPayment(@Valid @RequestBody ManualPaymentRequest req,
                                                @AuthenticationPrincipal CurrentUser user) {
-        return ledgerService.recordPayment(req, user.userId());
+        return ledgerService.recordPaymentForAdmin(req, user.userId(), user);
     }
 
     @PostMapping("/payments/{id}/refund")
@@ -39,7 +51,7 @@ public class BillingAdminController {
     public RefundResponse refund(@PathVariable Long id,
                                  @Valid @RequestBody RefundRequest req,
                                  @AuthenticationPrincipal CurrentUser user) {
-        return ledgerService.createRefund(id, req, user.userId());
+        return ledgerService.createRefundForAdmin(id, req, user.userId(), user);
     }
 
     @PostMapping("/ledger/adjustments")
@@ -47,22 +59,34 @@ public class BillingAdminController {
     @ResponseStatus(HttpStatus.CREATED)
     public LedgerEntryResponse adjust(@Valid @RequestBody AdjustmentRequest req,
                                       @AuthenticationPrincipal CurrentUser user) {
-        return ledgerService.addAdjustment(req, user.userId());
+        return ledgerService.addAdjustmentForAdmin(req, user.userId(), user);
     }
 
     @GetMapping("/customers/{id}/ledger")
-    public List<LedgerEntryResponse> customerLedger(@PathVariable Long id) {
+    public List<LedgerEntryResponse> customerLedger(@PathVariable Long id,
+                                                  @AuthenticationPrincipal CurrentUser user) {
+        assertCustomerAccess(id, user);
         return ledgerService.getLedger(id);
     }
 
     @GetMapping("/customers/{id}/wallet")
-    public WalletSummaryResponse customerWallet(@PathVariable Long id) {
+    public WalletSummaryResponse customerWallet(@PathVariable Long id,
+                                                   @AuthenticationPrincipal CurrentUser user) {
+        assertCustomerAccess(id, user);
         return ledgerService.getWalletSummary(id);
     }
 
     @GetMapping("/invoices")
-    public List<InvoiceResponse> invoices(@RequestParam(required = false) Long customerId) {
-        return ledgerService.getInvoices(customerId);
+    public List<InvoiceResponse> invoices(@RequestParam(required = false) Long customerId,
+                                           @RequestParam(required = false) Long branchId,
+                                           @AuthenticationPrincipal CurrentUser user) {
+        if (customerId != null) {
+            assertCustomerAccess(customerId, user);
+            return ledgerService.getInvoices(customerId);
+        }
+        Long scopedBranchId = branchAccessService.resolveBranchId(user, branchId);
+        return scopedBranchId == null ? ledgerService.getInvoices(null)
+                : ledgerService.getInvoicesByBranch(scopedBranchId);
     }
 
     @PostMapping("/invoices/generate")
@@ -70,6 +94,10 @@ public class BillingAdminController {
     @ResponseStatus(HttpStatus.CREATED)
     public InvoiceResponse generateInvoice(@Valid @RequestBody GenerateInvoiceRequest req,
                                            @AuthenticationPrincipal CurrentUser user) {
-        return ledgerService.generateInvoice(req, user.userId());
+        return ledgerService.generateInvoiceForAdmin(req, user.userId(), user);
+    }
+    private void assertCustomerAccess(Long customerId, CurrentUser user) {
+        branchAccessService.assertCanAccessBranch(
+                user, customerService.findCustomer(customerId).getBranch().getId());
     }
 }
