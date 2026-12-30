@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Activity, Boxes, LayoutDashboard, LogOut, Menu, Milk, Search, Settings2, ShoppingBasket, Truck, Users, X, Wallet, UserCog, Handshake, ClipboardList, Package } from 'lucide-react'
 import { motion } from 'framer-motion'
@@ -12,6 +13,7 @@ const navGroups = [
 ]
 
 export default function AppShell({ user }: { user: User }) {
+  const queryClient = useQueryClient()
   const [mobileOpen, setMobileOpen] = useState(false)
   const [search, setSearch] = useState('')
   const navigate = useNavigate()
@@ -27,11 +29,21 @@ export default function AppShell({ user }: { user: User }) {
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [])
-  const filteredGroups = navGroups
+  const normalizedRoles = user.roles?.map(role => role.replace(/^ROLE_/, '')) || []
+  const ownerAdmin = normalizedRoles.some(role => role === 'OWNER' || role === 'ADMIN')
+  const visibleGroups = navGroups.map(group => ({
+    ...group,
+    items: group.items.filter(item => (ownerAdmin || !['/categories', '/suppliers'].includes(item.path))),
+  }))
+  const filteredGroups = visibleGroups
     .map(group => ({ ...group, items: group.items.filter(item => item.label.toLowerCase().includes(search.toLowerCase())) }))
     .filter(group => group.items.length > 0)
   const currentPage = navGroups.flatMap(group => group.items).find(item => item.path === location.pathname)?.label || 'Workspace'
-  async function signOut() { await logout(); navigate('/login', { replace: true }) }
+  async function signOut() {
+    try { await logout() } catch { /* logout clears local tokens even if the network request fails */ }
+    queryClient.clear()
+    navigate('/login', { replace: true })
+  }
   const roles = user.roles?.map(role => role.replace('ROLE_', '').replaceAll('_', ' ')).join(' · ') || 'TEAM MEMBER'
   return (
     <div className="app-shell">
