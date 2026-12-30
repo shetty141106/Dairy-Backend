@@ -257,3 +257,16 @@ Completion criteria remain: scheduler concurrency/idempotency and effective-date
 
 ### Latest hardening changes
 The report API now exposes protected summary and alert endpoints with branch-manager scoping and a bounded expiry window. Subscription creation validates date ranges, weekday configuration, active slot/area, branch consistency and pincode coverage. Pause and skip operations validate their date ranges; repeated skip requests remain safe. These changes are pushed but still require local Maven and PostgreSQL integration tests.
+
+
+## 20. Latest backend hardening update — 31 December 2026
+
+Module 6 PR #10 has been merged into `master`. The active Modules 7–10 draft PR (#11) now targets `master` directly.
+
+Subscription creation now checks date ranges, schedule weekday values, active same-branch delivery slot, active delivery area and pincode coverage. Pause and skip operations validate date ranges; duplicate skip requests remain safe. The scheduled-order unique index on `(subscription_id, delivery_date)` remains the database-level duplicate-order safeguard.
+
+Billing now locks the payment row before refunding, totals successful refunds before accepting another refund, and rejects cumulative refunds above the original payment amount. Reusing a payment idempotency key with different request details is rejected. Invoice generation validates its period and prevents a second non-void invoice for the same customer and exact period. Flyway V15 adds a partial unique index for active invoice periods and a unique branch/area/slot/date delivery-run index.
+
+Dashboard summary and alert calculations use scoped repository queries for date-specific orders, shortage orders, failed stops and active subscription counts. These are query-efficiency improvements, not a complete reporting suite.
+
+The following are still integration-dependent or incomplete: production payment gateway and signed webhook flow, real media storage for delivery proof, item-level partial delivery, explicit delivery route optimization/capacity rules, subscription item effective-date management, cross-instance scheduler lock/retry handling, expanded reports/exports and full automated/PostgreSQL tests. Do not claim Modules 7–10 complete until these are implemented and verified.
