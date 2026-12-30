@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { motion } from 'framer-motion'
 import { CalendarClock, CalendarDays, CircleAlert, Clock3, LoaderCircle, Play, RefreshCw, Repeat2, Sparkles } from 'lucide-react'
-import api from '../lib/api'
+import adminApi from '../lib/adminApi'
 import type { User } from '../lib/auth'
 
 type SubItem={id:number;variantId:number;quantity:number;effectiveFrom:string;effectiveTo:string|null}
@@ -19,9 +19,9 @@ export default function SubscriptionsPage({user}:{user:User}) {
  const [targetDate,setTargetDate]=useState(today())
  const [error,setError]=useState('')
  const canGenerate=user.roles?.some(r=>['ROLE_OWNER','ROLE_ADMIN','OWNER','ADMIN'].includes(r))
- const subscriptions=useQuery({queryKey:['admin-subscriptions'],queryFn:async()=>(await api.get<Subscription[]>('/api/v1/admin/subscriptions')).data})
- const runs=useQuery({queryKey:['subscription-job-runs'],enabled:canGenerate,queryFn:async()=>(await api.get<JobRun[]>('/api/v1/admin/subscriptions/job-runs')).data})
- const generate=useMutation({mutationFn:async()=>(await api.post<JobRun>('/api/v1/admin/subscriptions/generate-orders',{targetDate})).data,onSuccess:()=>{setError('');void client.invalidateQueries({queryKey:['subscription-job-runs']});void client.invalidateQueries({queryKey:['admin-orders']})},onError:e=>setError(messageOf(e))})
+ const subscriptions=useQuery({queryKey:['admin-subscriptions'],queryFn:async()=>await adminApi.subscriptions.list() as Subscription[]})
+ const runs=useQuery({queryKey:['subscription-job-runs'],enabled:canGenerate,queryFn:async()=>await adminApi.subscriptions.jobRuns() as JobRun[]})
+ const generate=useMutation({mutationFn:async()=>await adminApi.subscriptions.generateOrders(targetDate) as JobRun,onSuccess:()=>{setError('');void client.invalidateQueries({queryKey:['subscription-job-runs']});void client.invalidateQueries({queryKey:['admin-orders']})},onError:e=>setError(messageOf(e))})
  const list=subscriptions.data||[]
  return <div className="module-page">
   <div className="module-heading"><div><div className="eyebrow dashboard-eyebrow"><span className="pulse-dot"/> RECURRING COMMERCE</div><h1>Subscriptions<span className="heading-period">.</span></h1><p>Manage recurring delivery plans and scheduled order generation.</p></div><div className="module-heading-actions"><div className="module-live"><span className="status-pulse"/> LIVE API DATA</div><button className="outline-button" onClick={()=>{void subscriptions.refetch();void runs.refetch()}}><RefreshCw size={14}/> Refresh</button></div></div>
