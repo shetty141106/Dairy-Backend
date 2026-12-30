@@ -106,13 +106,20 @@ public class InventoryOperationsService {
         StockTransfer transfer = getTransferForUpdate(transferId);
         requireStatus(transfer, StockTransferStatus.IN_TRANSIT);
         for (StockTransferItem item : transferItemRepo.findByTransferId(transferId)) {
-            StockBalance source = lockBalance(transfer.getSourceBranch(), item.getVariant());
+            StockBalance source;
+            StockBalance destination;
+            if (transfer.getSourceBranch().getId() < transfer.getDestinationBranch().getId()) {
+                source = lockBalance(transfer.getSourceBranch(), item.getVariant());
+                destination = lockBalance(transfer.getDestinationBranch(), item.getVariant());
+            } else {
+                destination = lockBalance(transfer.getDestinationBranch(), item.getVariant());
+                source = lockBalance(transfer.getSourceBranch(), item.getVariant());
+            }
             if (source.getDispatchedQty().compareTo(item.getQuantity()) < 0)
                 throw new BusinessException(ErrorCode.VALIDATION_ERROR, "Source dispatched balance is inconsistent");
             source.setDispatchedQty(source.getDispatchedQty().subtract(item.getQuantity()));
             balanceRepo.save(source);
 
-            StockBalance destination = lockBalance(transfer.getDestinationBranch(), item.getVariant());
             destination.setAvailableQty(destination.getAvailableQty().add(item.getQuantity()));
             balanceRepo.save(destination);
 
@@ -199,6 +206,11 @@ public class InventoryOperationsService {
 
         Branch branch = branchService.findBranch(req.branchId());
         ProductVariant variant = productService.findVariant(req.variantId());
+        if (variant.getProduct().isTracksExpiry() && req.sellableQuantity().signum() > 0
+                && (req.expiryDate() == null || req.expiryDate().isBefore(LocalDate.now()))) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR,
+                    "A valid future expiry date is required for sellable returned stock");
+        }
         StockBalance balance = lockBalance(branch, variant);
         if (balance.getDispatchedQty().compareTo(req.returnedQuantity()) < 0)
             throw new BusinessException(ErrorCode.VALIDATION_ERROR, "Dispatched balance is inconsistent");
