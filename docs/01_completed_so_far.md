@@ -214,3 +214,10 @@ These changes are implementation progress only. They still require compilation, 
 - Added effective-dated subscription item changes through `POST /api/v1/customer/subscriptions/{id}/items`. Existing item versions are closed the day before the new effective date; historical order generation can continue using the prior version.
 - Delivery run generation now takes a PostgreSQL transaction-scoped advisory lock for the branch/date/slot key, with the Flyway unique index as a final duplicate-run guard.
 - Added GitHub Actions Maven CI using Java 17 and a PostgreSQL 16 service for pull requests targeting `master` and pushes to feature branches. The workflow has been added but its first run has not yet been verified.
+
+
+### Customer order idempotency
+- Customer order creation now requires the `Idempotency-Key` request header.
+- The backend stores a unique key and SHA-256 request fingerprint with the order. Repeating the same request returns the existing order; reusing the key for a different customer or payload returns a conflict.
+- Database uniqueness protects concurrent duplicate submissions; database constraint violations are mapped to HTTP 409 so a client can retry and retrieve the committed order.
+- Flyway V16 adds the idempotency columns and unique index. Existing internal admin/subscription order creation remains compatible and does not require a customer idempotency key.
