@@ -217,3 +217,12 @@ Remaining before Module 5 can be called complete:
 - Delivery partner attendance/check-in/out if confirmed in scope.
 - Concurrency/idempotency and PostgreSQL integration tests for run/stop/inventory lifecycle.
 - Review and local test pass; PR #9 remains draft and must not be merged prematurely.
+
+
+### Module 5 — further implementation added
+- Delivery partner attendance: check-in, check-out and today's attendance endpoints; unique per partner/business date.
+- COD collection: partner records the full COD amount after delivery; the customer ledger records the payment idempotently.
+- Run closure checks that every delivered COD stop has a recorded collection, recalculates expected cash from delivered COD stops and exposes deposited-minus-expected variance.
+- Inventory reservation row locks are used for delivery completion/return operations.
+
+Remaining: actual multipart/object storage upload, production SMS provider, partial delivery/item-level quantity handling, additional cash exception/shortage workflow, and automated tests including PostgreSQL integration/concurrency. Module remains in progress and PR #9 remains draft.
