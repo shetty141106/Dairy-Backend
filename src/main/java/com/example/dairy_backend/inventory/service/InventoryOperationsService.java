@@ -171,7 +171,7 @@ public class InventoryOperationsService {
     @Transactional
     public void completeDelivery(Long branchId, Long orderItemId, Long actorId) {
         List<StockReservation> reservations = reservationRepo
-                .findByOrderItemIdAndStatus(orderItemId, ReservationStatus.DISPATCHED);
+                .lockByOrderItemIdAndStatus(orderItemId, ReservationStatus.DISPATCHED);
         if (reservations.isEmpty())
             throw new BusinessException(ErrorCode.VALIDATION_ERROR, "No dispatched stock found for this order item");
         for (StockReservation reservation : reservations) {
@@ -195,7 +195,7 @@ public class InventoryOperationsService {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR, "A return is already recorded for this order item");
 
         List<StockReservation> reservations = reservationRepo
-                .findByOrderItemIdAndStatus(req.orderItemId(), ReservationStatus.DISPATCHED);
+                .lockByOrderItemIdAndStatus(req.orderItemId(), ReservationStatus.DISPATCHED);
         BigDecimal dispatched = reservations.stream().map(StockReservation::getQuantity)
                 .reduce(ZERO, BigDecimal::add);
         if (dispatched.compareTo(req.returnedQuantity()) != 0)
@@ -262,7 +262,7 @@ public class InventoryOperationsService {
     @Transactional
     public ReturnResponse recordFailedDeliveryReturn(Long branchId, Long orderItemId, Long actorId, String reason) {
         List<StockReservation> reservations = reservationRepo
-                .findByOrderItemIdAndStatus(orderItemId, ReservationStatus.DISPATCHED);
+                .lockByOrderItemIdAndStatus(orderItemId, ReservationStatus.DISPATCHED);
         if (reservations.isEmpty()) {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR,
                     "No dispatched stock exists for failed delivery item " + orderItemId);
