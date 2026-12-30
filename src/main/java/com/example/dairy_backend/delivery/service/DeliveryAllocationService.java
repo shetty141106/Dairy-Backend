@@ -122,10 +122,28 @@ public class DeliveryAllocationService {
         return toRunResponse(findRun(runId));
     }
 
+    @Transactional(readOnly = true)
+    public DeliveryRunResponse getPartnerRun(Long runId, Long partnerId) {
+        DeliveryRun run = findRun(runId);
+        ensurePartnerOwnsRun(run, partnerId);
+        return toRunResponse(run);
+    }
+
     // --- 2. Pick List (quantities per variant to load) ---
     @Transactional(readOnly = true)
     public List<PickListItem> getPickList(Long runId) {
         DeliveryRun run = findRun(runId);
+        return buildPickList(run);
+    }
+
+    @Transactional(readOnly = true)
+    public List<PickListItem> getPartnerPickList(Long runId, Long partnerId) {
+        DeliveryRun run = findRun(runId);
+        ensurePartnerOwnsRun(run, partnerId);
+        return buildPickList(run);
+    }
+
+    private List<PickListItem> buildPickList(DeliveryRun run) {
         Map<Long, PickListItem> totals = new LinkedHashMap<>();
         for (DeliveryStop stop : run.getStops()) {
             for (OrderItem item : stop.getOrder().getItems()) {
