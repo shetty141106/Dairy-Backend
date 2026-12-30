@@ -16,6 +16,7 @@ import com.example.dairy_backend.delivery.entity.*;
 import com.example.dairy_backend.delivery.repository.DeliveryRunRepository;
 import com.example.dairy_backend.delivery.repository.DeliveryStopRepository;
 import com.example.dairy_backend.inventory.service.InventoryService;
+import com.example.dairy_backend.inventory.service.InventoryOperationsService;
 import com.example.dairy_backend.order.entity.Order;
 import com.example.dairy_backend.order.entity.OrderItem;
 import com.example.dairy_backend.order.entity.OrderStatus;
@@ -52,6 +53,7 @@ public class DeliveryAllocationService {
     private final OrderRepository orderRepo;
     private final OrderService orderService;
     private final InventoryService inventoryService;
+    private final InventoryOperationsService inventoryOperationsService;
     private final DeliverySlotRepository slotRepo;
     private final FailureReasonRepository reasonRepo;
     private final UserRepository userRepo;
@@ -300,6 +302,7 @@ public class DeliveryAllocationService {
         Order order = stop.getOrder();
         for (OrderItem item : order.getItems()) {
             item.setDeliveredQty(item.getQuantity());
+            inventoryOperationsService.completeDelivery(order.getBranch().getId(), item.getId(), partnerId);
         }
 
         stop.setStatus(DeliveryStopStatus.DELIVERED);
@@ -331,6 +334,10 @@ public class DeliveryAllocationService {
         stop.setDeliveryLng(req.longitude());
         stopRepo.save(stop);
 
+        for (OrderItem item : stop.getOrder().getItems()) {
+            inventoryOperationsService.recordFailedDeliveryReturn(
+                    stop.getRun().getBranch().getId(), item.getId(), partnerId, reason.getLabel());
+        }
         orderService.changeStatus(stop.getOrder().getId(), OrderStatus.FAILED, reason.getLabel(), partnerId);
         return toStopResponse(stop);
     }
