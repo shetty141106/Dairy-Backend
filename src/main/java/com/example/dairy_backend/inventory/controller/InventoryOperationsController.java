@@ -33,6 +33,9 @@ public class InventoryOperationsController {
     @PreAuthorize("hasAuthority('STOCK_ADJUST')")
     public TransferResponse dispatchTransfer(@PathVariable Long transferId,
                                              @AuthenticationPrincipal CurrentUser user) {
+        TransferResponse transfer = operations.getTransfer(transferId);
+        branchAccess.assertCanAccessBranch(user, transfer.sourceBranchId());
+        branchAccess.assertCanAccessBranch(user, transfer.destinationBranchId());
         return operations.dispatchTransfer(transferId, user.userId());
     }
 
@@ -40,6 +43,9 @@ public class InventoryOperationsController {
     @PreAuthorize("hasAuthority('STOCK_ADJUST')")
     public TransferResponse receiveTransfer(@PathVariable Long transferId,
                                             @AuthenticationPrincipal CurrentUser user) {
+        TransferResponse transfer = operations.getTransfer(transferId);
+        branchAccess.assertCanAccessBranch(user, transfer.sourceBranchId());
+        branchAccess.assertCanAccessBranch(user, transfer.destinationBranchId());
         return operations.receiveTransfer(transferId, user.userId());
     }
 
@@ -47,6 +53,9 @@ public class InventoryOperationsController {
     @PreAuthorize("hasAuthority('STOCK_ADJUST')")
     public TransferResponse cancelTransfer(@PathVariable Long transferId,
                                            @AuthenticationPrincipal CurrentUser user) {
+        TransferResponse transfer = operations.getTransfer(transferId);
+        branchAccess.assertCanAccessBranch(user, transfer.sourceBranchId());
+        branchAccess.assertCanAccessBranch(user, transfer.destinationBranchId());
         return operations.cancelTransfer(transferId, user.userId());
     }
 
