@@ -1,0 +1,46 @@
+name: Maven CI
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master, "feature/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: dairy_db
+          POSTGRES_USER: dairy_user
+          POSTGRES_PASSWORD: dairy_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U dairy_user -d dairy_db"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DB_URL: jdbc:postgresql://localhost:5432/dairy_db
+      DB_USER: dairy_user
+      DB_PASSWORD: dairy_password
+      JWT_SECRET: ci-only-secret-key-change-before-production-123456
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+      - name: Make Maven Wrapper executable
+        run: chmod +x mvnw
+      - name: Run tests
+        run: ./mvnw -B -ntp test
