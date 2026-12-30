@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Activity, Bell, Boxes, ChevronDown, LayoutDashboard, LogOut, Menu, Milk, Search, Settings2, ShoppingBasket, Truck, Users, X } from 'lucide-react'
 import { motion } from 'framer-motion'
 import type { User } from '../lib/auth'
@@ -14,6 +14,8 @@ const navGroups = [
 export default function AppShell({ user }: { user: User }) {
   const [mobileOpen, setMobileOpen] = useState(false)
   const navigate = useNavigate()
+  const location = useLocation()
+  const currentPage = navGroups.flatMap(group => group.items).find(item => item.path === location.pathname)?.label || 'Workspace'
   async function signOut() { await logout(); navigate('/login', { replace: true }) }
   const roles = user.roles?.map(role => role.replace('ROLE_', '').replaceAll('_', ' ')).join(' · ') || 'TEAM MEMBER'
   return (
@@ -26,7 +28,7 @@ export default function AppShell({ user }: { user: User }) {
       </aside>
       {mobileOpen && <button className="mobile-scrim" onClick={() => setMobileOpen(false)} aria-label="Close navigation" />}
       <main className="main-area">
-        <header className="topbar"><div className="topbar-left"><button className="mobile-menu" onClick={() => setMobileOpen(true)}><Menu size={20} /></button><div className="breadcrumb"><span>WORKSPACE</span><span className="breadcrumb-slash">/</span><strong>Overview</strong></div></div><div className="topbar-actions"><div className="top-search"><Search size={15} /><span>Search anything...</span><kbd>⌘ K</kbd></div><button className="top-icon" aria-label="Notifications"><Bell size={18} /><i /></button><div className="topbar-divider" /><div className="top-user"><div className="profile-avatar">{user.fullName?.slice(0, 1).toUpperCase() || 'U'}</div><span>{user.fullName?.split(' ')[0] || 'Account'}</span><ChevronDown size={14} /></div></div></header>
+        <header className="topbar"><div className="topbar-left"><button className="mobile-menu" onClick={() => setMobileOpen(true)}><Menu size={20} /></button><div className="breadcrumb"><span>WORKSPACE</span><span className="breadcrumb-slash">/</span><strong>{currentPage}</strong></div></div><div className="topbar-actions"><div className="top-search"><Search size={15} /><span>Search anything...</span><kbd>⌘ K</kbd></div><button className="top-icon" aria-label="Notifications"><Bell size={18} /><i /></button><div className="topbar-divider" /><div className="top-user"><div className="profile-avatar">{user.fullName?.slice(0, 1).toUpperCase() || 'U'}</div><span>{user.fullName?.split(' ')[0] || 'Account'}</span><ChevronDown size={14} /></div></div></header>
         <motion.div className="page-content" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: 'easeOut' }}><Outlet /></motion.div>
       </main>
     </div>

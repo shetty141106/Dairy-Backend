@@ -330,3 +330,19 @@ Initial stack: React + Vite + TypeScript, Tailwind CSS v4, Framer Motion, GSAP, 
 Authentication integration follows the existing backend contract: `POST /api/v1/auth/login` with `identifier`, `password`, `clientType: WEB`, and `deviceInfo`; `GET /api/v1/auth/me`; `POST /api/v1/auth/refresh` with `refreshToken` and `clientType: WEB`; and `POST /api/v1/auth/logout` with `refreshToken`. Do not assume frontend role checks replace backend authorization. The backend must continue enforcing permissions and branch scope.
 
 The initial dashboard uses `GET /api/v1/admin/reports/summary` and `GET /api/v1/admin/reports/alerts`. The initial navigation contains placeholders for operational modules; implement each against the real controller DTOs and API contracts before calling it complete. The current scaffold has not yet been installed, built or end-to-end tested.
+
+
+## DairyOS Orders and Subscriptions web workflows — 31 December 2026
+
+### Orders admin web screen
+- Load the authorized order register from `GET /api/v1/admin/orders`; optional branch filtering can be added using the controller's `branchId` query parameter.
+- Search/filter the returned orders and open an order detail view using `GET /api/v1/admin/orders/{id}`.
+- Load status audit events from `GET /api/v1/admin/orders/{id}/history`.
+- Users with `ORDER_WRITE` can request a status transition using `PATCH /api/v1/admin/orders/{id}/status` with `{ status, reason }`, or cancel using `POST /api/v1/admin/orders/{id}/cancel` with `{ reason }`.
+- The backend state machine validates transitions (SCHEDULED → ASSIGNED/CANCELLED; ASSIGNED → OUT_FOR_DELIVERY/CANCELLED; OUT_FOR_DELIVERY → DELIVERED/FAILED; FAILED → SCHEDULED; DELIVERED → RETURNED). Frontend action visibility is a usability aid only; backend authorization, branch scoping and transition validation remain mandatory.
+
+### Subscriptions admin web screen
+- Load plans from `GET /api/v1/admin/subscriptions`; optional branch filtering is supported through `branchId`.
+- OWNER/ADMIN can inspect generator runs through `GET /api/v1/admin/subscriptions/job-runs` and trigger a run through `POST /api/v1/admin/subscriptions/generate-orders` with `{ targetDate }`.
+- The generator owns schedule, pause/skip, effective-date, cut-off and idempotency behavior. The admin web screen must not try to recreate that business logic.
+- The current admin subscription controller intentionally exposes list and generator operations only. Customer pause/resume/skip/change/cancel operations remain customer-app flows unless dedicated admin endpoints are added in the backend.

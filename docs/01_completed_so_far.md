@@ -255,3 +255,12 @@ The first local Maven compile reported two missing Spring Data repository method
 - Added a role-aware session display and initial responsive admin workspace shell. The dashboard reads live summary and alert data from `/api/v1/admin/reports/summary` and `/api/v1/admin/reports/alerts`.
 - Orders, subscriptions, inventory, customers, deliveries, branches and settings currently have navigation placeholders only; their screens and API workflows are not implemented yet.
 - This is an initial scaffold, not a completed frontend. Dependencies have not been installed and no local TypeScript build, browser test or end-to-end API verification has been run. Verify the auth response shape and CORS settings locally before treating integration as complete.
+
+
+## DairyOS Orders and Subscriptions frontend — 31 December 2026
+
+- Replaced the Orders placeholder with a real API-backed order register using `GET /api/v1/admin/orders`, status filtering/search, order detail drawer (`GET /api/v1/admin/orders/{id}`), audit history (`GET /api/v1/admin/orders/{id}/history`), status updates (`PATCH /api/v1/admin/orders/{id}/status`) and cancellation (`POST /api/v1/admin/orders/{id}/cancel`).
+- Order actions are exposed only when the signed-in user has `ORDER_WRITE` or an OWNER/ADMIN role; the backend remains authoritative for all role, permission and branch checks and for valid state transitions.
+- Replaced the Subscriptions placeholder with an API-backed subscription register (`GET /api/v1/admin/subscriptions`), job-run history (`GET /api/v1/admin/subscriptions/job-runs`) and date-based order generation (`POST /api/v1/admin/subscriptions/generate-orders`). Job-run controls are shown only to OWNER/ADMIN roles, matching the controller.
+- Added loading, empty, error, retry, responsive table, detail, audit and mutation feedback states. No placeholder or fabricated business records are used in these two modules.
+- Frontend implementation has been committed to the feature branch; install/build and live API verification are still pending.

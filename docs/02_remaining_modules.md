@@ -337,3 +337,14 @@ The first frontend foundation has been scaffolded under `frontend/` on branch `f
 7. Customer and delivery-partner mobile applications remain separate future frontend deliverables; this `frontend/` directory is the admin web application.
 
 The scaffold's dashboard is wired to the existing summary and alert endpoints, but no visual placeholder or mocked data should be presented as a completed business workflow.
+
+
+## DairyOS frontend module progress — 31 December 2026
+
+**Implemented on `feature/dairyos-frontend-foundation` (PR #13):** Orders and Subscriptions placeholders have been replaced with API-backed list/detail/action workflows. Orders: list, search/status filter, detail, history, valid next-status actions and cancellation. Subscriptions: list, generation job-run history and owner/admin-triggered order generation. These screens have not yet been locally built or verified against a running backend.
+
+**Still remaining:**
+1. Run `npm install` and `npm run build`; fix any TypeScript or bundler issues.
+2. Verify actual login and API permissions/CORS, then exercise Orders list/detail/history/status/cancel and Subscriptions list/job-runs/generate-orders against local backend data.
+3. Implement remaining admin modules: inventory/products, customers, deliveries, branches, staff, delivery partners, procurement, finance/billing and settings.
+4. Add pagination and server-side filters if required by real dataset size; validate role/permission combinations with test accounts.

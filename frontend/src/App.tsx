@@ -3,6 +3,8 @@ import { Navigate, Route, Routes, useNavigate } from 'react-router-dom'
 import { AnimatePresence } from 'framer-motion'
 import LoginPage from './pages/LoginPage'
 import DashboardPage from './pages/DashboardPage'
+import OrdersPage from './pages/OrdersPage'
+import SubscriptionsPage from './pages/SubscriptionsPage'
 import AppShell from './components/AppShell'
 import ProtectedRoute from './components/ProtectedRoute'
 import { getCurrentUser, login, type User } from './lib/auth'
@@ -45,8 +47,8 @@ export default function App() {
         <Route path="/login" element={user ? <Navigate to="/" replace /> : <LoginPage onLogin={handleLogin} />} />
         <Route path="/" element={<ProtectedRoute><AppShell user={user || { id: 0, fullName: 'Workspace', roles: [], permissions: [] }} /></ProtectedRoute>}>
           <Route index element={<DashboardPage userName={user?.fullName || 'there'} />} />
-          <Route path="orders" element={<Placeholder title="Orders" />} />
-          <Route path="subscriptions" element={<Placeholder title="Subscriptions" />} />
+          <Route path="orders" element={<OrdersPage user={user || { id: 0, fullName: "Workspace", roles: [], permissions: [] }} />} />
+          <Route path="subscriptions" element={<SubscriptionsPage user={user || { id: 0, fullName: "Workspace", roles: [], permissions: [] }} />} />
           <Route path="inventory" element={<Placeholder title="Products & inventory" />} />
           <Route path="customers" element={<Placeholder title="Customers" />} />
           <Route path="deliveries" element={<Placeholder title="Deliveries" />} />
