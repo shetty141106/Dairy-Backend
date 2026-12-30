@@ -270,3 +270,12 @@ Billing now locks the payment row before refunding, totals successful refunds be
 Dashboard summary and alert calculations use scoped repository queries for date-specific orders, shortage orders, failed stops and active subscription counts. These are query-efficiency improvements, not a complete reporting suite.
 
 The following are still integration-dependent or incomplete: production payment gateway and signed webhook flow, real media storage for delivery proof, item-level partial delivery, explicit delivery route optimization/capacity rules, subscription item effective-date management, cross-instance scheduler lock/retry handling, expanded reports/exports and full automated/PostgreSQL tests. Do not claim Modules 7–10 complete until these are implemented and verified.
+
+
+## 21. Subscription item changes, delivery run locking and CI
+
+A customer may now submit an effective-dated item change using `POST /api/v1/customer/subscriptions/{id}/items`. The service validates subscription ownership/status, subscribable product eligibility and the effective date. It closes the previous item version on the day before the new version starts, preserving the prior quantity for earlier delivery dates. Future overlapping versions are rejected.
+
+Delivery run generation obtains a PostgreSQL transaction-scoped advisory lock keyed by branch, delivery date and slot. Flyway V15 also adds a unique index for branch/area/slot/date to protect against duplicate runs. Existing databases must be checked for duplicate keys before applying this migration.
+
+A GitHub Actions workflow now runs the Maven test suite on Java 17 against PostgreSQL 16 for pull requests into master and feature branch pushes. Its first run must be checked before claiming CI success.
