@@ -236,3 +236,11 @@ These changes are implementation progress only. They still require compilation, 
 
 ### Compilation feedback fix
 The first local Maven compile reported two missing Spring Data repository methods. Fixed by aligning the invoice duplicate-check call with `existsByCustomerUserIdAndPeriodFromAndPeriodToAndStatusNot(...)` and adding `countByStatus(...)` to `SubscriptionRepository`. Awaiting a fresh local test run.
+
+
+## Authentication HTTP response hardening — 31 December 2026
+
+- Configured a JSON `AuthenticationEntryPoint` so requests without a valid authenticated principal return HTTP 401 with the standard `ApiError` response and `UNAUTHORIZED` code.
+- Configured a JSON `AccessDeniedHandler` so authenticated requests lacking the required role/authority return HTTP 403 with the standard `ApiError` response and `FORBIDDEN` code.
+- Added Spring Boot/MockMvc integration tests for unauthenticated access to `/api/v1/auth/me` and a CUSTOMER attempting an admin report endpoint.
+- Direct commit to `master`; tests have not yet been executed against this commit. Verify locally and through GitHub Actions before considering this check complete.

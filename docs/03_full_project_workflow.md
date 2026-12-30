@@ -310,3 +310,12 @@ The customer order endpoint requires an `Idempotency-Key` header. The backend st
 
 ## 23. Compile feedback fix
 The first local Maven run exposed two repository method mismatches. The invoice generation service now calls the declared `existsByCustomerUserIdAndPeriodFromAndPeriodToAndStatusNot` method, and the subscription repository now declares `countByStatus(SubscriptionStatus)`. This is a source-level fix only; a successful rebuild/test run is still required.
+
+
+## Authentication and authorization HTTP semantics — 31 December 2026
+
+The Spring Security filter chain uses explicit handlers for authentication and authorization failures:
+- Missing, invalid or expired authentication must result in HTTP 401 with a standard JSON `ApiError` carrying code `UNAUTHORIZED`.
+- An authenticated principal that lacks the role/authority required by an endpoint must result in HTTP 403 with a standard JSON `ApiError` carrying code `FORBIDDEN`.
+- These handlers do not replace the existing JWT validation, role checks or branch-scope checks; they make the HTTP response semantics and error payload consistent.
+- MockMvc integration tests cover the unauthenticated `/api/v1/auth/me` request and a CUSTOMER role attempting an admin report endpoint. Run the full Maven suite and CI on the commit before treating this verification as passed.

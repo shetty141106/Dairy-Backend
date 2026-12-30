@@ -318,3 +318,8 @@ The customer-order idempotency mismatch test has been added. The GitHub Actions 
 
 ### Latest compile fix
 Resolved the two compile errors reported by the first local test run: the invoice service now calls the repository method with the `StatusNot` suffix, and the subscription repository now exposes `countByStatus`. Run Maven again to discover any subsequent compile/test issues.
+
+
+## Authentication response handling — 31 December 2026
+
+The merged security configuration now explicitly returns HTTP 401 for unauthenticated requests and HTTP 403 for authenticated users who lack the required role/authority. Both responses use the standard JSON `ApiError` structure. Added MockMvc integration coverage for these two cases. Run ` .\\mvnw.cmd test ` on the updated `master` and confirm GitHub Actions before marking the security verification complete.
