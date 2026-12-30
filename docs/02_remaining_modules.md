@@ -1,6 +1,6 @@
 # Dairy Management System — Remaining Modules and Roadmap
 
-**Status snapshot:** 31 December 2026
+**Status snapshot:** 31 December 2026 — updated with Module 3 implementation
 
 This is the implementation roadmap for the complete dairy-management product. It separates already merged work from work that remains to be designed, implemented, tested and integrated. The detailed scope of optional features should be confirmed before implementation.
 
@@ -14,7 +14,7 @@ This is the implementation roadmap for the complete dairy-management product. It
 
 Until this is complete, Module 2 should not be marked fully complete.
 
-## 2. Phase 1 — Complete the platform foundation
+## 3. Phase 1 — Complete the platform foundation
 
 Some of this foundation is already implemented; finish only the gaps confirmed against the repository.
 
@@ -28,7 +28,7 @@ Some of this foundation is already implemented; finish only the gaps confirmed a
 - Device/session and notification-token handling where required.
 - Admin web frontend and customer-facing application integration.
 
-## 3. Phase 2 — Core operations
+## 4. Phase 2 — Core operations
 
 ### 2A. Inventory management
 
@@ -61,7 +61,7 @@ Some of this foundation is already implemented; finish only the gaps confirmed a
 - Shortage handling and customer/staff notifications.
 - Idempotent order creation and safe retry behaviour.
 
-## 4. Phase 3 — Subscription management
+## 5. Phase 3 — Subscription management
 
 - Create subscriptions and subscription items.
 - Daily, alternate-day and selected-weekday schedules.
@@ -72,7 +72,7 @@ Some of this foundation is already implemented; finish only the gaps confirmed a
 - Job execution history, retries and failure visibility.
 - Idempotency so a scheduler retry cannot create duplicate orders.
 
-## 5. Phase 4 — Delivery management
+## 6. Phase 4 — Delivery management
 
 - Delivery areas, slots and delivery failure reasons.
 - Delivery planning by branch, area and slot.
@@ -86,7 +86,7 @@ Some of this foundation is already implemented; finish only the gaps confirmed a
 - Cash collection and run closing/reconciliation.
 - Delivery-partner mobile app.
 
-## 6. Phase 5 — Finance and payments
+## 7. Phase 5 — Finance and payments
 
 - Append-only customer ledger.
 - Charge customers for delivered orders according to the business's billing policy.
@@ -99,7 +99,7 @@ Some of this foundation is already implemented; finish only the gaps confirmed a
 - Supplier payment and supplier balance reconciliation.
 - Idempotent payment/webhook processing and daily reconciliation reports.
 
-## 7. Phase 6 — Insights, dashboards and reporting
+## 8. Phase 6 — Insights, dashboards and reporting
 
 - Owner dashboard across the business.
 - Branch Manager dashboard restricted to the assigned branch.
@@ -110,7 +110,7 @@ Some of this foundation is already implemented; finish only the gaps confirmed a
 - Exportable reports where required.
 - Query/index performance review and operational monitoring.
 
-## 8. Frontend applications
+## 9. Frontend applications
 
 ### Admin web panel (React)
 
@@ -139,7 +139,7 @@ Some of this foundation is already implemented; finish only the gaps confirmed a
 - Report failed deliveries and returns.
 - Record collections and close/reconcile a run.
 
-## 9. Optional enhancements — confirm before adding
+## 10. Optional enhancements — confirm before adding
 
 These are possible later enhancements, not assumed MVP requirements:
 
@@ -152,7 +152,7 @@ These are possible later enhancements, not assumed MVP requirements:
 - Supplier self-service portal.
 - Multi-dairy SaaS tenancy.
 
-## 10. Recommended implementation order
+## 11. Recommended implementation order
 
 1. Close and merge PR #4 and PR #5 safely.
 2. Complete remaining platform foundation and catalogue/settings gaps.
@@ -165,7 +165,7 @@ These are possible later enhancements, not assumed MVP requirements:
 9. Implement dashboards, alerts and reports.
 10. Complete and polish the React admin panel, customer app and delivery-partner app against the finalized APIs.
 
-## 11. Definition of done for every feature
+## 12. Definition of done for every feature
 
 - Approved design and clear acceptance criteria.
 - Correct database migration through Flyway.
