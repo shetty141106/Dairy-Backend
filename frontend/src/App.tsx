@@ -32,7 +32,7 @@ export default function App() {
     const unauthorized = () => { queryClient.clear(); setUser(null); navigate('/login', { replace: true }) }
     window.addEventListener('dairyos:unauthorized', unauthorized)
     return () => window.removeEventListener('dairyos:unauthorized', unauthorized)
-  }, [navigate])
+  }, [navigate, queryClient])
 
   async function handleLogin(identifier: string, password: string) {
     const loggedInUser = await login(identifier, password)
