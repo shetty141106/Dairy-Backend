@@ -3,6 +3,7 @@ import axios from 'axios'
 declare module 'axios' {
   export interface InternalAxiosRequestConfig {
     _retried?: boolean
+    _accessToken?: string
   }
 }
 
@@ -47,7 +48,10 @@ function refreshAccessToken(): Promise<string> {
 
 api.interceptors.request.use(config => {
   const token = sessionStorage.getItem('dairyos.accessToken')
-  if (token) config.headers.Authorization = `Bearer ${token}`
+  if (token) {
+    config._accessToken = token
+    config.headers.Authorization = `Bearer ${token}`
+  }
   return config
 })
 
@@ -56,12 +60,17 @@ api.interceptors.response.use(
   async error => {
     const original = error.config
     const isAuthEndpoint = typeof original?.url === 'string' && original.url.includes('/auth/')
+    const currentAccessToken = sessionStorage.getItem('dairyos.accessToken')
     const hasSession = Boolean(sessionStorage.getItem('dairyos.refreshToken'))
 
     if (error.response?.status === 401 && hasSession && original && !original._retried && !isAuthEndpoint) {
       original._retried = true
       try {
-        const accessToken = await refreshAccessToken()
+        // A delayed 401 may arrive after another request has already rotated the token.
+        // Retry with that newer token instead of rotating the refresh token a second time.
+        const accessToken = original._accessToken && currentAccessToken && original._accessToken !== currentAccessToken
+          ? currentAccessToken
+          : await refreshAccessToken()
         original.headers.Authorization = `Bearer ${accessToken}`
         return api(original)
       } catch {
