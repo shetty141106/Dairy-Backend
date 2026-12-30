@@ -131,11 +131,11 @@ public class StaffService {
         assertCanManage(actor, profile);
         assertTargetIsManageable(actor, profile.getUser());
 
-        if (status == UserStatus.LOCKED) {
-            throw new BusinessException(ErrorCode.VALIDATION_ERROR,
-                    "LOCKED is system-managed. Choose ACTIVE or INACTIVE.");
+        if (status != UserStatus.INACTIVE) {
+            throw new BusinessException(ErrorCode.INVALID_STATE_TRANSITION,
+                    "Staff activation is only allowed through the OTP activation flow. This endpoint can only deactivate accounts.");
         }
-        profile.getUser().setStatus(status);
+        profile.getUser().setStatus(UserStatus.INACTIVE);
         userRepository.save(profile.getUser());
         return toResponse(profile);
     }
