@@ -226,3 +226,12 @@ Remaining before Module 5 can be called complete:
 - Inventory reservation row locks are used for delivery completion/return operations.
 
 Remaining: actual multipart/object storage upload, production SMS provider, partial delivery/item-level quantity handling, additional cash exception/shortage workflow, and automated tests including PostgreSQL integration/concurrency. Module remains in progress and PR #9 remains draft.
+
+
+## Module 6 — Customer & Order Management (remaining)
+- Expand automated tests beyond the initial INACTIVE/BLOCKED customer rejection tests to cover inactive or cross-branch slots, inactive/cross-branch delivery areas, uncovered pincodes and valid serviceable orders.
+- Add idempotency for customer order creation, including safe handling of concurrent retries and mismatched request payloads.
+- Verify inventory reservation rollback and shortage policy under transaction failures.
+- Add customer order pagination/filtering and confirm customer ownership/branch authorization across every endpoint.
+- Review cancellation rules, duplicate status updates and order-history consistency.
+- Run the Maven test suite (Windows: `.\mvnw.cmd test`) and PostgreSQL integration tests; resolve failures before marking complete.

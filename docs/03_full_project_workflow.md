@@ -233,3 +233,14 @@ Delivery partners can mark attendance check-in/check-out for the current Asia/Ko
 For a delivered COD order, the assigned partner can record the exact COD total as cash collected. The payment is recorded in the customer ledger with a stable delivery-stop idempotency key. Before run closure, every delivered COD stop must have a collection record. The run's expected cash is recalculated from delivered COD orders; the response includes deposited-minus-expected variance for reconciliation.
 
 This implementation still needs production SMS integration, actual photo/signature upload storage (the current proof API accepts an HTTPS storage URL), partial-delivery support, handling for cash shortages/overages and refunds, plus local and PostgreSQL integration/concurrency tests.
+
+
+## 17. Module 6 — Customer & order serviceability safeguards
+
+Before a customer can place a one-time order, the backend must verify that the customer account is ACTIVE, the selected address belongs to that customer, the selected delivery slot is ACTIVE and belongs to the customer's serving branch, and the address is assigned to an ACTIVE delivery area belonging to the same branch. The address pincode must be included in that delivery area's configured pincode list. The order cutoff is then checked before prices and stock are processed. Admin-created orders must obey the same serviceability rules in addition to staff branch authorization.
+
+Repeated requests to change an order to its current status should be idempotent and must not create duplicate status-history entries. Customer order creation still requires an idempotency key and concurrency-safe duplicate request handling before this module is complete.
+
+## 18. Module 6 implementation status
+
+The active branch `feature/module-6-customer-order-management` contains initial customer eligibility, delivery slot/area/pincode serviceability checks and duplicate same-status history protection. This is not a completion declaration. Initial unit tests cover INACTIVE/BLOCKED customer rejection. Remaining tests must cover slot/area/pincode serviceability, valid orders, order-creation idempotency and transaction/concurrency behavior. Local Maven test results remain outstanding.
