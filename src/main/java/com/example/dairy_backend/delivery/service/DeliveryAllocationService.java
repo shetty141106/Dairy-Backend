@@ -245,7 +245,7 @@ public class DeliveryAllocationService {
     // --- 5. Partner Starts Run & Executes Stops ---
     @Transactional
     public DeliveryRunResponse startRun(Long runId, Long partnerId) {
-        DeliveryRun run = findRun(runId);
+        DeliveryRun run = findRunForUpdate(runId);
         ensurePartnerOwnsRun(run, partnerId);
         if (run.getStatus() != DeliveryRunStatus.LOADED) {
             throw new BusinessException(ErrorCode.INVALID_STATE_TRANSITION, "Run must be LOADED to start");
@@ -257,8 +257,12 @@ public class DeliveryAllocationService {
 
     @Transactional
     public DeliveryStopResponse startStop(Long stopId, Long partnerId) {
-        DeliveryStop stop = findStop(stopId);
+        DeliveryStop stop = findStopForUpdate(stopId);
         ensurePartnerOwnsRun(stop.getRun(), partnerId);
+        if (stop.getRun().getStatus() != DeliveryRunStatus.IN_PROGRESS
+                || (stop.getStatus() != DeliveryStopStatus.ASSIGNED && stop.getStatus() != DeliveryStopStatus.SCHEDULED)) {
+            throw new BusinessException(ErrorCode.INVALID_STATE_TRANSITION, "Stop can only start on an active run and before delivery");
+        }
 
         stop.setStatus(DeliveryStopStatus.OUT_FOR_DELIVERY);
         stop.setArrivedAt(Instant.now());
@@ -276,7 +280,7 @@ public class DeliveryAllocationService {
 
     @Transactional(noRollbackFor = BusinessException.class)
     public DeliveryStopResponse completeStop(Long stopId, CompleteStopRequest req, Long partnerId) {
-        DeliveryStop stop = findStop(stopId);
+        DeliveryStop stop = findStopForUpdate(stopId);
         ensurePartnerOwnsRun(stop.getRun(), partnerId);
 
         if (stop.getStatus() != DeliveryStopStatus.OUT_FOR_DELIVERY) {
@@ -311,7 +315,7 @@ public class DeliveryAllocationService {
 
     @Transactional
     public DeliveryStopResponse failStop(Long stopId, FailStopRequest req, Long partnerId) {
-        DeliveryStop stop = findStop(stopId);
+        DeliveryStop stop = findStopForUpdate(stopId);
         ensurePartnerOwnsRun(stop.getRun(), partnerId);
         if (stop.getStatus() != DeliveryStopStatus.OUT_FOR_DELIVERY) {
             throw new BusinessException(ErrorCode.INVALID_STATE_TRANSITION, "Start the stop before marking it failed");
@@ -334,7 +338,7 @@ public class DeliveryAllocationService {
     // --- 6. End-of-Day Reconcile & Close (Admin) ---
     @Transactional
     public DeliveryRunResponse closeRun(Long runId, CloseRunRequest req, CurrentUser user) {
-        DeliveryRun run = findRun(runId);
+        DeliveryRun run = findRunForUpdate(runId);
         branchAccessService.assertCanAccessBranch(user, run.getBranch().getId());
         if (run.getStatus() != DeliveryRunStatus.IN_PROGRESS) {
             throw new BusinessException(ErrorCode.INVALID_STATE_TRANSITION, "Only an IN_PROGRESS run can be closed");
@@ -358,6 +362,14 @@ public class DeliveryAllocationService {
     // --- Helpers ---
     private DeliveryRun findRun(Long id) {
         return runRepo.findById(id).orElseThrow(() -> new ResourceNotFoundException("Delivery run not found"));
+    }
+
+    private DeliveryRun findRunForUpdate(Long id) {
+        return runRepo.findForUpdate(id).orElseThrow(() -> new ResourceNotFoundException("Delivery run not found"));
+    }
+
+    private DeliveryStop findStopForUpdate(Long id) {
+        return stopRepo.findForUpdate(id).orElseThrow(() -> new ResourceNotFoundException("Delivery stop not found"));
     }
 
     private DeliveryStop findStop(Long id) {
