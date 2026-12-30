@@ -151,8 +151,8 @@ These are possible later enhancements, not assumed MVP requirements:
 
 ## 10. Recommended implementation order
 
-1. Close and merge PR #4 and PR #5 safely.
-2. Complete remaining platform foundation and catalogue/settings gaps.
+1. Audit and complete existing baseline modules; PR #4 and PR #5 are already merged.
+2. Review PR #8 and verify existing platform foundation, catalogue and settings gaps.
 3. Implement inventory ledger, batches and reservations.
 4. Implement suppliers, purchase orders and goods receipt.
 5. Implement one-time orders end-to-end.
@@ -174,3 +174,35 @@ These are possible later enhancements, not assumed MVP requirements:
 - Unit/integration tests, including negative authorization cases.
 - Frontend integration and manual flow verification.
 - CI/test suite passes; code reviewed; PR merged only after explicit approval.
+
+## Repository audit — existing baseline and gap-first roadmap (31 December 2026)
+
+The prior roadmap incorrectly implied that most baseline modules were absent. The Module 4 branch already contains code for branch/settings, catalogue, customers, inventory, suppliers, orders, subscriptions, delivery, billing and dashboard services. Treat them as **existing but not fully verified**, not new modules to build from scratch.
+
+| Existing area | Confirmed code | Remaining work to verify/complete |
+|---|---|---|
+| Business setup | Branch CRUD/status, settings, areas, slots, failure reasons | Default branch, settings inheritance, cutoffs, permissions and tests |
+| Products | Category/product/variant CRUD, price history, customer catalogue | Product images/upload, tax/price policy, filtering/pagination and tests |
+| Customers | Admin CRUD, addresses and self-service controller | New-customer OTP registration (guide says new number auto-creates account), serviceability, ownership and tests |
+| Inventory | Stock, transactions, opening, adjustments, wastage, reservations, alerts | PR #8 tests, transfer/return integration, expiry, idempotency and concurrency |
+| Suppliers | Supplier and purchase CRUD/receipt/cancel/payment | Partial receipt policy, supplier balances, attachments and integration tests |
+| Orders | Admin/customer order creation, cancellation, history, state machine | Idempotency, cutoff, stock shortage, price snapshots, delivery/billing integration and tests |
+| Subscriptions | Customer lifecycle and skips; admin list/manual generation/job history; scheduled job | Effective item modification, configured generation time, ShedLock, job idempotency and shortage alerts |
+| Delivery | Planning, runs, pick lists, partner assignment, dispatch, stop success/failure and close | OTP/photo/signature validation, failure reasons, stock/cash reconciliation and integration tests |
+| Billing | Manual payments/refunds/adjustments, ledger, wallet, invoices, charge service | Gateway interface and signed webhook, payment reconciliation, idempotency, refund rules and partial-delivery billing |
+| Dashboard | Summary and alerts service | Verify controller, access control, detailed reports and exports |
+| Security/common | JWT, branch access, DTOs, exceptions, Swagger configuration | Audit trail, idempotency infrastructure, rate limiting, test coverage, configuration and secret hygiene |
+| Staff | Management APIs | Attendance, permissions/roles administration, audit and tests |
+| Frontend | No frontend source tree found in this backend repository | Verify separate repositories; build/integrate React admin and mobile clients |
+
+Recommended next order (supersedes stale section 10):
+1. Review/test PR #8, fix concurrency and delivery integration before any merge.
+2. Establish PostgreSQL integration tests and verify migrations V1–V13.
+3. Audit branch/settings, catalogue and customer onboarding against guide API section.
+4. Complete order and inventory integration, idempotency and audit.
+5. Complete subscription scheduler and delivery proof/reconciliation.
+6. Complete payment gateway/webhooks and ledger correctness.
+7. Add reports, notifications, attendance, support if in guide scope, and frontend integration.
+8. Verify cross-module security, OpenAPI, CI and production configuration.
+
+Guide references: sections 5–8 (security, conventions, database and business engines), section 9 (API contract), sections 10–13 (admin UI, testing, deployment). Supplier portal and support are optional per guide. Do not mark any baseline module complete solely because its controller/service exists.
