@@ -29,6 +29,7 @@ public class CustomerAdminController {
     }
 
     @PostMapping
+    @PreAuthorize("hasAuthority('CUSTOMER_WRITE')")
     @ResponseStatus(HttpStatus.CREATED)
     public CustomerResponse create(@Valid @RequestBody CreateCustomerRequest req,
                                       @AuthenticationPrincipal CurrentUser user) {
@@ -43,6 +44,7 @@ public class CustomerAdminController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasAuthority('CUSTOMER_WRITE')")
     public CustomerResponse update(@PathVariable Long id, @Valid @RequestBody UpdateCustomerRequest req,
                                        @AuthenticationPrincipal CurrentUser user) {
         assertCustomerAccess(id, user);
@@ -50,6 +52,7 @@ public class CustomerAdminController {
     }
 
     @PatchMapping("/{id}/status")
+    @PreAuthorize("hasAuthority('CUSTOMER_WRITE')")
     public CustomerResponse updateStatus(@PathVariable Long id, @Valid @RequestBody StatusRequest req,
                                              @AuthenticationPrincipal CurrentUser user) {
         assertCustomerAccess(id, user);
