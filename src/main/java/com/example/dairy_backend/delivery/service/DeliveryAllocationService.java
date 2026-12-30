@@ -68,7 +68,7 @@ public class DeliveryAllocationService {
                 .orElseThrow(() -> new ResourceNotFoundException("Delivery slot not found"));
         branchAccessService.assertCanAccessBranch(user, slot.getBranch().getId());
         if (!slot.getBranch().getId().equals(req.branchId())) {
-            throw new BusinessException(ErrorCode.BAD_REQUEST, "Delivery slot does not belong to the selected branch");
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR, "Delivery slot does not belong to the selected branch");
         }
 
         List<Order> eligible = orderRepo
