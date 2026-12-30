@@ -346,3 +346,25 @@ The initial dashboard uses `GET /api/v1/admin/reports/summary` and `GET /api/v1/
 - OWNER/ADMIN can inspect generator runs through `GET /api/v1/admin/subscriptions/job-runs` and trigger a run through `POST /api/v1/admin/subscriptions/generate-orders` with `{ targetDate }`.
 - The generator owns schedule, pause/skip, effective-date, cut-off and idempotency behavior. The admin web screen must not try to recreate that business logic.
 - The current admin subscription controller intentionally exposes list and generator operations only. Customer pause/resume/skip/change/cancel operations remain customer-app flows unless dedicated admin endpoints are added in the backend.
+
+
+## DairyOS admin frontend API map — 31 December 2026
+
+The admin web app uses `frontend/src/lib/adminApi.ts` as the endpoint map and `frontend/src/pages/AdminModulePage.tsx` for reusable live list/create/detail workflows. API base URL remains controlled by `VITE_API_BASE_URL`. All requests pass through the shared Axios client so JWT attachment and refresh-token rotation are centralized.
+
+| Web area | Backend API surface |
+|---|---|
+| Overview | `GET /api/v1/admin/reports/summary`, `/reports/alerts` |
+| Orders | `/api/v1/admin/orders` list/create/detail/status/cancel/history |
+| Subscriptions | `/api/v1/admin/subscriptions`, `/job-runs`, `/generate-orders` |
+| Products | `/api/v1/admin/categories`, `/products`, product variants, availability, price and price history |
+| Customers | `/api/v1/admin/customers` and nested customer address endpoints |
+| Inventory | `/api/v1/admin/inventory/stock`, transactions, reservations, alerts, opening stock, adjustments, wastage, transfers, delivery completion and returns |
+| Branches and settings | `/api/v1/admin/branches`, `/settings/operations`, `/delivery-areas`, `/delivery-slots`, `/delivery-failure-reasons` |
+| Deliveries | `/api/v1/admin/delivery-runs` generate/list/detail/pick-list/assign/dispatch/close |
+| Staff | `/api/v1/admin/staff` create/list/detail/update/status/branch/roles |
+| Delivery partners | `/api/v1/admin/delivery-partners` create/list/detail/update/status/branch/areas and `/api/v1/admin/accounts/{id}/activation/resend` |
+| Suppliers and purchases | `/api/v1/admin/suppliers`, `/api/v1/admin/purchases`, supplier payments |
+| Finance | `/api/v1/admin/payments`, manual payments/refunds, ledger adjustments, customer ledger/wallet, invoices and invoice generation |
+
+The API client maps the controller operations, but endpoint mapping alone is not considered finished UX. The remaining-work list records which complex mutations still need dedicated screens/forms and which verification steps are outstanding. The customer endpoints under `/api/v1/customer/**` and delivery-partner endpoints under `/api/v1/delivery/**` are separate app journeys and are intentionally not placed in admin navigation.
