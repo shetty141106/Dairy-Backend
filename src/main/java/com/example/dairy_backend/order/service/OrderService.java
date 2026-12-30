@@ -92,6 +92,11 @@ public class OrderService {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR,
                     "Delivery slot must belong to the customer's branch");
         }
+        if (address.getDeliveryArea() != null
+                && !address.getDeliveryArea().getBranch().getId().equals(customer.getBranch().getId())) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR,
+                    "Delivery area must belong to the customer's branch");
+        }
 
         return createOrderInternal(
                 customer, address, slot, req.deliveryDate(),
