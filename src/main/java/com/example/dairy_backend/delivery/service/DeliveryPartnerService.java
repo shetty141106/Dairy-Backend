@@ -1,5 +1,6 @@
 package com.example.dairy_backend.delivery.service;
 
+import com.example.dairy_backend.auth.service.AccountActivationService;
 import com.example.dairy_backend.branch.entity.ActiveStatus;
 import com.example.dairy_backend.branch.entity.Branch;
 import com.example.dairy_backend.branch.entity.DeliveryArea;
@@ -17,6 +18,7 @@ import com.example.dairy_backend.delivery.repository.DeliveryPartnerRepository;
 import com.example.dairy_backend.delivery.repository.DeliveryRunRepository;
 import com.example.dairy_backend.user.entity.Role;
 import com.example.dairy_backend.user.entity.User;
+import com.example.dairy_backend.user.entity.UserActivationStatus;
 import com.example.dairy_backend.user.entity.UserStatus;
 import com.example.dairy_backend.user.entity.UserType;
 import com.example.dairy_backend.user.repository.RoleRepository;
@@ -44,6 +46,7 @@ public class DeliveryPartnerService {
     private final DeliveryPartnerRepository deliveryPartnerRepository;
     private final DeliveryRunRepository deliveryRunRepository;
     private final BranchAccessService branchAccessService;
+    private final AccountActivationService accountActivationService;
 
     @Transactional
     public DeliveryPartnerResponse create(CreateDeliveryPartnerRequest request, CurrentUser actor) {
@@ -73,6 +76,7 @@ public class DeliveryPartnerService {
         user.setEmail(email);
         user.setPasswordHash(null);
         user.setStatus(UserStatus.INACTIVE);
+        user.setActivationStatus(UserActivationStatus.PENDING);
         user.getRoles().add(partnerRole);
         user = userRepository.save(user);
 
@@ -83,7 +87,9 @@ public class DeliveryPartnerService {
         partner.setLicenseNo(trimToNull(request.licenseNo()));
         partner.setStatus(DeliveryPartnerStatus.ACTIVE);
         partner.setAreas(areas);
-        return toResponse(deliveryPartnerRepository.save(partner));
+        DeliveryPartner saved = deliveryPartnerRepository.save(partner);
+        accountActivationService.sendActivationOtp(user);
+        return toResponse(saved);
     }
 
     @Transactional(readOnly = true)
@@ -166,9 +172,7 @@ public class DeliveryPartnerService {
         DeliveryPartner partner = findPartner(userId);
         assertTargetIsPartner(partner);
         Branch newBranch = findActiveBranch(newBranchId);
-        if (partner.getBranch().getId().equals(newBranchId)) {
-            return toResponse(partner);
-        }
+        if (partner.getBranch().getId().equals(newBranchId)) return toResponse(partner);
         if (hasOpenRuns(userId)) {
             throw new BusinessException(ErrorCode.INVALID_STATE_TRANSITION,
                     "A partner with an active delivery run cannot be transferred to another branch");
