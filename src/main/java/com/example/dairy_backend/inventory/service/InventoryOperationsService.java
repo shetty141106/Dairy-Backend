@@ -258,6 +258,44 @@ public class InventoryOperationsService {
                 returned.getSellableQty(), returned.getDamagedQty());
     }
 
+
+    @Transactional
+    public ReturnResponse recordFailedDeliveryReturn(Long branchId, Long orderItemId, Long actorId, String reason) {
+        List<StockReservation> reservations = reservationRepo
+                .findByOrderItemIdAndStatus(orderItemId, ReservationStatus.DISPATCHED);
+        if (reservations.isEmpty()) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR,
+                    "No dispatched stock exists for failed delivery item " + orderItemId);
+        }
+        StockReservation first = reservations.get(0);
+        BigDecimal returned = ZERO;
+        BigDecimal sellable = ZERO;
+        BigDecimal damaged = ZERO;
+        LocalDate earliestExpiry = null;
+        for (StockReservation reservation : reservations) {
+            if (!reservation.getBranch().getId().equals(branchId)
+                    || !reservation.getVariant().getId().equals(first.getVariant().getId())) {
+                throw new BusinessException(ErrorCode.FORBIDDEN,
+                        "Failed delivery reservations do not match the delivery branch and variant");
+            }
+            returned = returned.add(reservation.getQuantity());
+            if (!reservation.getVariant().getProduct().isTracksExpiry()) {
+                sellable = sellable.add(reservation.getQuantity());
+            } else if (reservation.getBatch() != null && reservation.getBatch().getExpiryDate() != null
+                    && !reservation.getBatch().getExpiryDate().isBefore(LocalDate.now())) {
+                sellable = sellable.add(reservation.getQuantity());
+                if (earliestExpiry == null || reservation.getBatch().getExpiryDate().isBefore(earliestExpiry)) {
+                    earliestExpiry = reservation.getBatch().getExpiryDate();
+                }
+            } else {
+                damaged = damaged.add(reservation.getQuantity());
+            }
+        }
+        return recordReturn(new ReturnRequest(branchId, first.getVariant().getId(), orderItemId,
+                returned, sellable, damaged, earliestExpiry,
+                reason == null || reason.isBlank() ? "Failed delivery return" : reason), actorId);
+    }
+
     private void saveTransferItem(StockTransfer transfer, ProductVariant variant, StockBatch batch, BigDecimal qty) {
         StockTransferItem item = new StockTransferItem();
         item.setTransfer(transfer);
