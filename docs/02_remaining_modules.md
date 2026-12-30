@@ -1,6 +1,33 @@
 # Dairy Management System — Remaining Modules and Roadmap
 
-**Status snapshot:** 31 December 2026 — updated with Module 3 implementation
+**Status snapshot:** 31 December 2026 — updated after PR #11 merge
+
+## Authoritative remaining-work status — 31 December 2026
+
+**Merged baseline:** PRs #1–#11 are merged into `master`. Modules 1–10 have substantial backend implementations; the list below is the outstanding completion and production-readiness backlog, not a list of entirely unimplemented modules.
+
+### Immediate priority — stabilize the merged backend
+1. Pull the latest `master` and run `.\mvnw.cmd test` on that exact commit.
+2. Verify GitHub Actions CI. The PR #11 run was waiting for a GitHub-hosted runner at merge time; no CI pass is claimed.
+3. Apply Flyway migrations V15 and V16 against a representative PostgreSQL database; check existing data for conflicts with new unique indexes.
+4. Add/run PostgreSQL integration and concurrency tests for order idempotency, delivery-run generation, stock reservation, refunds and invoice uniqueness.
+5. Correct any regressions found on the merged baseline before starting new features.
+
+### Backend feature gaps
+- **Orders:** expand tests for serviceability, valid order creation, cancellation and inventory rollback, customer ownership, branch authorization, pagination and filtering. Exercise idempotency under concurrent requests.
+- **Subscriptions:** test effective-dated item changes and ownership; add cross-instance scheduler locking, observable job history, retry/recovery policy and scheduler concurrency tests.
+- **Delivery:** implement item-level partial delivery/returns, partner capacity rules and explicit stop sequencing/reordering; verify run-lock behavior. Add actual photo/signature object-storage upload (the current proof flow stores metadata/HTTPS URL).
+- **Billing/payments:** select a payment provider, implement payment initiation and signed webhook verification, make webhook processing idempotent, and test refund/reconciliation/invoice flows. Provider credentials are required.
+- **Reporting:** add sales, customer, inventory and delivery reports with date filters and exports; test calculations and branch scoping.
+- **Notifications:** replace development OTP mock logging with a real SMS provider before production. Do not log OTPs or secrets.
+
+### Frontend and release work
+- Build the React admin web panel.
+- Build the customer ordering/subscription application.
+- Build the delivery-partner application.
+- Integrate each frontend with the documented APIs and enforce authorization on the backend.
+- Complete security review, environment/secret configuration, monitoring, backups, deployment and end-to-end acceptance testing.
+
 
 This is the implementation roadmap for the complete dairy-management product. It separates already merged work from work that remains to be designed, implemented, tested and integrated. The detailed scope of optional features should be confirmed before implementation.
 
