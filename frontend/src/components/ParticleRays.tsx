@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 
 type Dot = { angle: number; distance: number; speed: number; size: number; alpha: number }
+type Ripple = { x: number; y: number; radius: number; alpha: number }
 
 export default function ParticleRays() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -9,8 +10,11 @@ export default function ParticleRays() {
     const canvas = canvasRef.current
     const ctx = canvas?.getContext('2d')
     if (!canvas || !ctx) return
+
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const dots: Dot[] = []
+    const ripples: Ripple[] = []
+    const pointer = { x: 0.5, y: 0.52, active: false }
     let width = 0
     let height = 0
     let frame = 0
@@ -36,11 +40,27 @@ export default function ParticleRays() {
       }
     }
 
+    const onPointerMove = (event: PointerEvent) => {
+      const rect = canvas.getBoundingClientRect()
+      pointer.x = (event.clientX - rect.left) / Math.max(rect.width, 1)
+      pointer.y = (event.clientY - rect.top) / Math.max(rect.height, 1)
+      pointer.active = true
+    }
+    const onPointerOut = (event: PointerEvent) => {
+      if (!event.relatedTarget) pointer.active = false
+    }
+    const onClick = (event: MouseEvent) => {
+      if (reducedMotion) return
+      const rect = canvas.getBoundingClientRect()
+      ripples.push({ x: event.clientX - rect.left, y: event.clientY - rect.top, radius: 5, alpha: 0.48 })
+      if (ripples.length > 4) ripples.shift()
+    }
+
     const draw = () => {
       frame++
       ctx.clearRect(0, 0, width, height)
-      const cx = width * 0.5
-      const cy = height * 0.52
+      const cx = width * (pointer.active ? 0.5 + (pointer.x - 0.5) * 0.08 : 0.5)
+      const cy = height * (pointer.active ? 0.52 + (pointer.y - 0.52) * 0.08 : 0.52)
       const reach = Math.hypot(width, height) * 0.72
       const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, reach)
       glow.addColorStop(0, 'rgba(51, 224, 143, 0.12)')
@@ -72,15 +92,34 @@ export default function ParticleRays() {
         ctx.fillStyle = 'rgba(132, 255, 193, ' + (dot.alpha * fade) + ')'
         ctx.fill()
       }
+
+      for (let i = ripples.length - 1; i >= 0; i--) {
+        const ripple = ripples[i]
+        ctx.beginPath()
+        ctx.arc(ripple.x, ripple.y, ripple.radius, 0, Math.PI * 2)
+        ctx.strokeStyle = 'rgba(123, 255, 187, ' + ripple.alpha + ')'
+        ctx.lineWidth = 1
+        ctx.stroke()
+        ripple.radius += 2.1
+        ripple.alpha *= 0.965
+        if (ripple.alpha < 0.025) ripples.splice(i, 1)
+      }
+
       if (!reducedMotion) animation = window.requestAnimationFrame(draw)
     }
 
     resize()
     draw()
     window.addEventListener('resize', resize)
+    window.addEventListener('pointermove', onPointerMove, { passive: true })
+    window.addEventListener('pointerout', onPointerOut)
+    window.addEventListener('click', onClick)
     return () => {
       window.cancelAnimationFrame(animation)
       window.removeEventListener('resize', resize)
+      window.removeEventListener('pointermove', onPointerMove)
+      window.removeEventListener('pointerout', onPointerOut)
+      window.removeEventListener('click', onClick)
     }
   }, [])
 
