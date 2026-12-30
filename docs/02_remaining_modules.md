@@ -252,3 +252,9 @@ Still required before these modules are complete:
 - Module 9: payment gateway initiation and signed webhook verification, duplicate webhook/idempotency handling, refund cumulative-limit and ledger consistency, invoice duplicate prevention and reconciliation tests.
 - Module 10: verify report calculations, add missing report APIs/filters/exports as required, enforce branch scoping, and add repository-level queries/tests to avoid loading every row into memory.
 - Run local Maven and PostgreSQL integration tests; do not mark any module complete until they pass and review is done.
+
+
+### Latest implementation progress — Modules 7–10
+- Report controller added: branch-scoped dashboard summary and alerts endpoints, with expiryDays constrained to 1–90.
+- Subscription creation now validates start/end dates, active slot/area, same-branch serviceability, pincode coverage and weekday values; pause and skip dates are validated and duplicate skip requests remain idempotent.
+- Remaining work and test requirements listed above are still open. These changes are not yet locally tested or merged.
