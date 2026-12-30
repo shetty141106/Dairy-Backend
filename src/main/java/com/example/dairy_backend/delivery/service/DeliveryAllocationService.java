@@ -200,7 +200,13 @@ public class DeliveryAllocationService {
         User partner = userRepo.findById(partnerId)
                 .orElseThrow(() -> new ResourceNotFoundException("Delivery partner not found"));
         List<Long> partnerBranches = jdbcTemplate.query(
-                "SELECT branch_id FROM delivery_partners WHERE user_id = ? AND status = 'ACTIVE'",
+                "SELECT dp.branch_id FROM delivery_partners dp " +
+                "JOIN users u ON u.id = dp.user_id " +
+                "JOIN user_roles ur ON ur.user_id = u.id " +
+                "JOIN roles r ON r.id = ur.role_id " +
+                "WHERE dp.user_id = ? AND dp.status = 'ACTIVE' " +
+                "AND u.status = 'ACTIVE' AND u.user_type = 'DELIVERY' " +
+                "AND r.code = 'DELIVERY_PARTNER'",
                 (rs, rowNum) -> rs.getLong("branch_id"), partnerId);
         if (partnerBranches.isEmpty() || !partnerBranches.get(0).equals(run.getBranch().getId())) {
             throw new BusinessException(ErrorCode.FORBIDDEN,
