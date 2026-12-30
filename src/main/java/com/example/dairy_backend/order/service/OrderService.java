@@ -49,6 +49,30 @@ public class OrderService {
     // --- Customer Self Orders ---
     @Transactional
     public OrderResponse placeCustomerOrder(Long customerId, PlaceOrderRequest req) {
+        return placeCustomerOrder(customerId, req, null);
+    }
+
+    @Transactional
+    public OrderResponse placeCustomerOrder(Long customerId, PlaceOrderRequest req, String idempotencyKey) {
+        String requestHash = null;
+        if (idempotencyKey != null) {
+            if (idempotencyKey.isBlank() || idempotencyKey.length() > 128) {
+                throw new BusinessException(ErrorCode.VALIDATION_ERROR,
+                        "Idempotency-Key must contain 1 to 128 non-whitespace characters");
+            }
+            requestHash = hashOrderRequest(req);
+            var existing = orderRepo.findByIdempotencyKey(idempotencyKey);
+            if (existing.isPresent()) {
+                Order prior = existing.get();
+                if (!prior.getCustomer().getUserId().equals(customerId)
+                        || !Objects.equals(prior.getRequestHash(), requestHash)) {
+                    throw new BusinessException(ErrorCode.CONFLICT,
+                            "Idempotency-Key was already used for a different order request");
+                }
+                return toOrderResponse(prior);
+            }
+        }
+
         Customer customer = customerService.findCustomer(customerId);
         CustomerAddress address = customerService.findAddress(req.addressId(), customerId);
         ensureCustomerCanOrder(customer);
@@ -59,7 +83,8 @@ public class OrderService {
         return createOrderInternal(
                 customer, address, slot, req.deliveryDate(),
                 req.paymentMode() != null ? req.paymentMode() : PaymentMode.valueOf(customer.getBillingMode().name()),
-                req.items(), OrderType.ONE_TIME, null, PlacedVia.APP, false, customerId
+                req.items(), OrderType.ONE_TIME, null, PlacedVia.APP, false, customerId,
+                idempotencyKey, requestHash
         );
     }
 
@@ -213,6 +238,17 @@ public class OrderService {
             LocalDate deliveryDate, PaymentMode paymentMode,
             List<OrderItemRequest> itemReqs, OrderType orderType,
             Long subscriptionId, PlacedVia placedVia, boolean allowShortage, Long actorId) {
+        return createOrderInternal(customer, address, slot, deliveryDate, paymentMode,
+                itemReqs, orderType, subscriptionId, placedVia, allowShortage, actorId, null, null);
+    }
+
+    @Transactional
+    public OrderResponse createOrderInternal(
+            Customer customer, CustomerAddress address, DeliverySlot slot,
+            LocalDate deliveryDate, PaymentMode paymentMode,
+            List<OrderItemRequest> itemReqs, OrderType orderType,
+            Long subscriptionId, PlacedVia placedVia, boolean allowShortage, Long actorId,
+            String idempotencyKey, String requestHash) {
 
         ensureCustomerCanOrder(customer);
         validateDeliverySelection(customer, address, slot);
@@ -232,6 +268,8 @@ public class OrderService {
         order.setPaymentMode(paymentMode);
         order.setPlacedVia(placedVia);
         order.setCreatedBy(actorId);
+        order.setIdempotencyKey(idempotencyKey);
+        order.setRequestHash(requestHash);
 
         BigDecimal subtotal = BigDecimal.ZERO;
         BigDecimal totalTax = BigDecimal.ZERO;
@@ -278,6 +316,16 @@ public class OrderService {
 
         recordHistory(order, null, OrderStatus.SCHEDULED, "Order placed via " + placedVia, actorId);
         return toOrderResponse(order);
+    }
+
+    private String hashOrderRequest(PlaceOrderRequest req) {
+        try {
+            byte[] digest = java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(objectMapper.writeValueAsBytes(req));
+            return java.util.HexFormat.of().formatHex(digest);
+        } catch (Exception ex) {
+            throw new IllegalStateException("Unable to fingerprint order request", ex);
+        }
     }
 
     // --- Customer and delivery eligibility ---
