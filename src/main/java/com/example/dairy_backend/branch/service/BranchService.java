@@ -81,8 +81,10 @@ public class BranchService {
         Long scopedBranchId = branchAccessService.resolveBranchId(user, branchId);
         branchId = scopedBranchId;
         Map<String, String> result = new LinkedHashMap<>();
-        settingRepo.findByBranchIdIsNull()
-                .forEach(s -> result.put(s.getSettingKey(), s.getSettingValue()));
+        if (branchAccessService.hasBusinessWideAccess(user)) {
+            settingRepo.findByBranchIdIsNull()
+                    .forEach(s -> result.put(s.getSettingKey(), s.getSettingValue()));
+        }
         if (branchId != null) {
             settingRepo.findByBranchId(branchId)
                     .forEach(s -> result.put(s.getSettingKey(), s.getSettingValue()));
