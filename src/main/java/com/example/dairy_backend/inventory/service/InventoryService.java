@@ -214,8 +214,8 @@ public class InventoryService {
 
     @Transactional
     public void releaseOrderItem(Long orderItemId, String reason, Long actorId) {
-        List<StockReservation> active = reservationRepo
-                .findByOrderItemIdAndStatus(orderItemId, ReservationStatus.RESERVED);
+        List<StockReservation> active = reservationRepo.lockByOrderItemId(orderItemId).stream()
+                .filter(r -> r.getStatus() == ReservationStatus.RESERVED).toList();
         Instant now = Instant.now();
 
         for (StockReservation res : active) {
@@ -241,8 +241,8 @@ public class InventoryService {
 
     @Transactional
     public void dispatchOrderItem(Long orderItemId, Long runId, Long actorId) {
-        List<StockReservation> active = reservationRepo
-                .findByOrderItemIdAndStatus(orderItemId, ReservationStatus.RESERVED);
+        List<StockReservation> active = reservationRepo.lockByOrderItemId(orderItemId).stream()
+                .filter(r -> r.getStatus() == ReservationStatus.RESERVED).toList();
 
         for (StockReservation res : active) {
             StockBalance balance = getOrCreateBalanceForUpdate(res.getBranch(), res.getVariant());
