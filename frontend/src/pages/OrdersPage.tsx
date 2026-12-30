@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowUpRight, CalendarDays, CircleAlert, Eye, Filter, LoaderCircle, RefreshCw, Search, ShoppingBag, X } from 'lucide-react'
-import api from '../lib/api'
+import adminApi from '../lib/adminApi'
 import type { User } from '../lib/auth'
 
 type OrderStatus = 'SCHEDULED' | 'ASSIGNED' | 'OUT_FOR_DELIVERY' | 'DELIVERED' | 'FAILED' | 'CANCELLED' | 'RETURNED'
@@ -23,12 +23,12 @@ export default function OrdersPage({ user }: { user: User }) {
   const [reason,setReason] = useState('')
   const [actionError,setActionError] = useState('')
   const canWrite = user.permissions?.includes('ORDER_WRITE') || user.roles?.some(r => ['ROLE_OWNER','ROLE_ADMIN','OWNER','ADMIN'].includes(r))
-  const orders = useQuery({ queryKey:['admin-orders'], queryFn: async () => (await api.get<Order[]>('/api/v1/admin/orders')).data })
-  const detail = useQuery({ queryKey:['admin-order',selected], enabled:selected !== null, queryFn: async () => (await api.get<Order>(`/api/v1/admin/orders/${selected}`)).data })
-  const history = useQuery({ queryKey:['admin-order-history',selected], enabled:selected !== null, queryFn: async () => (await api.get<History[]>(`/api/v1/admin/orders/${selected}/history`)).data })
+  const orders = useQuery({ queryKey:['admin-orders'], queryFn: async () => await adminApi.orders.list() as Order[] })
+  const detail = useQuery({ queryKey:['admin-order',selected], enabled:selected !== null, queryFn: async () => await adminApi.orders.get(selected!) as Order })
+  const history = useQuery({ queryKey:['admin-order-history',selected], enabled:selected !== null, queryFn: async () => await adminApi.orders.history(selected!) as History[] })
   const refresh = () => { void client.invalidateQueries({queryKey:['admin-orders']}); void client.invalidateQueries({queryKey:['admin-order',selected]}); void client.invalidateQueries({queryKey:['admin-order-history',selected]}) }
-  const change = useMutation({ mutationFn: async ({id,next}: {id:number;next:OrderStatus}) => (await api.patch<Order>(`/api/v1/admin/orders/${id}/status`,{status:next,reason:reason || 'Updated from DairyOS admin'})).data, onSuccess: refresh, onError: e => setActionError(messageOf(e)) })
-  const cancel = useMutation({ mutationFn: async (id:number) => (await api.post<Order>(`/api/v1/admin/orders/${id}/cancel`,{reason:reason || 'Cancelled by admin'})).data, onSuccess: refresh, onError: e => setActionError(messageOf(e)) })
+  const change = useMutation({ mutationFn: async ({id,next}: {id:number;next:OrderStatus}) => await adminApi.orders.changeStatus(id,{status:next,reason:reason || 'Updated from DairyOS admin'}) as Order, onSuccess: refresh, onError: e => setActionError(messageOf(e)) })
+  const cancel = useMutation({ mutationFn: async (id:number) => await adminApi.orders.cancel(id,{reason:reason || 'Cancelled by admin'}) as Order, onSuccess: refresh, onError: e => setActionError(messageOf(e)) })
   const filtered = useMemo(() => (orders.data || []).filter(o => (status === 'ALL' || o.status === status) && [o.orderNo,String(o.id),String(o.customerId),String(o.branchId)].some(v => v.toLowerCase().includes(search.toLowerCase()))),[orders.data,status,search])
   const selectedOrder = detail.data
   const busy = change.isPending || cancel.isPending
