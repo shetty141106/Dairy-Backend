@@ -55,7 +55,7 @@ export default function App() {
           <Route path="customers" element={<AdminModulePage module="customers" user={user || { id: 0, fullName: "Workspace", roles: [], permissions: [] }} />} />
           <Route path="deliveries" element={<AdminModulePage module="deliveries" user={user || { id: 0, fullName: "Workspace", roles: [], permissions: [] }} />} />
           <Route path="branches" element={<AdminModulePage module="branches" user={user || { id: 0, fullName: "Workspace", roles: [], permissions: [] }} />} />
-          <Route path="settings" element={<AdminModulePage module="branches" user={user || { id: 0, fullName: "Workspace", roles: [], permissions: [] }} />} />
+          <Route path="settings" element={<AdminModulePage module="settings" user={user || { id: 0, fullName: "Workspace", roles: [], permissions: [] }} />} />
           <Route path="staff" element={<AdminModulePage module="staff" user={user || { id: 0, fullName: "Workspace", roles: [], permissions: [] }} />} />
           <Route path="partners" element={<AdminModulePage module="partners" user={user || { id: 0, fullName: "Workspace", roles: [], permissions: [] }} />} />
           <Route path="suppliers" element={<AdminModulePage module="suppliers" user={user || { id: 0, fullName: "Workspace", roles: [], permissions: [] }} />} />
