@@ -11,31 +11,64 @@ const api = axios.create({
   headers: { 'Content-Type': 'application/json' },
 })
 
-api.interceptors.request.use((config) => {
+let refreshPromise: Promise<string> | null = null
+
+function clearSession() {
+  sessionStorage.removeItem('dairyos.accessToken')
+  sessionStorage.removeItem('dairyos.refreshToken')
+}
+
+function refreshAccessToken(): Promise<string> {
+  if (!refreshPromise) {
+    const refreshToken = sessionStorage.getItem('dairyos.refreshToken')
+    if (!refreshToken) return Promise.reject(new Error('No refresh token available'))
+
+    refreshPromise = axios.post(
+      `${api.defaults.baseURL}/api/v1/auth/refresh`,
+      { refreshToken, clientType: 'WEB' },
+      { headers: { 'Content-Type': 'application/json' } },
+    ).then(({ data }) => {
+      if (typeof data?.accessToken !== 'string' || typeof data?.refreshToken !== 'string') {
+        throw new Error('The refresh endpoint returned an invalid token response')
+      }
+      sessionStorage.setItem('dairyos.accessToken', data.accessToken)
+      sessionStorage.setItem('dairyos.refreshToken', data.refreshToken)
+      return data.accessToken as string
+    }).catch(error => {
+      clearSession()
+      window.dispatchEvent(new Event('dairyos:unauthorized'))
+      throw error
+    }).finally(() => {
+      refreshPromise = null
+    })
+  }
+  return refreshPromise
+}
+
+api.interceptors.request.use(config => {
   const token = sessionStorage.getItem('dairyos.accessToken')
   if (token) config.headers.Authorization = `Bearer ${token}`
   return config
 })
 
 api.interceptors.response.use(
-  (response) => response,
-  async (error) => {
+  response => response,
+  async error => {
     const original = error.config
-    const refreshToken = sessionStorage.getItem('dairyos.refreshToken')
-    if (error.response?.status === 401 && refreshToken && original && !original._retried && !original.url?.includes('/auth/refresh')) {
+    const isAuthEndpoint = typeof original?.url === 'string' && original.url.includes('/auth/')
+    const hasSession = Boolean(sessionStorage.getItem('dairyos.refreshToken'))
+
+    if (error.response?.status === 401 && hasSession && original && !original._retried && !isAuthEndpoint) {
       original._retried = true
       try {
-        const { data } = await axios.post(`${api.defaults.baseURL}/api/v1/auth/refresh`, { refreshToken, clientType: 'WEB' })
-        sessionStorage.setItem('dairyos.accessToken', data.accessToken)
-        if (data.refreshToken) sessionStorage.setItem('dairyos.refreshToken', data.refreshToken)
-        original.headers.Authorization = `Bearer ${data.accessToken}`
+        const accessToken = await refreshAccessToken()
+        original.headers.Authorization = `Bearer ${accessToken}`
         return api(original)
       } catch {
-        sessionStorage.removeItem('dairyos.accessToken')
-        sessionStorage.removeItem('dairyos.refreshToken')
-        window.dispatchEvent(new Event('dairyos:unauthorized'))
+        return Promise.reject(error)
       }
     }
+
     return Promise.reject(error)
   },
 )
