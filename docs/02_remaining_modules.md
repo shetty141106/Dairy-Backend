@@ -287,3 +287,7 @@ Remaining Module 6 follow-up is now focused on expanded tests (serviceability, v
 
 
 The customer-order idempotency mismatch test has been added. The GitHub Actions workflow is configured for pull requests into master only, with concurrency control to keep the latest PR run. CI is still pending and must be checked.
+
+
+### Latest compile fix
+Resolved the two compile errors reported by the first local test run: the invoice service now calls the repository method with the `StatusNot` suffix, and the subscription repository now exposes `countByStatus`. Run Maven again to discover any subsequent compile/test issues.
