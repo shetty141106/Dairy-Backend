@@ -214,6 +214,9 @@ public class OrderService {
             List<OrderItemRequest> itemReqs, OrderType orderType,
             Long subscriptionId, PlacedVia placedVia, boolean allowShortage, Long actorId) {
 
+        ensureCustomerCanOrder(customer);
+        validateDeliverySelection(customer, address, slot);
+
         Order order = new Order();
         order.setOrderNo(generateOrderNo(deliveryDate));
         order.setBranch(customer.getBranch());
