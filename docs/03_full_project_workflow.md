@@ -207,3 +207,29 @@ Reports should use the same authorization and branch-scope rules as normal APIs.
 Subscriptions feed recurring orders into the same order and delivery pipeline. Procurement replenishes inventory. Finance reconciles the business activity into customer/supplier balances and reports.
 
 This workflow is the product-level reference. Exact API paths, state names and feature availability must match the implemented backend and should be updated as each module is completed.
+
+## 14. Delivery proof and run reconciliation safeguards — Module 5
+
+The delivery partner may mark a stop failed only after starting that stop (OUT_FOR_DELIVERY). Successful OTP validation must happen before the order is marked delivered, its delivered quantities are recorded, or the customer ledger is charged.
+
+Invalid/expired OTP attempts must be persisted even when the API returns a validation error; transaction rollback must not erase the attempt counter. The configured maximum-attempt limit and expiry must remain enforced.
+
+A run may be closed only while IN_PROGRESS and after every stop is in a terminal delivery state (DELIVERED or FAILED). Cash deposited must be non-negative. Cash expected must be based on orders that are actually collectable in cash, and closing must reconcile expected, deposited and variance rather than silently accepting an arbitrary amount.
+
+The current implementation branch adds the first state/transaction safeguards. Proof-row persistence, real SMS/media storage, cash collection breakdown, inventory-return integration, attendance and database concurrency tests remain pending; do not describe them as implemented until verified.
+
+
+## 15. Delivery workflow implementation progress
+
+The delivery service now reconciles dispatched stock on successful delivery and records failed-delivery stock returns through the inventory operations service. Expiry-tracked failed returns use source batch expiry information to classify sellable versus damaged stock. PHOTO/SIGNATURE proof metadata can be submitted by the assigned delivery partner and is required before completing a stop configured for that proof type. Expected cash is currently derived from COD orders only.
+
+The proof endpoint currently accepts an HTTPS storage URL; actual multipart upload/object storage and production SMS delivery are not configured. Partial item-level delivery, per-stop collection capture/ledger reconciliation, attendance, and PostgreSQL concurrency/integration coverage remain open work. Do not treat Module 5 as complete until these are implemented, tested and reviewed.
+
+
+## 16. Attendance and cash collection workflow — Module 5 progress
+
+Delivery partners can mark attendance check-in/check-out for the current Asia/Kolkata business date. The database enforces one attendance row per partner per date and stores the branch and optional GPS coordinates.
+
+For a delivered COD order, the assigned partner can record the exact COD total as cash collected. The payment is recorded in the customer ledger with a stable delivery-stop idempotency key. Before run closure, every delivered COD stop must have a collection record. The run's expected cash is recalculated from delivered COD orders; the response includes deposited-minus-expected variance for reconciliation.
+
+This implementation still needs production SMS integration, actual photo/signature upload storage (the current proof API accepts an HTTPS storage URL), partial-delivery support, handling for cash shortages/overages and refunds, plus local and PostgreSQL integration/concurrency tests.

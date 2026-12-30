@@ -27,12 +27,21 @@ public final class DeliveryDtos {
             BigDecimal longitude
     ) {}
 
+    public record RecordProofRequest(
+            @NotNull ProofType proofType,
+            @NotNull String fileUrl,
+            BigDecimal latitude,
+            BigDecimal longitude
+    ) {}
+
     public record FailStopRequest(
             @NotNull Long failureReasonId,
             String note,
             BigDecimal latitude,
             BigDecimal longitude
     ) {}
+
+    public record CashCollectionRequest(@NotNull @jakarta.validation.constraints.DecimalMin("0.01") BigDecimal amount) {}
 
     public record CloseRunRequest(@NotNull BigDecimal cashDeposited) {}
 
@@ -69,6 +78,7 @@ public final class DeliveryDtos {
             DeliveryRunStatus status,
             BigDecimal cashExpected,
             BigDecimal cashDeposited,
+            BigDecimal cashVariance,
             Instant startedAt,
             Instant completedAt,
             Instant closedAt,

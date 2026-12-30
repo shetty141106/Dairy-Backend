@@ -141,4 +141,38 @@ The merged work establishes role/branch authorization, staff administration, del
 
 Module 2 and Module 3 are merged. Do not describe Module 4 as complete until tests pass, review is complete and its PR is explicitly approved and merged.
 
-Update this document whenever a PR is merged or a feature is completed.
+Update this document whenever a PR is merged or a feature is completed. 
+
+## 11. Latest verified repository status — 31 December 2026
+
+- PR #8 (Inventory completion) is merged into master.
+- Module 5 branch: `feature/module-5-delivery-proof-reconciliation`.
+- Delivery reliability changes currently pushed to this branch:
+  - Failed delivery OTP attempts are retained when an invalid/expired OTP raises a business exception (`noRollbackFor`).
+  - A stop cannot be marked failed unless it is currently OUT_FOR_DELIVERY.
+  - A delivery run can close only from IN_PROGRESS and only after every stop is DELIVERED or FAILED.
+  - Negative cash-deposit values are rejected.
+- These Module 5 changes are not yet locally tested or merged.
+- Existing OTP generation still uses a development mock SMS log; production SMS and proof media storage remain outstanding.
+
+
+## Module 5 progress update — 31 December 2026
+
+The active delivery feature branch now also includes:
+- Delivery completion reconciles each dispatched order-item reservation out of dispatched stock.
+- Failed delivery returns each dispatched item through the inventory return workflow; expiry-tracked stock is classified as sellable only when its source batch has a valid non-expired expiry date, otherwise it is treated as damaged.
+- Photo/signature proof metadata can be submitted by the assigned partner through the proof endpoint, and the configured proof type is required before completing the stop.
+- Expected cash is calculated from COD orders only, rather than every order total.
+
+These changes are pushed but not locally tested or merged. This is still an in-progress module, not a claim that all delivery requirements are complete.
+
+
+## Module 5 further progress — 31 December 2026
+
+Additional delivery capabilities pushed to the active feature branch:
+- Delivery-partner attendance check-in, check-out and today's attendance endpoints, with one attendance record per partner per business date and branch snapshot.
+- COD cash collection endpoint records a partner-collected cash payment in the customer ledger with an idempotency key per delivery stop.
+- Run closure requires cash collection records for delivered COD stops and recalculates expected cash from delivered COD orders; deposited-versus-expected variance is returned in the run response.
+- Inventory reservation rows are pessimistically locked during delivery completion and return reconciliation.
+
+Still not tested locally or merged. Production SMS and actual object storage uploads, partial deliveries, and integration tests remain open.

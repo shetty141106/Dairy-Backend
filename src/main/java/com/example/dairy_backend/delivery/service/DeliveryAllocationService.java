@@ -15,7 +15,9 @@ import com.example.dairy_backend.delivery.dto.DeliveryDtos.*;
 import com.example.dairy_backend.delivery.entity.*;
 import com.example.dairy_backend.delivery.repository.DeliveryRunRepository;
 import com.example.dairy_backend.delivery.repository.DeliveryStopRepository;
+import com.example.dairy_backend.delivery.repository.DeliveryProofRepository;
 import com.example.dairy_backend.inventory.service.InventoryService;
+import com.example.dairy_backend.inventory.service.InventoryOperationsService;
 import com.example.dairy_backend.order.entity.Order;
 import com.example.dairy_backend.order.entity.OrderItem;
 import com.example.dairy_backend.order.entity.OrderStatus;
@@ -49,9 +51,11 @@ public class DeliveryAllocationService {
 
     private final DeliveryRunRepository runRepo;
     private final DeliveryStopRepository stopRepo;
+    private final DeliveryProofRepository proofRepo;
     private final OrderRepository orderRepo;
     private final OrderService orderService;
     private final InventoryService inventoryService;
+    private final InventoryOperationsService inventoryOperationsService;
     private final DeliverySlotRepository slotRepo;
     private final FailureReasonRepository reasonRepo;
     private final UserRepository userRepo;
@@ -107,7 +111,9 @@ public class DeliveryAllocationService {
                 stop.setStatus(DeliveryStopStatus.SCHEDULED);
                 stop.setProofType(ProofType.OTP);
                 run.getStops().add(stop);
-                expectedCash = expectedCash.add(order.getTotalAmount());
+                if (order.getPaymentMode() == com.example.dairy_backend.order.entity.PaymentMode.COD) {
+                    expectedCash = expectedCash.add(order.getTotalAmount());
+                }
             }
             run.setCashExpected(expectedCash);
             created.add(toRunResponse(runRepo.save(run)));
@@ -245,7 +251,7 @@ public class DeliveryAllocationService {
     // --- 5. Partner Starts Run & Executes Stops ---
     @Transactional
     public DeliveryRunResponse startRun(Long runId, Long partnerId) {
-        DeliveryRun run = findRun(runId);
+        DeliveryRun run = findRunForUpdate(runId);
         ensurePartnerOwnsRun(run, partnerId);
         if (run.getStatus() != DeliveryRunStatus.LOADED) {
             throw new BusinessException(ErrorCode.INVALID_STATE_TRANSITION, "Run must be LOADED to start");
@@ -257,8 +263,12 @@ public class DeliveryAllocationService {
 
     @Transactional
     public DeliveryStopResponse startStop(Long stopId, Long partnerId) {
-        DeliveryStop stop = findStop(stopId);
+        DeliveryStop stop = findStopForUpdate(stopId);
         ensurePartnerOwnsRun(stop.getRun(), partnerId);
+        if (stop.getRun().getStatus() != DeliveryRunStatus.IN_PROGRESS
+                || (stop.getStatus() != DeliveryStopStatus.ASSIGNED && stop.getStatus() != DeliveryStopStatus.SCHEDULED)) {
+            throw new BusinessException(ErrorCode.INVALID_STATE_TRANSITION, "Stop can only start on an active run and before delivery");
+        }
 
         stop.setStatus(DeliveryStopStatus.OUT_FOR_DELIVERY);
         stop.setArrivedAt(Instant.now());
@@ -274,13 +284,21 @@ public class DeliveryAllocationService {
         return toStopResponse(stopRepo.save(stop));
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = BusinessException.class)
     public DeliveryStopResponse completeStop(Long stopId, CompleteStopRequest req, Long partnerId) {
-        DeliveryStop stop = findStop(stopId);
+        DeliveryStop stop = findStopForUpdate(stopId);
         ensurePartnerOwnsRun(stop.getRun(), partnerId);
 
         if (stop.getStatus() != DeliveryStopStatus.OUT_FOR_DELIVERY) {
             throw new BusinessException(ErrorCode.INVALID_STATE_TRANSITION, "Start the stop before completing it");
+        }
+        if (stop.getProofType() == ProofType.PHOTO || stop.getProofType() == ProofType.SIGNATURE) {
+            boolean proofExists = proofRepo.findByStopIdOrderByCapturedAtDesc(stopId).stream()
+                    .anyMatch(proof -> proof.getProofType() == stop.getProofType());
+            if (!proofExists) {
+                throw new BusinessException(ErrorCode.VALIDATION_ERROR,
+                        "Required delivery photo or signature proof must be submitted before completion");
+            }
         }
         if (stop.getProofType() == ProofType.OTP) {
             if (req.otp() == null || stop.getOtpHash() == null
@@ -296,6 +314,7 @@ public class DeliveryAllocationService {
         Order order = stop.getOrder();
         for (OrderItem item : order.getItems()) {
             item.setDeliveredQty(item.getQuantity());
+            inventoryOperationsService.completeDelivery(order.getBranch().getId(), item.getId(), partnerId);
         }
 
         stop.setStatus(DeliveryStopStatus.DELIVERED);
@@ -311,8 +330,11 @@ public class DeliveryAllocationService {
 
     @Transactional
     public DeliveryStopResponse failStop(Long stopId, FailStopRequest req, Long partnerId) {
-        DeliveryStop stop = findStop(stopId);
+        DeliveryStop stop = findStopForUpdate(stopId);
         ensurePartnerOwnsRun(stop.getRun(), partnerId);
+        if (stop.getStatus() != DeliveryStopStatus.OUT_FOR_DELIVERY) {
+            throw new BusinessException(ErrorCode.INVALID_STATE_TRANSITION, "Start the stop before marking it failed");
+        }
 
         FailureReason reason = reasonRepo.findById(req.failureReasonId())
                 .orElseThrow(() -> new ResourceNotFoundException("Failure reason not found"));
@@ -324,17 +346,104 @@ public class DeliveryAllocationService {
         stop.setDeliveryLng(req.longitude());
         stopRepo.save(stop);
 
+        for (OrderItem item : stop.getOrder().getItems()) {
+            inventoryOperationsService.recordFailedDeliveryReturn(
+                    stop.getRun().getBranch().getId(), item.getId(), partnerId, reason.getLabel());
+        }
         orderService.changeStatus(stop.getOrder().getId(), OrderStatus.FAILED, reason.getLabel(), partnerId);
         return toStopResponse(stop);
+    }
+
+
+
+    @Transactional
+    public com.example.dairy_backend.billing.dto.BillingDtos.PaymentResponse collectCash(
+            Long stopId, CashCollectionRequest req, Long partnerId) {
+        DeliveryStop stop = findStopForUpdate(stopId);
+        ensurePartnerOwnsRun(stop.getRun(), partnerId);
+        Order order = stop.getOrder();
+        if (stop.getStatus() != DeliveryStopStatus.DELIVERED) {
+            throw new BusinessException(ErrorCode.INVALID_STATE_TRANSITION,
+                    "Cash can be collected only after the stop is delivered");
+        }
+        if (order.getPaymentMode() != com.example.dairy_backend.order.entity.PaymentMode.COD) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR,
+                    "Cash collection is allowed only for cash-on-delivery orders");
+        }
+        if (req.amount().compareTo(order.getTotalAmount()) != 0) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR,
+                    "Collected cash must equal the COD order total");
+        }
+        return ledgerService.recordPayment(new com.example.dairy_backend.billing.dto.BillingDtos.ManualPaymentRequest(
+                order.getCustomer().getUserId(), order.getId(), null,
+                com.example.dairy_backend.billing.entity.PaymentPurpose.ORDER,
+                com.example.dairy_backend.billing.entity.PaymentMethod.CASH,
+                com.example.dairy_backend.billing.entity.PaymentChannel.COLLECTED_BY_PARTNER,
+                req.amount(), "DELIVERY_STOP_CASH_" + stopId), partnerId);
+    }
+
+    @Transactional
+    public Long recordProof(Long stopId, RecordProofRequest req, Long partnerId) {
+        DeliveryStop stop = findStopForUpdate(stopId);
+        ensurePartnerOwnsRun(stop.getRun(), partnerId);
+        if (stop.getStatus() != DeliveryStopStatus.OUT_FOR_DELIVERY) {
+            throw new BusinessException(ErrorCode.INVALID_STATE_TRANSITION,
+                    "Proof can only be submitted for a stop OUT_FOR_DELIVERY");
+        }
+        if (req.proofType() == ProofType.OTP || req.proofType() == ProofType.NONE) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR,
+                    "Use the OTP completion flow for OTP proof; PHOTO or SIGNATURE is required here");
+        }
+        String fileUrl = req.fileUrl() == null ? "" : req.fileUrl().trim();
+        if (!fileUrl.startsWith("https://") || fileUrl.length() > 2000) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR,
+                    "Proof file URL must be a valid HTTPS storage URL");
+        }
+        if (stop.getProofType() != req.proofType()) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR,
+                    "Submitted proof type does not match the stop's configured proof type");
+        }
+        DeliveryProof proof = new DeliveryProof();
+        proof.setStop(stop);
+        proof.setProofType(req.proofType());
+        proof.setFileUrl(fileUrl);
+        proof.setCapturedLat(req.latitude());
+        proof.setCapturedLng(req.longitude());
+        proof.setCapturedAt(Instant.now());
+        return proofRepo.save(proof).getId();
     }
 
     // --- 6. End-of-Day Reconcile & Close (Admin) ---
     @Transactional
     public DeliveryRunResponse closeRun(Long runId, CloseRunRequest req, CurrentUser user) {
-        DeliveryRun run = findRun(runId);
+        DeliveryRun run = findRunForUpdate(runId);
         branchAccessService.assertCanAccessBranch(user, run.getBranch().getId());
+        if (run.getStatus() != DeliveryRunStatus.IN_PROGRESS) {
+            throw new BusinessException(ErrorCode.INVALID_STATE_TRANSITION, "Only an IN_PROGRESS run can be closed");
+        }
+        if (req.cashDeposited().signum() < 0) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR, "Cash deposited cannot be negative");
+        }
+        boolean hasOpenStops = run.getStops().stream().anyMatch(stop ->
+                stop.getStatus() != DeliveryStopStatus.DELIVERED && stop.getStatus() != DeliveryStopStatus.FAILED);
+        if (hasOpenStops) {
+            throw new BusinessException(ErrorCode.INVALID_STATE_TRANSITION,
+                    "All stops must be delivered or failed before closing the run");
+        }
+        BigDecimal expectedCash = BigDecimal.ZERO;
+        for (DeliveryStop stop : run.getStops()) {
+            if (stop.getStatus() == DeliveryStopStatus.DELIVERED
+                    && stop.getOrder().getPaymentMode() == com.example.dairy_backend.order.entity.PaymentMode.COD) {
+                if (!ledgerService.hasDeliveryCashCollection(stop.getId())) {
+                    throw new BusinessException(ErrorCode.VALIDATION_ERROR,
+                            "Record COD cash collection for every delivered COD stop before closing the run");
+                }
+                expectedCash = expectedCash.add(stop.getOrder().getTotalAmount());
+            }
+        }
+        run.setCashExpected(expectedCash);
         run.setCashDeposited(req.cashDeposited());
-        run.setCompletedAt(run.getCompletedAt() != null ? run.getCompletedAt() : Instant.now());
+        run.setCompletedAt(Instant.now());
         run.setClosedAt(Instant.now());
         run.setStatus(DeliveryRunStatus.CLOSED);
         return toRunResponse(runRepo.save(run));
@@ -343,6 +452,14 @@ public class DeliveryAllocationService {
     // --- Helpers ---
     private DeliveryRun findRun(Long id) {
         return runRepo.findById(id).orElseThrow(() -> new ResourceNotFoundException("Delivery run not found"));
+    }
+
+    private DeliveryRun findRunForUpdate(Long id) {
+        return runRepo.findForUpdate(id).orElseThrow(() -> new ResourceNotFoundException("Delivery run not found"));
+    }
+
+    private DeliveryStop findStopForUpdate(Long id) {
+        return stopRepo.findForUpdate(id).orElseThrow(() -> new ResourceNotFoundException("Delivery stop not found"));
     }
 
     private DeliveryStop findStop(Long id) {
@@ -381,7 +498,7 @@ public class DeliveryAllocationService {
                 r.getDeliveryDate(), r.getSlot().getId(),
                 r.getDeliveryPartner() != null ? r.getDeliveryPartner().getId() : null,
                 r.getStatus(), r.getCashExpected(), r.getCashDeposited(),
-                r.getStartedAt(), r.getCompletedAt(), r.getClosedAt(),
+                r.getCashDeposited().subtract(r.getCashExpected()), r.getStartedAt(), r.getCompletedAt(), r.getClosedAt(),
                 r.getStops().stream().map(this::toStopResponse).toList()
         );
     }

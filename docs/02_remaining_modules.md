@@ -174,3 +174,55 @@ These are possible later enhancements, not assumed MVP requirements:
 - Unit/integration tests, including negative authorization cases.
 - Frontend integration and manual flow verification.
 - CI/test suite passes; code reviewed; PR merged only after explicit approval.
+
+## Updated implementation status — 31 December 2026
+
+PR #8 (Inventory completion) has been merged into master. The next active branch is `feature/module-5-delivery-proof-reconciliation`.
+
+### Module 5 — Delivery proof and reconciliation (in progress)
+
+Pushed initial delivery reliability safeguards:
+- Persist failed/expired OTP attempt counters despite business validation exceptions.
+- Enforce OUT_FOR_DELIVERY before a partner can mark a stop failed.
+- Prevent closing a run before all stops reach DELIVERED or FAILED.
+- Allow run closure only from IN_PROGRESS and reject negative cash deposits.
+
+Still remaining in this module:
+- Persist and validate proof records (OTP/photo/signature) and configure a real SMS provider.
+- Integrate delivery success/failure with inventory return reconciliation, including partial deliveries.
+- Correctly calculate cash expected from cash-collectable orders and reconcile partner collections/shortages.
+- Add delivery-run locking, duplicate request protection and PostgreSQL integration tests.
+- Add delivery partner attendance if required by the product guide.
+
+### Next priorities after Module 5
+
+1. Complete and test delivery proof, stock/return and cash reconciliation.
+2. Customer OTP onboarding and delivery serviceability verification.
+3. Order idempotency, cut-off and shortage handling.
+4. Subscription effective-date modifications and duplicate-safe scheduler.
+5. Payment gateway initiation, signed webhooks and reconciliation.
+6. Reports, exports, notifications and audit/idempotency safeguards.
+7. Verify and integrate the separate frontend repositories.
+
+
+## Module 5 implementation progress — 31 December 2026
+
+Branch `feature/module-5-delivery-proof-reconciliation` now includes inventory reconciliation on delivered and failed stops, proof metadata submission for PHOTO/SIGNATURE stops, proof-required completion, persisted OTP attempt counters, stop/run state guards, and COD-only expected cash calculation.
+
+Remaining before Module 5 can be called complete:
+- Actual file upload/storage integration (the current proof endpoint accepts an HTTPS storage URL; it does not upload or store bytes).
+- Production SMS provider integration for delivery OTP (currently development mock logging).
+- Partial delivery quantities and per-item delivered/returned quantity reconciliation.
+- Per-stop cash collection capture, deposit variance reporting and ledger integration.
+- Delivery partner attendance/check-in/out if confirmed in scope.
+- Concurrency/idempotency and PostgreSQL integration tests for run/stop/inventory lifecycle.
+- Review and local test pass; PR #9 remains draft and must not be merged prematurely.
+
+
+### Module 5 — further implementation added
+- Delivery partner attendance: check-in, check-out and today's attendance endpoints; unique per partner/business date.
+- COD collection: partner records the full COD amount after delivery; the customer ledger records the payment idempotently.
+- Run closure checks that every delivered COD stop has a recorded collection, recalculates expected cash from delivered COD stops and exposes deposited-minus-expected variance.
+- Inventory reservation row locks are used for delivery completion/return operations.
+
+Remaining: actual multipart/object storage upload, production SMS provider, partial delivery/item-level quantity handling, additional cash exception/shortage workflow, and automated tests including PostgreSQL integration/concurrency. Module remains in progress and PR #9 remains draft.
