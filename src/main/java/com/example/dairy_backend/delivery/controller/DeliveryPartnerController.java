@@ -51,6 +51,13 @@ public class DeliveryPartnerController {
         return deliveryService.startStop(id, user.userId());
     }
 
+    @PostMapping("/stops/{id}/proof")
+    public Long recordProof(@PathVariable Long id,
+                            @Valid @RequestBody RecordProofRequest req,
+                            @AuthenticationPrincipal CurrentUser user) {
+        return deliveryService.recordProof(id, req, user.userId());
+    }
+
     @PostMapping("/stops/{id}/complete")
     public DeliveryStopResponse completeStop(@PathVariable Long id,
                                              @Valid @RequestBody CompleteStopRequest req,
