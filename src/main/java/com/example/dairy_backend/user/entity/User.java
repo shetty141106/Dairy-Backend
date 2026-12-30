@@ -34,6 +34,10 @@ public class User extends BaseEntity {
     @Column(nullable = false, length = 30)
     private UserStatus status = UserStatus.ACTIVE;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "activation_status", nullable = false, length = 20)
+    private UserActivationStatus activationStatus = UserActivationStatus.ACTIVATED;
+
     @Column(name = "failed_attempts", nullable = false)
     private int failedAttempts = 0;
 
