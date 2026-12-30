@@ -111,7 +111,9 @@ public class DeliveryAllocationService {
                 stop.setStatus(DeliveryStopStatus.SCHEDULED);
                 stop.setProofType(ProofType.OTP);
                 run.getStops().add(stop);
-                expectedCash = expectedCash.add(order.getTotalAmount());
+                if (order.getPaymentMode() == com.example.dairy_backend.order.entity.PaymentMode.COD) {
+                    expectedCash = expectedCash.add(order.getTotalAmount());
+                }
             }
             run.setCashExpected(expectedCash);
             created.add(toRunResponse(runRepo.save(run)));
