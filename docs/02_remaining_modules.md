@@ -246,7 +246,7 @@ Repository inspection found existing implementations for subscriptions (create/p
 Implemented first: added branch-scoped admin report endpoints at `/api/v1/admin/reports/summary` and `/api/v1/admin/reports/alerts`.
 
 Still required before these modules are complete:
-- Module 6 follow-up: order idempotency, full serviceability/cancellation/rollback/authorization tests and pagination/filtering.
+- Module 6 follow-up: expanded serviceability/cancellation/rollback/authorization tests, pagination/filtering and PostgreSQL concurrency verification. Basic customer-order idempotency is implemented and still needs tests.
 - Module 7: validate schedule date rules, pause/resume effective-date behavior, subscription item changes/effective dates, scheduler duplicate protection across instances, and job-run failure/retry tests.
 - Module 8: route sequencing/optimization policy, assignment capacity/eligibility, concurrent run generation protection, partial-delivery quantities, proof file storage and delivery integration tests.
 - Module 9: payment gateway initiation and signed webhook verification, duplicate webhook/idempotency handling, refund cumulative-limit and ledger consistency, invoice duplicate prevention and reconciliation tests.
@@ -278,3 +278,9 @@ Still required before Modules 7–10 can be called complete:
 - Effective-dated subscription item replacement is now exposed for customer subscriptions. Automated tests are still required for future dates, existing item versions, overlapping/future versions and subscription ownership.
 - Delivery run generation now serializes concurrent requests for the same branch/date/slot using a PostgreSQL transaction-scoped advisory lock, backed by a unique index. Validate the migration against any existing database data and add concurrency tests.
 - Added a GitHub Actions Maven test workflow (Java 17 + PostgreSQL 16). Confirm its first PR run and fix any compile, test or migration failures.
+
+
+### Customer order idempotency update
+Customer one-time order creation now requires the `Idempotency-Key` header. The backend stores a SHA-256 fingerprint of the request, returns the existing order for an identical retry, and rejects key reuse with a different customer/payload. A unique database index prevents duplicate records under concurrency; database constraint conflicts return HTTP 409. Flyway V16 adds the key and fingerprint columns/index.
+
+Remaining Module 6 follow-up is now focused on expanded tests (serviceability, valid orders, cancellation/inventory rollback, authorization/ownership, pagination/filtering) and PostgreSQL concurrency verification; the basic idempotency implementation is present but must be tested.
