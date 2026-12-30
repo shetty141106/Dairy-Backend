@@ -1,7 +1,7 @@
 # Dairy Management System — Full Project Workflow
 
 **Status:** Functional architecture and business workflow reference  
-**Status snapshot:** 31 December 2026
+**Status snapshot:** 31 December 2026 — updated with Module 3 Supplier & Procurement
 
 ## 1. System overview
 
