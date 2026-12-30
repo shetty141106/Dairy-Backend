@@ -1,6 +1,7 @@
 package com.example.dairy_backend.delivery.controller;
 
 import com.example.dairy_backend.common.security.CurrentUser;
+import com.example.dairy_backend.common.security.BranchAccessService;
 import com.example.dairy_backend.delivery.dto.DeliveryDtos.*;
 import com.example.dairy_backend.delivery.service.DeliveryAllocationService;
 import jakarta.validation.Valid;
@@ -20,45 +21,48 @@ import java.util.List;
 public class DeliveryAdminController {
 
     private final DeliveryAllocationService deliveryService;
+    private final BranchAccessService branchAccessService;
 
     @PostMapping("/generate")
     public List<DeliveryRunResponse> generate(@Valid @RequestBody GenerateRunsRequest req,
                                               @AuthenticationPrincipal CurrentUser user) {
-        return deliveryService.generateRuns(req, user.userId());
+        return deliveryService.generateRuns(req, user.userId(), user);
     }
 
     @GetMapping
     public List<DeliveryRunResponse> list(@RequestParam Long branchId,
-                                          @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
-        return deliveryService.listRuns(branchId, date);
+                                          @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+                                          @AuthenticationPrincipal CurrentUser user) {
+        return deliveryService.listRuns(branchId, date, user);
     }
 
     @GetMapping("/{id}")
-    public DeliveryRunResponse get(@PathVariable Long id) {
-        return deliveryService.getRun(id);
+    public DeliveryRunResponse get(@PathVariable Long id, @AuthenticationPrincipal CurrentUser user) {
+        return deliveryService.getAdminRun(id, user);
     }
 
     @GetMapping("/{id}/pick-list")
-    public List<PickListItem> pickList(@PathVariable Long id) {
-        return deliveryService.getPickList(id);
+    public List<PickListItem> pickList(@PathVariable Long id, @AuthenticationPrincipal CurrentUser user) {
+        return deliveryService.getAdminPickList(id, user);
     }
 
     @PutMapping("/{id}/assign")
     public DeliveryRunResponse assign(@PathVariable Long id,
                                       @Valid @RequestBody AssignPartnerRequest req,
                                       @AuthenticationPrincipal CurrentUser user) {
-        return deliveryService.assignPartner(id, req.partnerId(), user.userId());
+        return deliveryService.assignPartner(id, req.partnerId(), user.userId(), user);
     }
 
     @PostMapping("/{id}/dispatch")
     public DeliveryRunResponse dispatch(@PathVariable Long id,
                                         @AuthenticationPrincipal CurrentUser user) {
-        return deliveryService.dispatchRun(id, user.userId());
+        return deliveryService.dispatchRun(id, user.userId(), user);
     }
 
     @PostMapping("/{id}/close")
     public DeliveryRunResponse close(@PathVariable Long id,
-                                     @Valid @RequestBody CloseRunRequest req) {
-        return deliveryService.closeRun(id, req);
+                                     @Valid @RequestBody CloseRunRequest req,
+                                     @AuthenticationPrincipal CurrentUser user) {
+        return deliveryService.closeRun(id, req, user);
     }
 }
