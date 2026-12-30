@@ -15,6 +15,7 @@ import com.example.dairy_backend.delivery.dto.DeliveryDtos.*;
 import com.example.dairy_backend.delivery.entity.*;
 import com.example.dairy_backend.delivery.repository.DeliveryRunRepository;
 import com.example.dairy_backend.delivery.repository.DeliveryStopRepository;
+import com.example.dairy_backend.delivery.repository.DeliveryProofRepository;
 import com.example.dairy_backend.inventory.service.InventoryService;
 import com.example.dairy_backend.inventory.service.InventoryOperationsService;
 import com.example.dairy_backend.order.entity.Order;
@@ -50,6 +51,7 @@ public class DeliveryAllocationService {
 
     private final DeliveryRunRepository runRepo;
     private final DeliveryStopRepository stopRepo;
+    private final DeliveryProofRepository proofRepo;
     private final OrderRepository orderRepo;
     private final OrderService orderService;
     private final InventoryService inventoryService;
@@ -340,6 +342,38 @@ public class DeliveryAllocationService {
         }
         orderService.changeStatus(stop.getOrder().getId(), OrderStatus.FAILED, reason.getLabel(), partnerId);
         return toStopResponse(stop);
+    }
+
+
+    @Transactional
+    public Long recordProof(Long stopId, RecordProofRequest req, Long partnerId) {
+        DeliveryStop stop = findStopForUpdate(stopId);
+        ensurePartnerOwnsRun(stop.getRun(), partnerId);
+        if (stop.getStatus() != DeliveryStopStatus.OUT_FOR_DELIVERY) {
+            throw new BusinessException(ErrorCode.INVALID_STATE_TRANSITION,
+                    "Proof can only be submitted for a stop OUT_FOR_DELIVERY");
+        }
+        if (req.proofType() == ProofType.OTP || req.proofType() == ProofType.NONE) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR,
+                    "Use the OTP completion flow for OTP proof; PHOTO or SIGNATURE is required here");
+        }
+        String fileUrl = req.fileUrl() == null ? "" : req.fileUrl().trim();
+        if (!fileUrl.startsWith("https://") || fileUrl.length() > 2000) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR,
+                    "Proof file URL must be a valid HTTPS storage URL");
+        }
+        if (stop.getProofType() != req.proofType()) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR,
+                    "Submitted proof type does not match the stop's configured proof type");
+        }
+        DeliveryProof proof = new DeliveryProof();
+        proof.setStop(stop);
+        proof.setProofType(req.proofType());
+        proof.setFileUrl(fileUrl);
+        proof.setCapturedLat(req.latitude());
+        proof.setCapturedLng(req.longitude());
+        proof.setCapturedAt(Instant.now());
+        return proofRepo.save(proof).getId();
     }
 
     // --- 6. End-of-Day Reconcile & Close (Admin) ---
