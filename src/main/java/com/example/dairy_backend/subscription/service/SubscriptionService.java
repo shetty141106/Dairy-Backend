@@ -108,6 +108,61 @@ public class SubscriptionService {
         return toResponse(subRepo.save(sub));
     }
 
+    @Transactional
+    public SubscriptionResponse changeItem(Long subId, Long customerIdOrNull, UpdateSubscriptionItemRequest req) {
+        Subscription sub = findSub(subId, customerIdOrNull);
+        if (sub.getStatus() != SubscriptionStatus.ACTIVE) {
+            throw new BusinessException(ErrorCode.INVALID_STATE_TRANSITION,
+                    "Items can only be changed on an ACTIVE subscription");
+        }
+
+        LocalDate effectiveFrom = req.effectiveFrom();
+        LocalDate today = LocalDate.now(BUSINESS_ZONE);
+        if (effectiveFrom.isBefore(today) || effectiveFrom.isBefore(sub.getStartDate())
+                || (sub.getEndDate() != null && effectiveFrom.isAfter(sub.getEndDate()))) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR,
+                    "Item effective date must be today or later and within the subscription period");
+        }
+
+        ProductVariant variant = productService.findVariant(req.variantId());
+        if (!variant.getProduct().isSubscribable()) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR,
+                    variant.getProduct().getName() + " is not subscribable");
+        }
+
+        List<SubscriptionItem> versions = sub.getItems().stream()
+                .filter(item -> item.getVariant().getId().equals(req.variantId()))
+                .toList();
+        boolean futureVersionExists = versions.stream()
+                .anyMatch(item -> item.getEffectiveFrom().isAfter(effectiveFrom)
+                        && (item.getEffectiveTo() == null || !item.getEffectiveTo().isBefore(effectiveFrom)));
+        if (futureVersionExists) {
+            throw new BusinessException(ErrorCode.CONFLICT,
+                    "A future item version already exists for this product variant");
+        }
+
+        SubscriptionItem current = versions.stream()
+                .filter(item -> !item.getEffectiveFrom().isAfter(effectiveFrom)
+                        && (item.getEffectiveTo() == null || !item.getEffectiveTo().isBefore(effectiveFrom)))
+                .max(java.util.Comparator.comparing(SubscriptionItem::getEffectiveFrom))
+                .orElse(null);
+        if (current != null) {
+            if (!effectiveFrom.isAfter(current.getEffectiveFrom())) {
+                throw new BusinessException(ErrorCode.VALIDATION_ERROR,
+                        "A replacement item must start after the current version's effective date");
+            }
+            current.setEffectiveTo(effectiveFrom.minusDays(1));
+        }
+
+        SubscriptionItem next = new SubscriptionItem();
+        next.setSubscription(sub);
+        next.setVariant(variant);
+        next.setQuantity(req.quantity());
+        next.setEffectiveFrom(effectiveFrom);
+        sub.getItems().add(next);
+        return toResponse(subRepo.save(sub));
+    }
+
     @Transactional(readOnly = true)
     public List<SubscriptionResponse> listByCustomer(Long customerId) {
         return subRepo.findByCustomerUserId(customerId).stream().map(this::toResponse).toList();
