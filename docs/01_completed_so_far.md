@@ -281,3 +281,17 @@ The first local Maven compile reported two missing Spring Data repository method
 - Replaced the decorative top-bar search with a navigation-page filter and Ctrl/Cmd+K focus shortcut; Escape clears the filter.
 - Removed the nonfunctional notification control and misleading hardcoded “all services online” claim from the workspace shell.
 - This is a visual/interaction refinement only. It does not complete remaining module workflows or prove API integration. Run the production build and browser checks locally before merging.
+
+
+## DairyOS frontend audit and bug fixes — 31 December 2026
+
+- Fixed the Frontend CI setup: removed npm caching configured against a missing `frontend/package-lock.json`, so dependency installation can start. Added a flat ESLint configuration and made lint part of Frontend CI.
+- Fixed duplicate `canCreate` properties in the admin module configuration that caused TypeScript TS1117 build failures.
+- Added role-based visibility and route guards for Categories and Suppliers, whose backend controllers are OWNER/ADMIN-only. Restricted Branch creation to OWNER/ADMIN in the UI.
+- Corrected Orders action visibility to require the backend's `ORDER_WRITE` authority rather than assuming OWNER/ADMIN roles always grant it.
+- Guarded the Subscriptions refresh action so Branch Managers do not call the OWNER/ADMIN-only job-run endpoint.
+- Hardened refresh-token rotation with a shared in-flight refresh request and a stale-401 check; current-user requests can refresh expired access tokens while login/refresh/logout/OTP endpoints do not recursively refresh.
+- Clear React Query's cached user data on session expiry and clear the cache on sign-out, even if the logout network call fails.
+- Fixed dashboard sales fallback so a failed summary does not display a fabricated ₹0; removed an inert date selector.
+- Fixed delivery date defaults to use the browser's local date. Added numeric form validation, a WebGL fallback, reduced-motion handling for the 3D scene, and canvas resizing/pointer/click interaction for the particle background.
+- Frontend CI run #35 passed ESLint and the production build at commit `9f05ced`. Subsequent audit changes are awaiting their own CI run; do not treat that earlier pass as verification of the final audit commit.
