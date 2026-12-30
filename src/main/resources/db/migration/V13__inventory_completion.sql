@@ -42,7 +42,7 @@ CREATE TABLE inventory_returns (
     CHECK (sellable_qty + damaged_qty = returned_qty)
 );
 
--- Extend the existing ledger transaction vocabulary for completed delivery.
+-- The existing ledger vocabulary already covers transfer and return stock movements.
 ALTER TABLE inventory_transactions DROP CONSTRAINT IF EXISTS inventory_transactions_txn_type_check;
 ALTER TABLE inventory_transactions ADD CONSTRAINT inventory_transactions_txn_type_check
     CHECK (txn_type IN ('OPENING','PURCHASE_RECEIPT','RESERVE','RELEASE','DISPATCH',
