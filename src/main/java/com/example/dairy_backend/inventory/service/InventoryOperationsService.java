@@ -170,8 +170,7 @@ public class InventoryOperationsService {
 
     @Transactional
     public void completeDelivery(Long branchId, Long orderItemId, Long actorId) {
-        List<StockReservation> reservations = reservationRepo
-                .findByOrderItemIdAndStatus(orderItemId, ReservationStatus.DISPATCHED);
+        List<StockReservation> reservations = dispatchedReservations(orderItemId);
         if (reservations.isEmpty())
             throw new BusinessException(ErrorCode.VALIDATION_ERROR, "No dispatched stock found for this order item");
         for (StockReservation reservation : reservations) {
@@ -194,8 +193,7 @@ public class InventoryOperationsService {
         if (returnRepo.findByOrderItemId(req.orderItemId()).isPresent())
             throw new BusinessException(ErrorCode.VALIDATION_ERROR, "A return is already recorded for this order item");
 
-        List<StockReservation> reservations = reservationRepo
-                .findByOrderItemIdAndStatus(req.orderItemId(), ReservationStatus.DISPATCHED);
+        List<StockReservation> reservations = dispatchedReservations(req.orderItemId());
         BigDecimal dispatched = reservations.stream().map(StockReservation::getQuantity)
                 .reduce(ZERO, BigDecimal::add);
         if (dispatched.compareTo(req.returnedQuantity()) != 0)
@@ -256,6 +254,12 @@ public class InventoryOperationsService {
                     "INVENTORY_RETURN", returned.getId(), "Damaged returned goods: " + req.reason(), actorId);
         return new ReturnResponse(returned.getId(), returned.getOrderItemId(), returned.getReturnedQty(),
                 returned.getSellableQty(), returned.getDamagedQty());
+    }
+
+    private List<StockReservation> dispatchedReservations(Long orderItemId) {
+        return reservationRepo.lockByOrderItemId(orderItemId).stream()
+                .filter(r -> r.getStatus() == ReservationStatus.DISPATCHED)
+                .toList();
     }
 
     private void saveTransferItem(StockTransfer transfer, ProductVariant variant, StockBatch batch, BigDecimal qty) {
