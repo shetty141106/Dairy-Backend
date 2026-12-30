@@ -279,3 +279,8 @@ A customer may now submit an effective-dated item change using `POST /api/v1/cus
 Delivery run generation obtains a PostgreSQL transaction-scoped advisory lock keyed by branch, delivery date and slot. Flyway V15 also adds a unique index for branch/area/slot/date to protect against duplicate runs. Existing databases must be checked for duplicate keys before applying this migration.
 
 A GitHub Actions workflow now runs the Maven test suite on Java 17 against PostgreSQL 16 for pull requests into master and feature branch pushes. Its first run must be checked before claiming CI success.
+
+
+## 22. Customer order retry safety
+
+The customer order endpoint requires an `Idempotency-Key` header. The backend stores the key and a SHA-256 fingerprint of the submitted request with the order. A repeated request with the same key and same authenticated customer/payload returns the original order rather than reserving stock or creating another order. Reusing the key for another customer or different payload is rejected as a conflict. A database unique index is the final guard for concurrent submissions, and uniqueness conflicts are returned as HTTP 409; clients can retry the same request to retrieve the created order. Admin and subscription-generated orders remain on their existing internal creation path.
