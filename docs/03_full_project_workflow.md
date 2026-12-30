@@ -375,3 +375,16 @@ The API client maps the controller operations, but endpoint mapping alone is not
 The admin login uses an emerald particle-ray background layered behind the existing Three.js centerpiece. The effect is decorative, scales particle density to viewport size, caps device-pixel ratio, and provides a reduced-motion static state. Operational screens should prioritize legibility and responsiveness over continuous 3D effects.
 
 The workspace top-bar search filters navigation destinations and supports Ctrl/Cmd+K to focus and Escape to clear. Do not display fake notification counts or claim service health unless backed by a real health endpoint. Authentication, permissions, and branch scoping remain enforced by the backend.
+
+
+## Frontend audit fixes and verification boundaries — 31 December 2026
+
+Frontend CI now installs dependencies without attempting to cache a missing lockfile, runs ESLint, and then runs the TypeScript/Vite production build. The earlier duplicate admin-module `canCreate` object keys were removed.
+
+The admin workspace hides and guards Categories and Suppliers for non-OWNER/ADMIN users because their backend controllers are role-restricted. Orders state mutations are displayed only with the `ORDER_WRITE` authority; subscription job-run refresh is OWNER/ADMIN-only. Backend authorization remains the final security boundary.
+
+The Axios client serializes refresh-token rotation through a shared promise. Requests remember the access token they used; if a delayed 401 arrives after another request has already rotated that token, the request retries with the newer access token instead of reusing the revoked refresh token. The `/auth/me` endpoint is refreshable; login, refresh, logout, and customer OTP endpoints are excluded from automatic refresh.
+
+Session expiry and sign-out clear React Query's cache to prevent one user's cached records from remaining visible after the session ends. The login visual layer respects reduced motion and includes a CSS fallback when WebGL is unavailable. The particle canvas resizes on viewport changes and handles pointer movement/click ripples without intercepting form interaction.
+
+CI build success does not replace live integration testing. Verify API payloads, CORS, permissions, token rotation, and mutation workflows against the running backend with each supported role.
