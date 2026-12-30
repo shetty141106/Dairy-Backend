@@ -1,5 +1,6 @@
 package com.example.dairy_backend.delivery.service;
 
+import com.example.dairy_backend.billing.service.LedgerService;
 import com.example.dairy_backend.branch.entity.DeliveryArea;
 import com.example.dairy_backend.branch.entity.DeliverySlot;
 import com.example.dairy_backend.branch.entity.FailureReason;
@@ -52,6 +53,7 @@ public class DeliveryAllocationService {
     private final FailureReasonRepository reasonRepo;
     private final UserRepository userRepo;
     private final SecureRandom random = new SecureRandom();
+    private final LedgerService ledgerService;
 
     // --- 1. Plan & Generate Runs (Admin) ---
     @Transactional
@@ -245,6 +247,7 @@ public class DeliveryAllocationService {
         stopRepo.save(stop);
 
         orderService.changeStatus(order.getId(), OrderStatus.DELIVERED, "Delivered with OTP", partnerId);
+        ledgerService.chargeOrderDelivery(order, partnerId);
         return toStopResponse(stop);
     }
 

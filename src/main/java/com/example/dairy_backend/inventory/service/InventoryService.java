@@ -1,5 +1,6 @@
 package com.example.dairy_backend.inventory.service;
 
+import com.example.dairy_backend.billing.service.LedgerService;
 import com.example.dairy_backend.branch.entity.Branch;
 import com.example.dairy_backend.branch.service.BranchService;
 import com.example.dairy_backend.common.exception.BusinessException;
@@ -28,6 +29,7 @@ public class InventoryService {
     private final StockReservationRepository reservationRepo;
     private final BranchService branchService;
     private final ProductService productService;
+
 
     // --- Admin Read Queries ---
     @Transactional(readOnly = true)
