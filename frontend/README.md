@@ -29,4 +29,4 @@ Set `VITE_API_BASE_URL` in `.env` when the backend runs elsewhere. Configure bac
 
 ## Current scope
 
-The initial milestone includes the immersive login, authentication API client, protected application shell and API-backed dashboard summary/alerts. Operational navigation routes are placeholders and must be implemented against the corresponding backend controllers and DTOs.
+The current admin web foundation includes the immersive login, authentication API client, protected application shell, API-backed dashboard, Orders and Subscriptions workflows, and reusable live-data management screens for the configured admin modules. Several complex module mutations still need dedicated forms and verification; see the three project tracking documents in ../docs. Frontend CI runs ESLint and a TypeScript/Vite production build. Live backend authorization, CORS and end-to-end workflows must still be verified locally.
