@@ -382,7 +382,7 @@ Still required:
 **Fixed in the feature branch:** CI cache setup against the missing lockfile, duplicate TypeScript config properties, role-inaccessible Categories/Suppliers navigation and routes, branch-manager job-run refresh, Orders permission visibility, refresh-token concurrency/stale-401 handling, query-cache clearing on session expiry/sign-out, false zero dashboard metric, local delivery-date calculation, numeric form validation, and login reduced-motion/WebGL fallback behavior. Added ESLint and a CI lint step.
 
 **Still to verify / implement:**
-1. Wait for Frontend CI on the latest audit commit; confirm both lint and production build pass after all final edits.
+1. Frontend CI run #45 passed ESLint and the production build for the latest frontend source commit (`ac0d00a`). Live backend and browser verification remains outstanding.
 2. Run the frontend locally against the running backend and verify login, expired-token refresh, simultaneous 401 responses, logout during network failure, and OWNER/ADMIN/BRANCH_MANAGER route access.
 3. Verify mobile navigation search, reduced-motion behavior, and the login fallback on a device/browser without WebGL.
 4. Complete dedicated workflows that the generic admin screen does not yet expose: product variants/pricing/availability, customer addresses/status, branch areas/slots/failure reasons, stock opening/wastage/transfers/reservations/alerts, delivery pick-list/assign/dispatch/close, staff/partner updates and pagination, purchase receive/cancel/supplier settlements, refunds/ledger adjustments/invoice generation.
