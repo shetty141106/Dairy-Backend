@@ -290,6 +290,14 @@ public class DeliveryAllocationService {
         if (stop.getStatus() != DeliveryStopStatus.OUT_FOR_DELIVERY) {
             throw new BusinessException(ErrorCode.INVALID_STATE_TRANSITION, "Start the stop before completing it");
         }
+        if (stop.getProofType() == ProofType.PHOTO || stop.getProofType() == ProofType.SIGNATURE) {
+            boolean proofExists = proofRepo.findByStopIdOrderByCapturedAtDesc(stopId).stream()
+                    .anyMatch(proof -> proof.getProofType() == stop.getProofType());
+            if (!proofExists) {
+                throw new BusinessException(ErrorCode.VALIDATION_ERROR,
+                        "Required delivery photo or signature proof must be submitted before completion");
+            }
+        }
         if (stop.getProofType() == ProofType.OTP) {
             if (req.otp() == null || stop.getOtpHash() == null
                     || stop.getOtpAttempts() >= MAX_OTP_ATTEMPTS
