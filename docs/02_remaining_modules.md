@@ -364,3 +364,14 @@ The scaffold's dashboard is wired to the existing summary and alert endpoints, b
 5. Add role/permission-aware action visibility for each mutation; backend authorization and branch scoping remain the security boundary.
 6. Exercise success, validation, 401 refresh, 403 forbidden, conflict, empty and network-failure paths. Add automated component/API tests.
 7. Customer self-service and delivery-partner operational endpoints are intended for their respective mobile applications, not this Owner/Admin/Branch Manager web frontend.
+
+
+## Frontend refinement follow-up — 31 December 2026
+
+The login now includes a lightweight emerald particle-ray background, and the admin shell has a functional navigation search with Ctrl/Cmd+K and Escape behavior. The fake notification control and hardcoded service-health claim were removed.
+
+Still required:
+1. Run `npm run build` and lint on `feature/dairyos-frontend-foundation`; fix every reported issue.
+2. Check the login animation on a WebGL2-capable and lower-powered device, plus reduced-motion and mobile viewport behavior.
+3. Verify navigation filtering, Ctrl/Cmd+K focus, and Escape clearing.
+4. Continue dedicated API-backed module actions, role/permission visibility, and end-to-end testing listed above. Visual polish does not mean those workflows are complete.
