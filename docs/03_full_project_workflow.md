@@ -207,3 +207,13 @@ Reports should use the same authorization and branch-scope rules as normal APIs.
 Subscriptions feed recurring orders into the same order and delivery pipeline. Procurement replenishes inventory. Finance reconciles the business activity into customer/supplier balances and reports.
 
 This workflow is the product-level reference. Exact API paths, state names and feature availability must match the implemented backend and should be updated as each module is completed.
+
+## 14. Delivery proof and run reconciliation safeguards — Module 5
+
+The delivery partner may mark a stop failed only after starting that stop (OUT_FOR_DELIVERY). Successful OTP validation must happen before the order is marked delivered, its delivered quantities are recorded, or the customer ledger is charged.
+
+Invalid/expired OTP attempts must be persisted even when the API returns a validation error; transaction rollback must not erase the attempt counter. The configured maximum-attempt limit and expiry must remain enforced.
+
+A run may be closed only while IN_PROGRESS and after every stop is in a terminal delivery state (DELIVERED or FAILED). Cash deposited must be non-negative. Cash expected must be based on orders that are actually collectable in cash, and closing must reconcile expected, deposited and variance rather than silently accepting an arbitrary amount.
+
+The current implementation branch adds the first state/transaction safeguards. Proof-row persistence, real SMS/media storage, cash collection breakdown, inventory-return integration, attendance and database concurrency tests remain pending; do not describe them as implemented until verified.
