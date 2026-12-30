@@ -41,7 +41,7 @@ public final class DeliveryDtos {
             BigDecimal longitude
     ) {}
 
-    public record CloseRunRequest(@NotNull BigDecimal cashDeposited) {}
+    public record CashCollectionRequest(@NotNull @jakarta.validation.constraints.DecimalMin("0.01") BigDecimal amount) {}\n\n    public record CloseRunRequest(@NotNull BigDecimal cashDeposited) {}
 
     public record PickListItem(
             Long variantId,
