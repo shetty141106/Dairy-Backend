@@ -59,7 +59,7 @@ api.interceptors.response.use(
   response => response,
   async error => {
     const original = error.config
-    const isAuthEndpoint = typeof original?.url === 'string' && original.url.includes('/auth/')
+    const isAuthEndpoint = typeof original?.url === 'string' && /\/auth\/(login|refresh|logout|customer\/)/.test(original.url)
     const currentAccessToken = sessionStorage.getItem('dairyos.accessToken')
     const hasSession = Boolean(sessionStorage.getItem('dairyos.refreshToken'))
 
