@@ -78,6 +78,12 @@ public class InventoryOperationsService {
         return toTransferResponse(transfer);
     }
 
+    @Transactional(readOnly = true)
+    public TransferResponse getTransfer(Long transferId) {
+        return toTransferResponse(transferRepo.findById(transferId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "Stock transfer not found")));
+    }
+
     @Transactional
     public TransferResponse dispatchTransfer(Long transferId, Long actorId) {
         StockTransfer transfer = getTransferForUpdate(transferId);
