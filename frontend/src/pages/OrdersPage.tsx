@@ -22,7 +22,7 @@ export default function OrdersPage({ user }: { user: User }) {
   const [selected,setSelected] = useState<number | null>(null)
   const [reason,setReason] = useState('')
   const [actionError,setActionError] = useState('')
-  const canWrite = user.permissions?.includes('ORDER_WRITE') || user.roles?.some(r => ['ROLE_OWNER','ROLE_ADMIN','OWNER','ADMIN'].includes(r))
+  const canWrite = user.permissions?.includes('ORDER_WRITE') === true
   const orders = useQuery({ queryKey:['admin-orders'], queryFn: async () => await adminApi.orders.list() as Order[] })
   const detail = useQuery({ queryKey:['admin-order',selected], enabled:selected !== null, queryFn: async () => await adminApi.orders.get(selected!) as Order })
   const history = useQuery({ queryKey:['admin-order-history',selected], enabled:selected !== null, queryFn: async () => await adminApi.orders.history(selected!) as History[] })
