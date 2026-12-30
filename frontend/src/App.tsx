@@ -10,9 +10,6 @@ import AppShell from './components/AppShell'
 import ProtectedRoute from './components/ProtectedRoute'
 import { getCurrentUser, login, type User } from './lib/auth'
 
-function Placeholder({ title }: { title: string }) {
-  return <section className="placeholder-page"><span className="panel-kicker">DAIRYOS MODULE</span><h1>{title}</h1><p>This workspace is being connected to its backend workflow in the next implementation milestone.</p><div className="placeholder-glow" /></section>
-}
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null)
