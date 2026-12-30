@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Navigate, Route, Routes, useNavigate } from 'react-router-dom'
 import { AnimatePresence } from 'framer-motion'
+import { useQueryClient } from '@tanstack/react-query'
 import LoginPage from './pages/LoginPage'
 import DashboardPage from './pages/DashboardPage'
 import OrdersPage from './pages/OrdersPage'
@@ -12,6 +13,7 @@ import { getCurrentUser, login, type User } from './lib/auth'
 
 
 export default function App() {
+  const queryClient = useQueryClient()
   const [user, setUser] = useState<User | null>(null)
   const [checking, setChecking] = useState(Boolean(sessionStorage.getItem('dairyos.accessToken')))
   const navigate = useNavigate()
@@ -19,14 +21,15 @@ export default function App() {
   useEffect(() => {
     if (!sessionStorage.getItem('dairyos.accessToken')) return
     getCurrentUser().then(setUser).catch(() => {
+      queryClient.clear()
       sessionStorage.removeItem('dairyos.accessToken')
       sessionStorage.removeItem('dairyos.refreshToken')
       setUser(null)
     }).finally(() => setChecking(false))
-  }, [])
+  }, [queryClient])
 
   useEffect(() => {
-    const unauthorized = () => { setUser(null); navigate('/login', { replace: true }) }
+    const unauthorized = () => { queryClient.clear(); setUser(null); navigate('/login', { replace: true }) }
     window.addEventListener('dairyos:unauthorized', unauthorized)
     return () => window.removeEventListener('dairyos:unauthorized', unauthorized)
   }, [navigate])
