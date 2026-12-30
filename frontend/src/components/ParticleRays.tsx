@@ -59,8 +59,8 @@ export default function ParticleRays() {
     const draw = () => {
       frame++
       ctx.clearRect(0, 0, width, height)
-      const cx = width * (pointer.active ? 0.5 + (pointer.x - 0.5) * 0.08 : 0.5)
-      const cy = height * (pointer.active ? 0.52 + (pointer.y - 0.52) * 0.08 : 0.52)
+      const cx = width * (!reducedMotion && pointer.active ? 0.5 + (pointer.x - 0.5) * 0.08 : 0.5)
+      const cy = height * (!reducedMotion && pointer.active ? 0.52 + (pointer.y - 0.52) * 0.08 : 0.52)
       const reach = Math.hypot(width, height) * 0.72
       const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, reach)
       glow.addColorStop(0, 'rgba(51, 224, 143, 0.12)')
@@ -108,15 +108,16 @@ export default function ParticleRays() {
       if (!reducedMotion) animation = window.requestAnimationFrame(draw)
     }
 
+    const onResize = () => { resize(); if (reducedMotion) draw() }
     resize()
     draw()
-    window.addEventListener('resize', resize)
+    window.addEventListener('resize', onResize)
     window.addEventListener('pointermove', onPointerMove, { passive: true })
     window.addEventListener('pointerout', onPointerOut)
     window.addEventListener('click', onClick)
     return () => {
       window.cancelAnimationFrame(animation)
-      window.removeEventListener('resize', resize)
+      window.removeEventListener('resize', onResize)
       window.removeEventListener('pointermove', onPointerMove)
       window.removeEventListener('pointerout', onPointerOut)
       window.removeEventListener('click', onClick)
