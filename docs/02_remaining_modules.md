@@ -4,17 +4,14 @@
 
 This is the implementation roadmap for the complete dairy-management product. It separates already merged work from work that remains to be designed, implemented, tested and integrated. The detailed scope of optional features should be confirmed before implementation.
 
-## 1. First: close the current authentication work
+## 1. Current implementation status
 
-1. Verify PR #4 (Module 2.3 Account Activation): run tests, inspect migration and review OTP expiry, attempts, rate limits, hashing and activation transitions.
-2. Merge PR #4 only after review and explicit approval.
-3. Rebase or retarget PR #5 (Module 2.4 Customer OTP Authentication Security) onto the correct base after PR #4 merges.
-4. Verify PR #5 tests for customer success, non-customer rejection, inactive customer rejection and failed-attempt persistence.
-5. Merge PR #5 only after review and explicit approval.
+- Modules 1 and 2 (authorization, staff, delivery partners and OTP security) are merged.
+- Module 3 (supplier and procurement) is merged in PR #7.
+- Module 4 (inventory completion) is under implementation on `feature/module-4-inventory-completion`; tests and review are pending.
+- Continue with the feature branch workflow. Do not merge without test review and explicit approval.
 
-Until this is complete, Module 2 should not be marked fully complete.
-
-## 3. Phase 1 — Complete the platform foundation
+## 2. Phase 1 — Complete the platform foundation
 
 Some of this foundation is already implemented; finish only the gaps confirmed against the repository.
 
@@ -28,7 +25,7 @@ Some of this foundation is already implemented; finish only the gaps confirmed a
 - Device/session and notification-token handling where required.
 - Admin web frontend and customer-facing application integration.
 
-## 4. Phase 2 — Core operations
+## 3. Phase 2 — Core operations
 
 ### 2A. Inventory management
 
@@ -61,7 +58,7 @@ Some of this foundation is already implemented; finish only the gaps confirmed a
 - Shortage handling and customer/staff notifications.
 - Idempotent order creation and safe retry behaviour.
 
-## 5. Phase 3 — Subscription management
+## 4. Phase 3 — Subscription management
 
 - Create subscriptions and subscription items.
 - Daily, alternate-day and selected-weekday schedules.
@@ -72,7 +69,7 @@ Some of this foundation is already implemented; finish only the gaps confirmed a
 - Job execution history, retries and failure visibility.
 - Idempotency so a scheduler retry cannot create duplicate orders.
 
-## 6. Phase 4 — Delivery management
+## 5. Phase 4 — Delivery management
 
 - Delivery areas, slots and delivery failure reasons.
 - Delivery planning by branch, area and slot.
@@ -86,7 +83,7 @@ Some of this foundation is already implemented; finish only the gaps confirmed a
 - Cash collection and run closing/reconciliation.
 - Delivery-partner mobile app.
 
-## 7. Phase 5 — Finance and payments
+## 6. Phase 5 — Finance and payments
 
 - Append-only customer ledger.
 - Charge customers for delivered orders according to the business's billing policy.
@@ -99,7 +96,7 @@ Some of this foundation is already implemented; finish only the gaps confirmed a
 - Supplier payment and supplier balance reconciliation.
 - Idempotent payment/webhook processing and daily reconciliation reports.
 
-## 8. Phase 6 — Insights, dashboards and reporting
+## 7. Phase 6 — Insights, dashboards and reporting
 
 - Owner dashboard across the business.
 - Branch Manager dashboard restricted to the assigned branch.
@@ -110,7 +107,7 @@ Some of this foundation is already implemented; finish only the gaps confirmed a
 - Exportable reports where required.
 - Query/index performance review and operational monitoring.
 
-## 9. Frontend applications
+## 8. Frontend applications
 
 ### Admin web panel (React)
 
@@ -139,7 +136,7 @@ Some of this foundation is already implemented; finish only the gaps confirmed a
 - Report failed deliveries and returns.
 - Record collections and close/reconcile a run.
 
-## 10. Optional enhancements — confirm before adding
+## 9. Optional enhancements — confirm before adding
 
 These are possible later enhancements, not assumed MVP requirements:
 
@@ -152,7 +149,7 @@ These are possible later enhancements, not assumed MVP requirements:
 - Supplier self-service portal.
 - Multi-dairy SaaS tenancy.
 
-## 11. Recommended implementation order
+## 10. Recommended implementation order
 
 1. Close and merge PR #4 and PR #5 safely.
 2. Complete remaining platform foundation and catalogue/settings gaps.
@@ -165,7 +162,7 @@ These are possible later enhancements, not assumed MVP requirements:
 9. Implement dashboards, alerts and reports.
 10. Complete and polish the React admin panel, customer app and delivery-partner app against the finalized APIs.
 
-## 12. Definition of done for every feature
+## 11. Definition of done for every feature
 
 - Approved design and clear acceptance criteria.
 - Correct database migration through Flyway.

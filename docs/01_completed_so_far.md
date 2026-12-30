@@ -86,25 +86,59 @@ The proposed security changes:
 
 The PR description calls for tests covering customer login success, non-customer rejection, inactive-customer rejection and persistence of failed-attempt counters. Do not mark those tests as passed until the test run has been checked.
 
-## 7. Module 3 — Supplier and Procurement\n\n**PR #7 — open Draft; implementation pushed, tests pending, not merged**  \n**Branch:** `feature/module-3-supplier-procurement`\n\nImplemented in the draft PR:\n- Supplier profiles with create, list/search, update and active/inactive status APIs.\n- Purchase drafts containing multiple purchase items.\n- Server-side subtotal, tax and total calculations using `BigDecimal`.\n- Purchase receiving integrated with the existing inventory service.\n- Stock batch creation and append-only `PURCHASE_RECEIPT` inventory transactions through the inventory engine.\n- Draft purchase cancellation.\n- Supplier payments, purchase payment allocation and outstanding-balance calculation.\n- Branch access validation for branch-scoped purchase operations.\n- Initial supplier service unit tests.\n\n**Important:** PR #7 has not been tested locally in this workflow. Run ` .\\mvnw.cmd test` from the repository root, fix any failures, and review the full diff before merging. Do not treat this module as complete/merged until tests pass and PR #7 is explicitly approved and merged.\n\n## 8. Pull request status snapshot
+## 7. Module 3 — Supplier and Procurement
 
-| PR | Scope | Status in recorded snapshot |
+**PR #7 — merged into master**  
+**Branch:** `feature/module-3-supplier-procurement`
+
+Implemented:
+- Supplier profiles and administration APIs.
+- Purchase drafts with multiple items and server-side totals/tax.
+- Purchase receipt integrated with inventory batches and ledger transactions.
+- Draft purchase cancellation.
+- Supplier payments and purchase payment allocation.
+- Branch access checks and initial supplier service tests.
+
+## 8. Module 4 — Inventory Management Completion
+
+**Current branch:** `feature/module-4-inventory-completion`  
+**Status:** Implementation pushed to feature branch; tests and review pending; not merged.
+
+Implemented in this branch:
+- Inter-branch stock transfer creation, dispatch, receipt and cancellation.
+- Transfer stock reservation at creation; source stock is dispatched before destination stock is increased.
+- FEFO batch allocation for expiry-tracked products and destination batch recreation on receipt.
+- Delivery completion reconciliation to clear dispatched quantities and close dispatched reservations.
+- Returned-stock inspection, separating sellable and damaged quantities.
+- Sellable returns replenish available stock; damaged returns create wastage ledger entries.
+- Batch-aware FEFO deduction for stock adjustments and branch/variant validation for explicit wastage batches.
+- Pessimistic stock-balance locking, transfer row locking, idempotent lifecycle state checks and branch authorization checks.
+- Flyway migration `V13__inventory_completion.sql`.
+
+**Important:** This branch has not yet been tested locally or merged. Run ` .\\mvnw.cmd test` from the repository root and resolve any failures before review. Do not merge until the diff and migration are reviewed and you explicitly approve.
+
+## 9. Pull request status snapshot
+
+| PR | Scope | Status |
 |---|---|---|
 | #1 | Role and branch authorization | Merged |
 | #2 | Staff management | Merged |
 | #3 | Delivery partner management | Merged |
 | #4 | Account activation | Merged |
 | #5 | Customer OTP authentication security | Merged |
+| #6 | Project documentation | Merged |
+| #7 | Supplier and procurement | Merged |
+| #8 | Inventory completion | Open Draft; tests/review pending |
 
 - [PR #4 — Account Activation](https://github.com/shetty141106/Dairy-Backend/pull/4)
-- [PR #5 — Customer OTP Authentication Security](https://github.com/shetty141106/Dairy-Backend/pull/5)\n- [PR #7 — Supplier and Procurement](https://github.com/shetty141106/Dairy-Backend/pull/7) — open Draft; tests/review pending
+- [PR #5 — Customer OTP Authentication Security](https://github.com/shetty141106/Dairy-Backend/pull/5)
+- [PR #7 — Supplier and Procurement](https://github.com/shetty141106/Dairy-Backend/pull/7)
+- [PR #8 — Inventory Management Completion](https://github.com/shetty141106/Dairy-Backend/pull/8) — open Draft
 
-**Important dependency:** PR #5 was recorded as targeting the Module 2.3 feature branch because PR #4 had not yet merged. Verify/review PR #4 first. After it is merged, rebase or retarget PR #5 onto `master` as appropriate, then verify it independently.
+## 10. Current completion assessment
 
-## 9. Current completion assessment
+The merged work establishes role/branch authorization, staff administration, delivery-partner administration, account activation, customer OTP security and supplier/procurement. Module 4 is being developed on its feature branch and is not merged.
 
-The merged work establishes role/branch authorization, staff administration and delivery-partner administration. Account activation and the customer OTP security hardening are still pending PR verification/merge in this snapshot.
-
-Therefore, do **not** describe all of Module 2 as complete until PR #4 and PR #5 have been tested, reviewed and merged.
+Module 2 and Module 3 are merged. Do not describe Module 4 as complete until tests pass, review is complete and its PR is explicitly approved and merged.
 
 Update this document whenever a PR is merged or a feature is completed.

@@ -124,6 +124,9 @@ public class InventoryService {
             if (balance.getAvailableQty().compareTo(req.quantity()) < 0) {
                 throw new BusinessException(ErrorCode.INSUFFICIENT_STOCK);
             }
+            if (variant.getProduct().isTracksExpiry()) {
+                deductFefoBatches(branch.getId(), variant.getId(), req.quantity());
+            }
             balance.setAvailableQty(balance.getAvailableQty().subtract(req.quantity()));
         }
         balanceRepo.save(balance);
@@ -146,11 +149,17 @@ public class InventoryService {
         if (req.batchId() != null) {
             batch = batchRepo.findById(req.batchId())
                     .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "Batch not found"));
+            if (!batch.getBranch().getId().equals(branch.getId())
+                    || !batch.getVariant().getId().equals(variant.getId())) {
+                throw new BusinessException(ErrorCode.VALIDATION_ERROR, "Batch does not belong to this branch and variant");
+            }
             if (batch.getQtyRemaining().compareTo(req.quantity()) < 0) {
                 throw new BusinessException(ErrorCode.INSUFFICIENT_STOCK, "Not enough remaining qty in batch");
             }
             batch.setQtyRemaining(batch.getQtyRemaining().subtract(req.quantity()));
             batchRepo.save(batch);
+        } else if (variant.getProduct().isTracksExpiry()) {
+            deductFefoBatches(branch.getId(), variant.getId(), req.quantity());
         }
 
         balance.setAvailableQty(balance.getAvailableQty().subtract(req.quantity()));
@@ -250,6 +259,24 @@ public class InventoryService {
     }
 
     // --- Internal Helpers ---
+    private void deductFefoBatches(Long branchId, Long variantId, BigDecimal quantity) {
+        BigDecimal remaining = quantity;
+        List<StockBatch> batches = batchRepo
+                .findByBranchIdAndVariantIdAndQtyRemainingGreaterThanOrderByExpiryDateAscIdAsc(
+                        branchId, variantId, BigDecimal.ZERO);
+        for (StockBatch candidate : batches) {
+            if (remaining.signum() <= 0) break;
+            BigDecimal take = candidate.getQtyRemaining().min(remaining);
+            candidate.setQtyRemaining(candidate.getQtyRemaining().subtract(take));
+            batchRepo.save(candidate);
+            remaining = remaining.subtract(take);
+        }
+        if (remaining.signum() > 0) {
+            throw new BusinessException(ErrorCode.INSUFFICIENT_STOCK,
+                    "Batch quantities do not reconcile with available stock");
+        }
+    }
+
     private StockBalance getOrCreateBalanceForUpdate(Branch branch, ProductVariant variant) {
         return balanceRepo.findForUpdate(branch.getId(), variant.getId())
                 .orElseGet(() -> {
