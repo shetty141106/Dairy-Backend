@@ -355,6 +355,33 @@ public class DeliveryAllocationService {
     }
 
 
+
+    @Transactional
+    public com.example.dairy_backend.billing.dto.BillingDtos.PaymentResponse collectCash(
+            Long stopId, CashCollectionRequest req, Long partnerId) {
+        DeliveryStop stop = findStopForUpdate(stopId);
+        ensurePartnerOwnsRun(stop.getRun(), partnerId);
+        Order order = stop.getOrder();
+        if (stop.getStatus() != DeliveryStopStatus.DELIVERED) {
+            throw new BusinessException(ErrorCode.INVALID_STATE_TRANSITION,
+                    "Cash can be collected only after the stop is delivered");
+        }
+        if (order.getPaymentMode() != com.example.dairy_backend.order.entity.PaymentMode.COD) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR,
+                    "Cash collection is allowed only for cash-on-delivery orders");
+        }
+        if (req.amount().compareTo(order.getTotalAmount()) != 0) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR,
+                    "Collected cash must equal the COD order total");
+        }
+        return ledgerService.recordPayment(new com.example.dairy_backend.billing.dto.BillingDtos.ManualPaymentRequest(
+                order.getCustomer().getUserId(), order.getId(), null,
+                com.example.dairy_backend.billing.entity.PaymentPurpose.ORDER,
+                com.example.dairy_backend.billing.entity.PaymentMethod.CASH,
+                com.example.dairy_backend.billing.entity.PaymentChannel.COLLECTED_BY_PARTNER,
+                req.amount(), "DELIVERY_STOP_CASH_" + stopId), partnerId);
+    }
+
     @Transactional
     public Long recordProof(Long stopId, RecordProofRequest req, Long partnerId) {
         DeliveryStop stop = findStopForUpdate(stopId);
