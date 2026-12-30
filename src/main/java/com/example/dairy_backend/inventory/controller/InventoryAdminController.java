@@ -53,6 +53,7 @@ public class InventoryAdminController {
     }
 
     @PostMapping("/wastage")
+    @PreAuthorize("hasAuthority('STOCK_ADJUST')")
     public StockBalanceResponse recordWastage(@Valid @RequestBody WastageRequest req,
                                               @AuthenticationPrincipal CurrentUser user) {
         branchAccessService.assertCanAccessBranch(user, req.branchId());
