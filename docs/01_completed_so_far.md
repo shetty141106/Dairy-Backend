@@ -373,7 +373,7 @@ This section supersedes older status notes in this document where they describe 
 - Backend customer OTP request and verification endpoints exist: `POST /api/v1/auth/customer/otp/request` and `POST /api/v1/auth/customer/otp/verify`.
 - Staff/delivery-partner account activation has an OTP foundation and resend capability.
 - The configured SMS sender is a development mock that logs OTPs to the backend console. This is not real SMS delivery and must not be used in production.
-- The current admin login screen is password-based; it does not present an OTP challenge. The customer OTP backend endpoints are not yet a complete customer-facing OTP experience in the admin frontend.
+- The current admin login screen is password-based; it does not present an OTP challenge. The customer OTP backend endpoints are not yet integrated into a complete customer-facing frontend journey; that is a separate application flow from the admin portal.
 - Do not claim end-to-end OTP authentication is complete until the intended customer/activation frontend flow is integrated and tested, and a real SMS provider is configured for production.
 
 ### Verification boundary
