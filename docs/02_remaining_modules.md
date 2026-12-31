@@ -671,3 +671,5 @@ UI improvements now provide branch, date and active-slot selectors; active/activ
 4. Assign an active, activated partner from the same branch and confirm area coverage/capacity rules enforced by backend.
 5. Confirm the assigned run appears in the Delivery Partner app, can be loaded/dispatched, and updates order/stop status correctly.
 6. Test no-orders, no-slots, no-eligible-partners, permission-denied and API-error states. UI feedback does not substitute for backend verification.
+
+- Newly generated runs are `PLANNED`; assignment must be available for `PLANNED` and `ASSIGNED` runs with no partner. Verify this against the live backend after the frontend build.
