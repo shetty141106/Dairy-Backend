@@ -747,3 +747,16 @@ After pulling the Delivery Runs unused-import cleanup, run `npm run build` from 
 The Deliveries screen received responsive styling refinements and a clearer dispatch-ready state. Build and real PostgreSQL/mobile workflow verification remain pending.
 
 - The Deliveries workspace displays date-scoped operational counts for total, assigned, loaded and in-progress runs above the schedule table. Counts are derived from backend-returned runs and do not replace backend state validation.
+
+
+## Delivery operations order register — 1 January 2027
+
+The Branch Manager's **Deliveries** page now combines run operations with an order fulfilment register:
+
+1. Select branch/date/slot and generate runs from eligible scheduled orders.
+2. Assign an active branch partner, dispatch the run, and reconcile COD after all stops finish.
+3. Use the order register to filter SCHEDULED, ASSIGNED, OUT_FOR_DELIVERY, DELIVERED, FAILED and RETURNED orders.
+4. Open an order to inspect the saved item/quantity/unit-price/line-total snapshots, tax, delivery fee, discount and final total.
+5. Review the order status audit timeline with backend-recorded reasons and timestamps.
+
+The historical item prices are the amounts charged on that order. Product catalogue price-change history is a separate feature in Product management. Build and live API verification remain pending.
