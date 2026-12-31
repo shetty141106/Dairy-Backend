@@ -417,3 +417,8 @@ The delivery-partner admin search previously passed Java `null` for an absent/bl
 ## Frontend audit — partner branch/area state consistency — 31 December 2026
 
 When a delivery partner is transferred to another branch, the frontend must update its selected branch identity and reload the delivery-area options for the destination branch. The partner's existing area assignments are cleared by the backend during transfer, so the frontend also clears its local area draft. The Delivery Partners drawer now follows the branch ID returned by the refreshed detail record rather than continuing to use a stale branch ID from the previously selected table row. Validate the full Branch A → Branch B → area assignment flow against a running backend before marking it verified.
+
+
+## Admin portal role boundary — 31 December 2026
+
+The frontend root protected route now checks the authenticated user's normalized role list and permits only OWNER, ADMIN and BRANCH_MANAGER into the DairyOS admin workspace. Other authenticated account types see a restricted-access screen with a sign-out action rather than a dashboard that would generate predictable 403 responses from admin endpoints. Backend authorization remains the security boundary; this frontend guard improves portal routing and user experience and does not replace server-side checks.
