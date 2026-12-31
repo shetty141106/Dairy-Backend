@@ -55,7 +55,7 @@ export default function App() {
     <AnimatePresence mode="wait">
       <Routes>
         <Route path="/login" element={user ? <Navigate to="/" replace /> : <LoginPage onLogin={handleLogin} />} />
-        <Route path="/" element={<ProtectedRoute><AppShell user={user || { id: 0, fullName: 'Workspace', roles: [], permissions: [] }} /></ProtectedRoute>}>
+        <Route path="/" element={<ProtectedRoute user={user}><AppShell user={user!} /></ProtectedRoute>}>
           <Route index element={<DashboardPage userName={user?.fullName || 'there'} />} />
           <Route path="orders" element={<OrdersPage user={user || { id: 0, fullName: "Workspace", roles: [], permissions: [] }} />} />
           <Route path="subscriptions" element={<SubscriptionsPage user={user || { id: 0, fullName: "Workspace", roles: [], permissions: [] }} />} />
