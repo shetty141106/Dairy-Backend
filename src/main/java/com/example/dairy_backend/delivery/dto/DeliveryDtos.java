@@ -3,6 +3,7 @@ package com.example.dairy_backend.delivery.dto;
 import com.example.dairy_backend.delivery.entity.DeliveryRunStatus;
 import com.example.dairy_backend.delivery.entity.DeliveryStopStatus;
 import com.example.dairy_backend.delivery.entity.ProofType;
+import com.example.dairy_backend.order.dto.OrderDtos.OrderItemResponse;
 import jakarta.validation.constraints.NotNull;
 
 import java.math.BigDecimal;
@@ -65,6 +66,12 @@ public final class DeliveryDtos {
             String addressSnapshot,
             BigDecimal orderTotal,
             String paymentMode,
+            String paymentStatus,
+            BigDecimal subtotal,
+            BigDecimal taxAmount,
+            BigDecimal deliveryFee,
+            BigDecimal discount,
+            List<OrderItemResponse> items,
             Instant deliveredAt,
             Long failureReasonId,
             String failureNote
