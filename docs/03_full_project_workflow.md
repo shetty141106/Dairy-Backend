@@ -402,3 +402,8 @@ Verification sequence: pull the feature branch, run frontend lint/build, log in,
 ## Admin frontend delivery-partner workspace — 31 December 2026
 
 The Delivery Partners route now uses a dedicated management screen rather than the generic module table. It presents partner metrics, searchable/paginated records, branch and status filters, account/operational status, profile details, profile edits, delivery-area assignments, OWNER/ADMIN branch transfers, partner status transitions and activation OTP resend. Partner creation loads branch and delivery-area options from the existing admin APIs. The backend remains authoritative for authorization and branch scope. Local build and full API-flow verification remain outstanding.
+
+
+## Delivery-partner list sorting contract — 31 December 2026
+
+The delivery-partner list is paginated from the `DeliveryPartner` root entity, while the displayed `fullName` belongs to its associated `User`. Therefore the frontend sort key must use the nested JPA property path `user.fullName` (for example, `sort=user.fullName,asc`); `sort=fullName,asc` incorrectly targets a nonexistent `DeliveryPartner.fullName` property. When adding sortable columns backed by related entities, use the actual nested entity property path and verify the generated query with an authenticated API request.
