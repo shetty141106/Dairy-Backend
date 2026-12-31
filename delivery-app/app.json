@@ -1,0 +1,17 @@
+{
+  "expo": {
+    "name": "Dairy Delivery",
+    "slug": "dairy-delivery",
+    "scheme": "dairydelivery",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-status-bar"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

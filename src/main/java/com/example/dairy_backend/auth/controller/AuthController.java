@@ -32,6 +32,17 @@ public class AuthController {
         return authService.verifyCustomerOtp(request);
     }
 
+    @PostMapping("/delivery/otp/request")
+    public OtpSendResponse requestDeliveryOtp(@Valid @RequestBody OtpSendRequest request,
+                                               HttpServletRequest http) {
+        return authService.requestDeliveryPartnerOtp(request, http.getRemoteAddr());
+    }
+
+    @PostMapping("/delivery/otp/verify")
+    public AuthResponse verifyDeliveryOtp(@Valid @RequestBody OtpVerifyRequest request) {
+        return authService.verifyDeliveryPartnerOtp(request);
+    }
+
     @PostMapping("/refresh")
     public AuthResponse refresh(@Valid @RequestBody RefreshRequest request) {
         return authService.refresh(request);

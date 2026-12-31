@@ -1,6 +1,7 @@
 package com.example.dairy_backend.delivery.service;
 
 import com.example.dairy_backend.billing.service.LedgerService;
+import com.example.dairy_backend.branch.entity.ActiveStatus;
 import com.example.dairy_backend.branch.entity.DeliveryArea;
 import com.example.dairy_backend.branch.entity.DeliverySlot;
 import com.example.dairy_backend.branch.entity.FailureReason;
@@ -83,13 +84,39 @@ public class DeliveryAllocationService {
                     return null;
                 });
 
-        List<Order> eligible = orderRepo
-                .findByBranchIdAndDeliveryDateAndSlotIdAndStatus(
-                        req.branchId(), req.deliveryDate(), req.slotId(), OrderStatus.SCHEDULED)
-                .stream()
-                .filter(o -> !stopRepo.existsByOrderId(o.getId()))
+        // Load the selected branch/date once and explain every exclusion when no
+        // order can be scheduled. Returning an empty list silently looked like a
+        // successful generation to the Admin UI and hid checkout/serviceability issues.
+        List<Order> branchDateOrders = orderRepo.findByBranchIdAndDeliveryDate(
+                req.branchId(), req.deliveryDate());
+        List<Order> slotOrders = branchDateOrders.stream()
+                .filter(o -> o.getSlot().getId().equals(req.slotId()))
+                .toList();
+        List<Order> scheduledOrders = slotOrders.stream()
+                .filter(o -> o.getStatus() == OrderStatus.SCHEDULED)
+                .toList();
+        List<Order> ordersWithArea = scheduledOrders.stream()
                 .filter(o -> o.getAddress().getDeliveryArea() != null)
                 .toList();
+        List<Order> eligible = ordersWithArea.stream()
+                .filter(o -> !stopRepo.existsByOrderId(o.getId()))
+                .toList();
+
+        if (eligible.isEmpty()) {
+            long alreadyInRun = ordersWithArea.stream()
+                    .filter(o -> stopRepo.existsByOrderId(o.getId()))
+                    .count();
+            long missingArea = scheduledOrders.size() - ordersWithArea.size();
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR,
+                    "No delivery runs generated. Matching orders for this branch/date: "
+                            + branchDateOrders.size()
+                            + "; matching slot: " + slotOrders.size()
+                            + "; SCHEDULED: " + scheduledOrders.size()
+                            + "; missing delivery area: " + missingArea
+                            + "; already included in a run: " + alreadyInRun
+                            + ". Place an order for this exact branch, date and slot, "
+                            + "and make sure its saved address has an active delivery area.");
+        }
 
         Map<Long, List<Order>> byArea = eligible.stream()
                 .collect(Collectors.groupingBy(o -> o.getAddress().getDeliveryArea().getId()));
@@ -137,9 +164,30 @@ public class DeliveryAllocationService {
     }
 
     @Transactional(readOnly = true)
+    public List<FailureReasonOption> listActiveFailureReasons() {
+        return reasonRepo.findByStatusOrderByLabelAsc(ActiveStatus.ACTIVE).stream()
+                .map(reason -> new FailureReasonOption(reason.getId(), reason.getCode(), reason.getLabel(),
+                        reason.isRequiresPhoto(), reason.isRescheduleAllowed()))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<DeliveryRunResponse> listPartnerActiveRuns(Long partnerId) {
+        return runRepo.findByDeliveryPartnerIdAndStatusInOrderByDeliveryDateAsc(partnerId,
+                        List.of(DeliveryRunStatus.ASSIGNED, DeliveryRunStatus.LOADED, DeliveryRunStatus.IN_PROGRESS))
+                .stream().map(this::toRunResponse).toList();
+    }
+
+    @Transactional(readOnly = true)
     public List<DeliveryRunResponse> listPartnerRuns(Long partnerId, LocalDate date) {
         return runRepo.findByDeliveryPartnerIdAndDeliveryDate(partnerId, date).stream()
                 .map(this::toRunResponse).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<DeliveryRunResponse> listPartnerRunHistory(Long partnerId, LocalDate beforeDate) {
+        return runRepo.findByDeliveryPartnerIdAndDeliveryDateBeforeOrderByDeliveryDateDesc(partnerId, beforeDate)
+                .stream().map(this::toRunResponse).toList();
     }
 
     @Transactional(readOnly = true)
@@ -346,6 +394,9 @@ public class DeliveryAllocationService {
 
         FailureReason reason = reasonRepo.findById(req.failureReasonId())
                 .orElseThrow(() -> new ResourceNotFoundException("Failure reason not found"));
+        if (reason.getStatus() != ActiveStatus.ACTIVE) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR, "Selected failure reason is inactive");
+        }
 
         stop.setStatus(DeliveryStopStatus.FAILED);
         stop.setFailureReason(reason);
@@ -381,6 +432,10 @@ public class DeliveryAllocationService {
         if (req.amount().compareTo(order.getTotalAmount()) != 0) {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR,
                     "Collected cash must equal the COD order total");
+        }
+        if (ledgerService.hasDeliveryCashCollection(stopId)) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR,
+                    "COD cash has already been recorded for this delivery stop");
         }
         return ledgerService.recordPayment(new com.example.dairy_backend.billing.dto.BillingDtos.ManualPaymentRequest(
                 order.getCustomer().getUserId(), order.getId(), null,
@@ -494,7 +549,13 @@ public class DeliveryAllocationService {
                 s.getId(), s.getRun().getId(), s.getOrder().getId(), s.getOrder().getOrderNo(),
                 s.getSequenceNo(), s.getStatus(), s.getProofType(),
                 s.getOrder().getAddressSnapshot(), s.getOrder().getTotalAmount(),
-                s.getDeliveredAt(),
+                s.getOrder().getPaymentMode().name(), s.getOrder().getPaymentStatus().name(),
+                s.getOrder().getSubtotal(), s.getOrder().getTaxAmount(), s.getOrder().getDeliveryFee(),
+                s.getOrder().getDiscount(),
+                s.getOrder().getItems().stream().map(item -> new com.example.dairy_backend.order.dto.OrderDtos.OrderItemResponse(
+                        item.getId(), item.getVariant().getId(), item.getProductNameSnapshot(), item.getQuantity(),
+                        item.getUnitPrice(), item.getTaxPercent(), item.getLineTotal(), item.getDeliveredQty()
+                )).toList(), s.getDeliveredAt(),
                 s.getFailureReason() != null ? s.getFailureReason().getId() : null,
                 s.getFailureNote()
         );

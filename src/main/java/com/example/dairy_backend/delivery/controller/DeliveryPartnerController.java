@@ -22,9 +22,24 @@ public class DeliveryPartnerController {
     private static final ZoneId BUSINESS_ZONE = ZoneId.of("Asia/Kolkata");
     private final DeliveryAllocationService deliveryService;
 
+    @GetMapping("/failure-reasons")
+    public List<FailureReasonOption> failureReasons() {
+        return deliveryService.listActiveFailureReasons();
+    }
+
+    @GetMapping("/runs/assigned/list")
+    public List<DeliveryRunResponse> assignedRuns(@AuthenticationPrincipal CurrentUser user) {
+        return deliveryService.listPartnerActiveRuns(user.userId());
+    }
+
     @GetMapping("/runs/today")
     public List<DeliveryRunResponse> todayRuns(@AuthenticationPrincipal CurrentUser user) {
         return deliveryService.listPartnerRuns(user.userId(), LocalDate.now(BUSINESS_ZONE));
+    }
+
+    @GetMapping("/runs/history")
+    public List<DeliveryRunResponse> history(@AuthenticationPrincipal CurrentUser user) {
+        return deliveryService.listPartnerRunHistory(user.userId(), LocalDate.now(BUSINESS_ZONE).plusDays(1));
     }
 
     @GetMapping("/runs/{id}")

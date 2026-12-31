@@ -1,5 +1,14 @@
 # Dairy Management System — Completed Work
 
+## Mobile applications — foundation added (31 December 2026)
+
+- User reported the admin panel complete; this is not a claim of independent verification.
+- Added separate Expo Router/TypeScript scaffolds in `customer-app/` and `delivery-app/`.
+- Added tab navigation, static dashboard/module placeholders, TanStack Query provider, Axios client, SecureStore token lookup/clear and environment examples.
+- No live mobile feature integration, login, refresh, real OTP, payments, maps, notifications, delivery proof or device testing has been completed in this scaffold.
+- Dependency installation, lockfiles, TypeScript checks and device builds remain unverified.
+
+
 **Repository:** `shetty141106/Dairy-Backend`  
 **Status snapshot:** 31 December 2026 — updated after PR #11 merge  
 
@@ -72,12 +81,12 @@ Known capabilities:
 **PR #4 — merged**  
 **Branch:** `feature/module-2.3-account-activation`
 
-The proposed implementation covers:
+The account-activation implementation covers:
 - OTP-based activation for staff and delivery partner accounts.
-- Password setup after successful verification.
+- Delivery partners become ACTIVE/ACTIVATED immediately after successful activation OTP verification; no password is created or required for delivery-app access.
 - Admin-triggered OTP resend.
 - OTP expiry, attempt limits and rate limits.
-- Hashed OTP/token handling and activation-state migration.
+- Hashed OTP handling and activation-state migration.
 
 **Integration limitation:** the recorded implementation uses a mock SMS sender and logs the OTP for development. A real SMS provider must be integrated and secrets must not be logged before production use.
 

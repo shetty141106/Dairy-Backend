@@ -1,5 +1,16 @@
 # Dairy Management System — Full Project Workflow
 
+## Mobile implementation status — 31 December 2026
+
+The user reports the React admin panel complete. The customer and delivery apps are separate Expo Router projects on `feature/dairyos-mobile-apps`. Their current screens are static placeholders, not production workflows.
+
+Customer sequence: OTP registration/login → serviceable address → catalogue/cart → backend-priced idempotent order → tracking/history → recurring subscriptions and wallet/payment.
+
+Delivery sequence: authorized partner login → assigned runs/stops → map navigation → proof/OTP or failure outcome → cash reconciliation/history.
+
+Both clients must use backend ownership/role checks, secure token storage, and server-confirmed order/payment states. Real OTP, payment webhooks, push, maps and proof storage must be verified before release. No mobile build or end-to-end test is recorded.
+
+
 **Status:** Functional architecture and business workflow reference  
 **Status snapshot:** 31 December 2026 — updated after PR #11 merge
 
@@ -58,7 +69,7 @@ Every protected request must validate authentication, role/permission and data o
 3. Configure delivery areas, delivery slots, cut-off rules and operating days.
 4. Create roles/permissions and invite staff and delivery partners.
 5. Staff and delivery-partner accounts are created inactive.
-6. The invited person completes OTP-based activation and sets a password.
+6. Staff complete OTP-based activation and password setup; delivery partners complete activation by OTP alone and then use OTP for sign-in.
 7. Owner/admin creates product categories, products, variants, units, prices and tax settings.
 8. Record opening stock or receive an initial purchase so the branch has inventory.
 
@@ -451,53 +462,352 @@ The Delivery Partners create form accepts a 10-digit Indian mobile number and co
 
 `DeliveryPartnerService.updateAreas` now mutates the managed Hibernate areas collection in place (`clear` then `addAll`) instead of replacing it with a potentially immutable `Set.of()` result. Empty area resolution returns a mutable set. This avoids Hibernate merge attempting to clear an immutable Java collection during repository save. Verify assigning one or more areas and clearing all assigned areas; confirm the join table and response are correct.
 
-## Current release workflow and authentication/OTP truth — 31 December 2026
+### Mobile integration — current increment
+Customer and delivery Expo apps now include SecureStore token persistence, serialized refresh-token rotation, role-aware login, customer OTP, live catalog/orders/subscriptions/profile/address/invoice reads, and delivery attendance/run/stop reads and actions. Mobile UI uses shared premium green cards, loading and retry states. Local API URL must be configured with the LAN IP. SDK 58 dependency alignment, order/subscription creation forms, address editing, wallet transaction detail, proof/cash/failure forms, delivery history and device testing remain open. Do not claim production readiness until typecheck and real-device end-to-end tests pass.
 
-This section supersedes older frontend status statements that describe PR #13 as open or the admin application as only a visual scaffold. PR #13 is merged into `master` as `ef3414d3da9dd03f88e818c9cf7d90b4162c0cb7`. The admin application has API-backed screens, but completion still depends on live workflow verification and the remaining work in `02_remaining_modules.md`.
 
-### Authentication flows must remain distinct
+## Customer mobile app catalogue and address-management workflow — 31 December 2026
 
-**Admin/Owner/Branch Manager portal**
-1. User enters email/phone and password in the current admin login screen.
-2. Frontend calls `POST /api/v1/auth/login` with the WEB client context.
-3. Frontend stores the returned session tokens according to the current session policy and calls `GET /api/v1/auth/me`.
-4. Frontend loads only the workspace allowed for the user's role/permissions.
-5. Protected API calls use the access token; refresh rotates tokens through `POST /api/v1/auth/refresh`.
-6. Logout calls `POST /api/v1/auth/logout` and clears tokens, in-memory user state and cached data.
-7. Backend remains authoritative for role, permission and branch scope.
+The customer app now renders the verified customer catalogue endpoint as product cards with category/type, descriptions, pack variants, selling price, MRP and availability. The API contract returns a JSON list; the screen explicitly validates this shape and has loading, empty, error and retry states. The address-management screen now implements GET/POST/PUT/PATCH/DELETE using the backend AddressRequest fields, and is available from a dedicated Addresses tab. Address writes are scoped by the authenticated customer in the backend; the app does not submit customer IDs. Optional delivery-area ID and GPS coordinates are intentionally not invented and are left unset until an address/area selection capability is integrated.
 
-The current admin login is password-based and has no OTP challenge UI. Do not silently change this to OTP unless the product requirement explicitly calls for OTP on admin login.
+Implementation is committed on `feature/dairyos-mobile-apps`. Run TypeScript typecheck, Expo bundle, and live API tests for list/create/update/default/delete before marking it complete. An empty catalogue response should be resolved by configuring active products in admin, not by hardcoding sample products in the app.
 
-**Customer OTP sign-in**
-1. Customer enters a phone number.
-2. Frontend calls `POST /api/v1/auth/customer/otp/request`.
-3. Backend creates the OTP request and sends it through the configured sender.
-4. Customer enters the OTP; frontend calls `POST /api/v1/auth/customer/otp/verify`.
-5. Backend validates OTP expiry, attempt limits and customer account eligibility, then returns the authenticated session.
-6. Frontend loads the customer profile and enters the customer ordering/subscription experience.
 
-The backend endpoints exist, but the customer-facing OTP journey still needs its own frontend integration and end-to-end tests. The configured sender currently logs the OTP to the backend console as a development mock; this is not SMS delivery and is not production-ready.
+### Mobile API URL configuration correction
 
-**Staff and delivery-partner activation**
-1. Admin creates the staff/partner profile in an inactive state.
-2. Authorized admin triggers or resends the activation OTP.
-3. Staff/partner receives and verifies the OTP through the activation flow.
-4. The account completes required credential setup and becomes eligible for its role-specific application.
-5. Expiry, resend throttling, attempt limits, inactive/locked states and audit history must be verified.
+Both mobile `.env.example` files now include the `/api/v1` context path because the Axios client appends controller-relative paths such as `/customer/catalog/products` and `/customer/addresses`. For a physical Android device, replace the emulator host with the laptop's LAN IPv4 address while retaining port 8081 and `/api/v1`. The address screen is mounted directly under the pathless customer tabs group (there is no duplicate root-level address route).
 
-The activation backend foundation exists; complete and verify the frontend activation journey and replace the mock sender with a real SMS provider before production.
+## Delivery partner authentication update — 31 December 2026
 
-### Release acceptance sequence
-1. Pull current `master`; run `.\\mvnw.cmd test` and confirm the GitHub Actions Maven workflow.
-2. Verify Flyway migrations V15/V16 and PostgreSQL integration/concurrency behavior.
-3. Run frontend lint, typecheck and production build.
-4. Test admin login, `/auth/me`, refresh-token rotation, logout, 401/403 handling and OWNER/ADMIN/BRANCH_MANAGER access.
-5. Test customer OTP request/verify and staff/partner activation, including invalid, expired, throttled and resend cases.
-6. Test admin create/edit/status workflows for customers, staff, partners, products, inventory, procurement, orders, subscriptions, delivery and finance.
-7. Test end-to-end business loops: purchase receipt → inventory → order → delivery → ledger/payment; and subscription schedule → generated order → delivery.
-8. Verify real SMS, payment gateway signed webhooks and object-storage proof uploads in a staging environment.
-9. Verify production secrets, HTTPS/CORS, monitoring, backups, alerting, deployment and rollback.
-10. Mark release-ready only after the acceptance suite passes and all critical workflows are demonstrated.
+Delivery partners sign in to the mobile app with their registered phone number and OTP. The backend exposes dedicated `/api/v1/auth/delivery/otp/request` and `/api/v1/auth/delivery/otp/verify` endpoints, separate from customer OTP login. Only an existing ACTIVE DELIVERY user with the DELIVERY_PARTNER role may authenticate; public delivery-partner registration is not part of this flow. Successful verification returns the normal MOBILE token pair. The current SMS sender is a development mock, so production SMS integration and end-to-end verification remain required.
+The delivery app has an explicit root entry route: unauthenticated launches go to `/login`, while an existing local access token routes to the authenticated tab group. This client-side routing must still be validated alongside backend authorization on device.
 
-For the ordered and explicitly scoped outstanding work, use `02_remaining_modules.md`. For the implementation history and merged PR record, use `01_completed_so_far.md`.
 
+## Delivery OTP public security routes — 31 December 2026
+
+Confirmed and fixed the Spring Security authorization gap: `/api/v1/auth/delivery/otp/**` is now included in the existing public authentication matcher alongside customer OTP routes. This permits only the OTP request/verify HTTP routes to pass the URL authorization layer without an existing JWT; delivery account eligibility and OTP verification remain enforced by `AuthService`. All other routes continue to use the existing role rules and `.anyRequest().authenticated()`. Restart the backend and verify request + verify endpoints; run `./mvnw test` (or `mvnw.cmd test` on Windows).
+
+## Delivery-partner activation resend authorization alignment — 31 December 2026
+
+The backend intentionally restricts `POST /api/v1/admin/accounts/{id}/activation/resend` to OWNER and ADMIN via `@PreAuthorize`; BRANCH_MANAGER is not authorized for this account-level operation. The Delivery Partners UI now shows the Resend activation OTP action only to OWNER/ADMIN, matching the backend policy. This is a presentation guard only; backend authorization remains authoritative. Verify with OWNER/ADMIN (button visible and request succeeds) and BRANCH_MANAGER (button hidden; direct API request remains forbidden).
+
+
+## Delivery partner first-time activation flow — 31 December 2026
+
+1. Admin creates a delivery partner; account is PENDING/INACTIVE and has no password.
+2. Partner opens Delivery app and chooses **Activate account (first-time setup)**.
+3. Partner enters the registered 10-digit phone number. The app calls `POST /api/v1/auth/activation/request-otp` with `{ phone }`.
+4. Backend finds the account by phone, verifies it is `UserType.DELIVERY` and passes the existing activation eligibility checks, then creates an ACTIVATION-purpose OTP with expiry, attempt and request limits.
+5. Partner enters the OTP; app calls `POST /api/v1/auth/activation/verify-otp` with `{ phone, otp }`. Successful verification directly marks the account ACTIVE/ACTIVATED and consumes the activation OTP; the endpoint returns HTTP 204.
+6. Partner returns to normal login and uses the registered phone number with the separate delivery login OTP endpoints. Those endpoints remain restricted to ACTIVE delivery partners and issue the normal MOBILE token pair.
+
+Security: activation endpoints are public at the HTTP layer because the user has no session yet; service-level phone lookup, DELIVERY type, pending/inactive/no-password state, OTP hashing, expiry, attempt limits and request limits protect the operation. The delivery partner remains passwordless; activation OTP and delivery login OTP use separate purposes. The mock SMS sender logs the OTP locally; production SMS integration and full API/device tests remain outstanding.
+
+
+## Delivery partner OTP-only activation and login — 31 December 2026
+
+- Admin creates a DELIVERY_PARTNER account in PENDING/INACTIVE state.
+- Partner enters the registered phone number in the Delivery app and requests an activation OTP.
+- Backend sends/logs an ACTIVATION-purpose OTP with expiry, failed-attempt and request-rate limits.
+- Successful activation OTP verification immediately changes the account to ACTIVE/ACTIVATED. No password or activation token is used for the delivery-partner path. The existing activation-token/password-setting path remains available for STAFF accounts.
+- Partner signs in with a separate DELIVERY_LOGIN OTP. Only ACTIVE delivery users with the DELIVERY_PARTNER role can request/verify this login OTP.
+- Successful login issues the standard MOBILE access and refresh tokens.
+
+The app and backend must continue to distinguish activation OTP from login OTP. Keep the SMS mock clearly marked as development-only until a real provider is integrated.
+
+
+## Delivery-login OTP purpose and PostgreSQL constraint — 31 December 2026
+
+The delivery app's OTP login stores OTP requests with purpose `DELIVERY_LOGIN`. The PostgreSQL constraint on `otp_requests.purpose` must permit every value in the Java `OtpPurpose` enum. Flyway V17 updates the check constraint to allow LOGIN, DELIVERY_LOGIN, RESET and ACTIVATION. On deployment, ensure Flyway runs before testing delivery login; do not solve this by changing the delivery login purpose to generic LOGIN, because the separate purpose keeps activation/customer/delivery OTP flows isolated.
+
+## Delivery-partner mobile OTP confirmation — 31 December 2026
+
+For OTP-protected delivery stops, the partner starts the stop, the backend generates and sends a customer delivery OTP, and the partner enters that 4-digit OTP in the delivery app. The app submits it as `CompleteStopRequest.otp` to `POST /api/v1/delivery/stops/{id}/complete`. The backend validates the OTP and only then completes inventory/order/ledger reconciliation. The app change now supplies the required OTP field; live integration and device tests remain required. The development SMS sender still logs mock OTPs and must be replaced before production.
+
+
+## Customer ordering workflow implementation — 31 December 2026
+
+Implemented on `feature/dairyos-mobile-apps`:
+- Added a secure persistent customer cart keyed by product variant, with add-to-cart and quantity increment/decrement/removal.
+- Connected the product catalogue variant cards to the cart and added customer home/cart navigation.
+- Added authenticated `GET /api/v1/customer/delivery-options`, deriving the branch from the signed-in customer and returning only that branch's active delivery areas and delivery slots. It does not accept a client-supplied branch ID.
+- Customer address create/edit now requires selecting an active delivery area whose configured pincode list contains the entered pincode.
+- Added checkout for a saved address, delivery date, active slot and cart variants. It submits the backend's `PlaceOrderRequest` shape with the required `Idempotency-Key` header; prices, tax, stock reservation, cutoff and final totals remain server-authoritative.
+- Reworked order history to display item lines, totals, payment state and delivery status, and to cancel SCHEDULED orders with a refresh after success.
+
+**Verification is pending:** run `npm install` and `npm run typecheck` in `customer-app`; run `.\\mvnw.cmd test`; start PostgreSQL/backend and verify delivery options, address area/pincode validation, cart persistence, successful order creation, duplicate retry idempotency, stock-shortage rejection, cutoff rejection, order history and cancellation on an Android device. This is not yet a production-ready customer app. Online payment initiation/webhooks, subscription creation and management forms, wallet transaction UI, richer profile editing, and complete device/E2E verification remain outstanding. The checkout intentionally does not pretend to collect online payments; it uses the customer's configured billing mode.
+
+
+## Customer profile workflow
+
+1. The signed-in customer opens Profile; the app calls `GET /api/v1/customer/me` using the stored access token.
+2. The customer can edit full name and optional email. Phone number is displayed read-only because the backend self-profile update request does not permit phone changes.
+3. The app validates the required name and email format, then sends `PUT /api/v1/customer/me` with `{ fullName, email }`.
+4. On success, the response replaces the displayed profile; on failure, the app displays the API error and retains the edit form. Discard restores the last loaded/saved values.
+5. The profile screen links to address management and wallet/invoices and provides sign-out.
+
+Implementation is committed on `feature/dairyos-mobile-apps`; TypeScript, Expo bundle and real-device/API verification are still required. This workflow does not include SMS or online payment gateway integration.
+
+
+## Customer billing and ledger viewing workflow
+
+1. Customer opens Profile → Wallet & invoices.
+2. The app concurrently requests `GET /api/v1/customer/wallet`, `GET /api/v1/customer/transactions` and `GET /api/v1/customer/invoices` using the authenticated session.
+3. Wallet balance follows backend ledger semantics: positive balance is outstanding dues; negative balance represents wallet credit. The screen separately displays outstanding dues and wallet credit.
+4. Ledger entries show entry type, description, signed amount and timestamp. Invoices show invoice number, status, billing period, total, due date and available line items.
+5. The view is read-only. Payments and wallet top-ups remain recorded through existing authorized business workflows; no online payment gateway is part of this implementation.
+
+Implementation committed on `feature/dairyos-mobile-apps`; TypeScript, Expo bundle, live API and Android device verification remain pending.
+
+
+## Customer subscription management workflow
+
+1. Customer opens the Subscriptions tab. The app concurrently loads `GET /api/v1/customer/subscriptions`, `GET /api/v1/customer/addresses`, `GET /api/v1/customer/delivery-options` and `GET /api/v1/customer/catalog/products`.
+2. Create subscription filters saved addresses to those with a selected delivery area, and product variants to available variants belonging to products marked `isSubscribable`. The customer chooses a delivery slot, schedule type (DAILY, ALTERNATE_DAYS or WEEKDAYS), optional weekdays, start date, optional end date, variant and quantity.
+3. The app sends `POST /api/v1/customer/subscriptions` using the backend `CreateSubscriptionRequest` shape. The server verifies customer ownership, branch/slot match, serviceability, pincode, date rules, weekday validity and product subscribability.
+4. For an ACTIVE subscription, the customer can pause through `POST /{id}/pause` with `pausedFrom` and optional `pausedUntil`, skip a date through `POST /{id}/skips`, or change a variant quantity effective from a future/today date through `POST /{id}/items`.
+5. For a PAUSED subscription, the customer can resume through `POST /{id}/resume`. ACTIVE or PAUSED subscriptions can be cancelled through `POST /{id}/cancel`. After each successful mutation the app reloads the subscription list.
+6. The screen does not invent pricing or promise stock; backend validation and scheduled order generation remain authoritative. No online payment gateway or SMS integration is used by this workflow.
+
+Implementation committed on `feature/dairyos-mobile-apps`; run TypeScript check, Android Expo export and live API/device acceptance tests before marking verified.
+
+
+## Delivery partner run execution and history workflow
+
+1. The partner opens a run and the app loads GET /api/v1/delivery/runs/{id} and GET /api/v1/delivery/runs/{id}/pick-list. Both endpoints enforce that the authenticated partner owns the run.
+2. The partner starts a PLANNED/ASSIGNED run through POST /api/v1/delivery/runs/{id}/start, then starts each stop through POST /api/v1/delivery/stops/{id}/start.
+3. For a successful handoff, the partner enters the customer OTP and submits POST /api/v1/delivery/stops/{id}/complete. The server validates OTP and state transition.
+4. For a failed handoff, the partner submits a configured failureReasonId and optional note through POST /api/v1/delivery/stops/{id}/fail.
+5. For COD, the partner records the received amount through POST /api/v1/delivery/stops/{id}/collect-cash; backend ledger and ownership checks remain authoritative.
+6. Where an HTTPS proof URL already exists, the app can record PHOTO proof metadata through POST /api/v1/delivery/stops/{id}/proof. This is not a file upload; object-storage integration remains outstanding.
+7. History calls GET /api/v1/delivery/runs/history, which returns only runs assigned to the authenticated partner with delivery dates before today's Asia/Kolkata business date.
+
+Implementation committed on feature/dairyos-mobile-apps; backend tests, mobile typecheck, Android export and live device/API acceptance remain pending. No SMS or online payment gateway is included.
+
+
+## Delivery partner final operating flow (updated)
+
+1. Partner checks in from the shift dashboard and views today's assigned runs.
+2. Admin assigns a branch-matched active partner and dispatches/loads the run. The app intentionally does not let a partner start a PLANNED or ASSIGNED run; only `LOADED` can transition to `IN_PROGRESS`.
+3. Partner starts each stop. The server creates the delivery OTP for OTP-proof stops; the development OTP remains visible in backend logs. Partner confirms delivery with that OTP.
+4. If delivery fails, partner selects an active configured failure reason from `GET /api/v1/delivery/failure-reasons` and submits an optional note. The backend handles inventory return and order status.
+5. For delivered COD stops, the app records the exact order total through the cash-collection endpoint. Non-COD stops do not show COD collection.
+6. Partner views previous runs and outcomes in History. Authorized branch admin closes an IN_PROGRESS run through `POST /api/v1/admin/delivery-runs/{id}/close`; backend requires every stop resolved and every delivered COD order collected before saving deposited cash and variance.
+7. Photo/signature proof currently requires an HTTPS file URL and matching configured proof type. Actual capture/upload/storage is not yet implemented. Partial delivery/returns are also outstanding.
+
+Implementation committed on `feature/dairyos-mobile-apps`; backend tests, mobile typecheck, Android export and real-device/API acceptance are pending. SMS gateway and online payment gateway remain intentionally out of scope.
+
+## Admin delivery operations and cash reconciliation workflow
+
+1. An authorized admin opens Delivery Runs, enters a branch ID and delivery date, and loads the branch/date-scoped runs through `GET /api/v1/admin/delivery-runs`.
+2. If needed, the admin generates runs for a branch, date and slot through `POST /api/v1/admin/delivery-runs/generate`.
+3. The admin opens a run to inspect `GET /{id}` and its `GET /{id}/pick-list`, then assigns an eligible partner through `PUT /{id}/assign`.
+4. After assignment, the admin dispatches the loaded run through `POST /{id}/dispatch`.
+5. After the partner resolves all stops and records each required COD collection, the admin enters the physical cash deposit and closes the run through `POST /{id}/close` with `{ cashDeposited }`.
+6. The UI displays backend-calculated expected cash, deposited cash and variance. The backend rejects unresolved stops, missing COD collection, invalid lifecycle state, insufficient permissions or branch mismatch.
+
+The screen is committed on `feature/dairyos-mobile-apps`. Frontend build and live PostgreSQL-backed workflow verification are pending. It does not implement photo bytes upload, partial delivery quantities, SMS or online payment gateway flows.
+
+## Admin inventory operations workflow
+
+1. Admin opens Inventory and selects a branch (or leaves it blank to view the authorized business scope where supported).
+2. Stock balances show available, reserved and dispatched quantities, SKU/product and low-stock threshold.
+3. Transactions view loads the branch ledger and can be filtered by variant ID; reservations view shows active order-item reservations.
+4. Low-stock and seven-day expiry tabs surface operational alerts.
+5. A user with `STOCK_ADJUST` can record an inbound or outbound adjustment using branch ID, variant ID, positive quantity and mandatory reason. The backend enforces branch access and records the stock movement.
+
+The UI is committed on `feature/dairyos-mobile-apps`; frontend build and API acceptance are pending. Opening stock, wastage and transfer lifecycle still need dedicated UI workflows.
+
+
+## Mobile visual design system update — 31 December 2026
+
+The customer and delivery Expo apps now share a glass-inspired visual language but retain distinct identities. Customer uses a deep botanical-green and mint palette; Delivery uses midnight navy with electric-mint accents. Shared page shells use layered ambient glow, translucent surfaces, subtle borders, rounded inputs and buttons, high-contrast typography and pressed states. Both tab bars use compact icon-led active states. Customer home presents the fresh-dairy proposition and shortcuts to shopping, cart, subscriptions, orders and account; Delivery home presents shift attendance, live run metrics and assigned-run shortcuts. The refresh preserves the existing Expo Router paths, auth flow and API behavior. Customer catalogue/order history and delivery runs/run detail/history have also been given dark glass surfaces while preserving their existing API and workflow logic. Cart, checkout, subscriptions, addresses, billing and profile surfaces still need visual consistency work. TypeScript checks, Expo exports and Android visual/accessibility testing are required before calling the redesign verified.
+
+
+## Delivery profile and history update — 31 December 2026
+
+Delivery partner profile: load authenticated account, display name and registered phone, confirm sign-out, clear session and return to OTP login. Delivery history includes current and prior business dates; verify against live backend.
+
+
+## Unified validation workflow
+
+On pull requests and feature-branch pushes, GitHub Actions runs Maven tests, admin frontend build, and customer/delivery TypeScript checks plus Android Expo exports. The export API URL is a placeholder and is not a live backend connection. After CI passes, start PostgreSQL/backend, configure each mobile app with the laptop LAN API URL, and execute authenticated customer and delivery workflows on a device. Current package manifests declare Expo SDK 54; reconcile with the installed Expo Go version before device testing.
+
+
+## Navigation and initial-stock workflow
+
+Delivery partner selects Navigate to customer on a stop; the app opens a maps directions URL containing the stop address. Admin selects Initial stock in Inventory, enters branch, variant, positive quantity and mandatory audit reason; the existing adjustment endpoint records an ADJUSTMENT_IN with an Opening stock reason. This does not enforce one-time opening balances or replace a dedicated opening-stock operation.
+
+
+## Customer cart address and delivery-slot selection fix — 31 December 2026
+
+- Updated `customer-app/app/cart.tsx` so the local SecureStore cart is loaded and rendered independently of address and delivery-options API requests. A failure in either request no longer prevents cart items from appearing.
+- Address and delivery-slot requests now settle independently and surface their own error details. Available results remain usable even if the other endpoint fails.
+- Address and slot choices now use explicit radio-style selected indicators, numeric ID comparisons and accessibility radio state; slot times are rendered as `HH:mm` even when the API returns seconds.
+- Checkout continues to require a saved address with a delivery area and an active slot; no branch or slot is fabricated on the client.
+- **Verification pending:** run `npm run typecheck` in `customer-app`, restart the Expo app, and verify the authenticated `/customer/addresses` and `/customer/delivery-options` responses plus selecting an address and slot on device. If no slots are returned, configure an ACTIVE delivery slot for the customer's branch in Admin.
+
+
+## Admin delivery-slot management and PostgreSQL test fixtures — 1 January 2027
+
+- Added a dedicated Admin Delivery slots navigation item and /delivery-slots route, backed by the existing authenticated branch and delivery-slot APIs.
+- The screen selects an authorized branch, lists active and inactive slots, creates and edits delivery windows, and deactivates active slots. It exposes start/end times, order cutoff time and cutoff days before; backend authorization and validation remain authoritative.
+- Added scripts/seed_delivery_test_data.sql, a repeat-safe fixture script that creates two active test delivery areas (pincodes 400001 and 400002) and three active delivery slots (morning, midday and evening) for every ACTIVE branch. Existing branches and customers are not rewritten. Use one of the test pincodes when creating a customer address.
+- Existing sample catalogue fixtures are in scripts/seed_sample_catalog.sql; this delivery fixture complements them. A customer account must already exist and belong to an active branch to complete the customer checkout test.
+- Verification pending: run npm run build in frontend, apply the delivery fixture to dairy_db, then verify slot CRUD as OWNER/ADMIN/BRANCH_MANAGER and customer delivery-options/address/checkout with a customer attached to the same branch. No local build, API or Android test is claimed from this change.
+
+
+## Full development test-data setup — 1 January 2027
+
+From the repository root, run:
+
+\`\`\`powershell
+& "C:\Program Files\PostgreSQL\19\bin\psql.exe" -U postgres -d dairy_db -f "scripts\seed_full_test_data.sql"
+\`\`\`
+
+The script includes the sample catalogue and delivery fixtures, then raises available stock to at least 100 units for every active variant at every active branch. It creates expiry batches for expiry-tracked products and matching OPENING inventory transactions. It is repeat-safe and development-only.
+
+For customer checkout, sign in with an existing real customer account assigned to an active branch, save an address with pincode \`400001\` or \`400002\`, select a delivery slot from that same branch, and order an available variant. The script deliberately does not create users/passwords/OTP sessions or synthetic orders, payments, subscriptions, delivery runs, invoices or attendance; use the application workflows to generate those records and preserve their business invariants.
+
+After execution, inspect the final stock summary printed by the script. Do not consider the test data verified until the SQL completes successfully and the customer checkout is tested locally.
+
+
+## Frontend visual system and UI acceptance — 1 January 2027
+
+The three clients intentionally serve different users but follow clear visual rules:
+
+- **Admin web portal:** dark forest-green operations workspace; DM Sans for body/UI text and Manrope for display headings. Dense operational tables and controls must remain readable, with clear hierarchy, responsive overflow/filter behavior and visible keyboard focus.
+- **Customer app:** dark-green consumer experience, consistent across home, catalogue, cart, addresses, orders, subscriptions and profile. Use readable body copy, high-contrast form fields and selected states, and preserve safe-area/tab navigation.
+- **Delivery partner app:** dark-navy field-operations experience with mint action accents. Prioritize large, clear status and action labels, readable stop information, safe-area spacing and one-handed touch targets.
+- Keep each app's palette distinct where it communicates its role; do not force the admin, customer and delivery experiences into one identical color scheme.
+- Status-bar icons must contrast with the dark app surfaces. Interactive states must remain perceivable without relying on color alone. Respect reduced-motion and system text scaling.
+- A source-level visual pass increased admin typography/readability, aligned the customer cart/address/subscription surfaces to the customer theme, and corrected light status-bar icons on both mobile apps.
+- Acceptance requires admin build/lint, both mobile typechecks, and route-by-route responsive/device inspection. Until those checks are run, these changes are not considered visually or functionally verified.
+
+
+## Admin delivery scheduling flow — UI refinement 1 January 2027
+
+1. Admin opens **Deliveries** and chooses an active branch, delivery date and active delivery slot from backend-loaded selectors.
+2. Admin generates delivery runs for that branch/date/slot. The backend groups eligible scheduled orders according to its delivery-area rules; no eligible orders should be communicated as an empty state, not a successful-looking empty result.
+3. Admin opens a generated run, reviews its stops and pick list, then selects an active and activated delivery partner belonging to the same branch.
+4. Backend validates assignment and eligibility; after assignment, admin loads/dispatches the run according to the backend state machine.
+5. Delivery partner executes stops; run closure reconciles COD after backend stop/collection checks.
+
+The admin UI now loads branch/slot/partner choices from API data instead of requiring typed IDs and renders record details as labeled fields rather than raw JSON. Verify the real generated-run status, order eligibility, partner-area coverage and end-to-end delivery app handoff before considering this workflow complete. Backend remains authoritative for all state transitions.
+
+- A newly generated run starts in `PLANNED`. Admin assigns a partner while the run is `PLANNED` (or changes the partner while `ASSIGNED`); backend then transitions the run to `ASSIGNED`. The admin UI exposes assignment for these valid states when no partner is currently assigned.
+
+## Admin frontend build verification follow-up — 1 January 2027
+
+After pulling the Delivery Runs unused-import cleanup, run `npm run build` from `frontend/` (`tsc -b && vite build`). The previous build reported TS6133 for unused `useMemo`, `MapPin` and `Clock3` imports in `DeliveryRunsPage.tsx`; these imports have been removed. The build remains unverified until this command completes successfully.
+
+
+## Branch manager delivery-run authorization — 1 January 2027
+
+1. Flyway V18 inserts the `DELIVERY_MANAGE` permission into `role_permissions` for the existing `BRANCH_MANAGER` role, matching the role already permitted by the admin delivery controller.
+2. Restart the backend and allow Flyway to apply the migration.
+3. Sign out and sign in again: JWT permissions are embedded at login, so an existing access token will not gain the new permission automatically.
+4. Retry `POST /api/v1/admin/delivery-runs/generate`. The endpoint continues to enforce the admin role, delivery permission and branch-access checks.
+5. Verify with an authenticated `/api/v1/auth/me` request and an end-to-end generation test. Migration/API verification is pending; do not assume the fix is active until these steps pass.
+
+
+## Delivery-run generation troubleshooting and behavior — 1 January 2027
+
+1. Admin selects an authorized branch, delivery date and a slot belonging to that branch.
+2. Backend loads orders for the selected branch/date, narrows them to the selected slot and `SCHEDULED` status, excludes orders without a delivery-area assignment, and excludes orders already attached to a delivery stop.
+3. Eligible orders are grouped by delivery area and persisted as `PLANNED` runs with scheduled stops.
+4. If no order qualifies, the API now returns a validation error with counts for branch/date matches, slot matches, scheduled orders, missing delivery areas and orders already in runs. The Admin page displays that message instead of showing an ambiguous successful empty state.
+5. To create eligible test data, use the customer app or Admin order workflow to place an order for the same branch/date/slot and an address assigned to an active delivery area. The development seed scripts create catalogue, stock, areas and slots; they intentionally do not create fake customer orders.
+6. Verification remains pending until a real local scheduled order is generated into a run and the resulting stops are checked.
+
+## Delivery partner assigned-run visibility (2027-01-01)
+- Added authenticated `GET /api/v1/delivery/runs/assigned`, scoped to the logged-in delivery partner and returning their `ASSIGNED`, `LOADED`, and `IN_PROGRESS` runs across delivery dates.
+- Delivery app Home and Runs screens now use this active-assignment endpoint instead of only querying today's date. This prevents a valid assignment from being hidden by a date/time-zone mismatch.
+- Existing `/runs/today` and `/runs/history` endpoints remain available. The app still requires the partner to sign in with the account that Admin assigned.
+- Verification: source changes committed; local Maven/Expo builds and live-device API verification remain pending.
+
+
+## Delivery assigned-runs route conflict fix — 1 January 2027
+
+- The Delivery Partner app previously called `GET /api/v1/delivery/runs/assigned`. The running Spring MVC instance resolved the single-segment `assigned` suffix as the `{id}` path variable on `/runs/{id}`, then failed converting the string `assigned` to `Long`.
+- Changed the authenticated assigned-runs endpoint to `GET /api/v1/delivery/runs/assigned/list`, which cannot collide with the one-segment numeric run-detail route.
+- Updated both Delivery App Home and Runs screens to call the new endpoint. The endpoint continues to scope results to the authenticated delivery partner and returns ASSIGNED, LOADED and IN_PROGRESS runs.
+- Verification pending: pull the branch, restart Spring Boot and Expo with cache cleared, sign in as the assigned partner, and verify the endpoint returns 200 with the expected runs. No local build or device test is claimed.
+
+
+## Branch Manager delivery workspace and dispatch workflow — 1 January 2027
+
+1. Branch Manager opens **Deliveries** from the left navigation. The page uses the authenticated branch scope.
+2. Select the branch, date and active slot, then generate runs from eligible scheduled orders.
+3. Open a `PLANNED` run and assign an active, activated partner from the same branch. Backend assignment changes it to `ASSIGNED`.
+4. Open the `ASSIGNED` run and choose **Load & dispatch run**. The existing dispatch endpoint performs inventory dispatch checks and changes the run to `LOADED`.
+5. The Delivery Partner app can then start the `LOADED` run. After execution, the Branch Manager can close an `IN_PROGRESS` run and record deposited COD for backend reconciliation.
+6. If delivery actions are unavailable, verify Flyway V18 has applied and sign in again so the JWT includes `DELIVERY_MANAGE`. Backend permission and branch ownership checks remain authoritative.
+
+The Deliveries screen received responsive styling refinements and a clearer dispatch-ready state. Build and real PostgreSQL/mobile workflow verification remain pending.
+
+- The Deliveries workspace displays date-scoped operational counts for total, assigned, loaded and in-progress runs above the schedule table. Counts are derived from backend-returned runs and do not replace backend state validation.
+
+
+## Delivery operations order register — 1 January 2027
+
+The Branch Manager's **Deliveries** page now combines run operations with an order fulfilment register:
+
+1. Select branch/date/slot and generate runs from eligible scheduled orders.
+2. Assign an active branch partner, dispatch the run, and reconcile COD after all stops finish.
+3. Use the order register to filter SCHEDULED, ASSIGNED, OUT_FOR_DELIVERY, DELIVERED, FAILED and RETURNED orders.
+4. Open an order to inspect the saved item/quantity/unit-price/line-total snapshots, tax, delivery fee, discount and final total.
+5. Review the order status audit timeline with backend-recorded reasons and timestamps.
+
+The historical item prices are the amounts charged on that order. Product catalogue price-change history is a separate feature in Product management. Build and live API verification remain pending.
+
+
+## Delivery Partner order-level history and price workflow — 1 January 2027
+
+1. Partner opens **History** to see individual stops marked `DELIVERED` or `FAILED` across their past runs, with order number, run number, delivery date, order amount, payment mode and delivered timestamp/failure note.
+2. Partner selects a history row to open its run details. The stop displays the saved order item snapshots (name, quantity, charged unit price, tax percentage and line total), subtotal, tax, delivery fee, discount, payment status and final order total.
+3. The backend returns this summary only through the authenticated partner run endpoint after checking that the requested run belongs to the current partner. The mobile app does not use the broader Admin order endpoint.
+4. Verification remains pending: Maven tests, Delivery App TypeScript check, and live API/device tests for delivered/failed records, price reconciliation and cross-partner access.
+
+
+## Customer order history and billing workflow — 1 January 2027
+
+1. Customer opens **Orders** to view their own order list, delivery date, current status, payment mode/status and total amount.
+2. Customer expands **View full bill & order details** to inspect each saved item name, quantity, charged unit price, tax percentage, line total and delivered quantity.
+3. The bill summary displays subtotal, tax, delivery fee, discount and final total. These are the historical values saved when the order was placed, not today's catalogue price.
+4. Customer can cancel an order while its status is `SCHEDULED`, subject to the existing backend delivery-slot cutoff validation.
+5. The screen uses the authenticated customer orders endpoint, which scopes results to the logged-in customer. Typecheck and live-device verification remain pending.
+
+
+## Customer Orders TypeScript fix — 1 January 2027
+
+The customer Orders screen had two `link` properties in its `StyleSheet.create` object, which caused TypeScript `TS1117`. The redundant definition has been removed and the original padded mint link style retained. Pull the latest branch and run `npm run typecheck` from `customer-app`; verify the order list, full bill expansion and scheduled-order cancellation on device. Source correction is committed, but local compile/device acceptance remains pending.
+
+
+## Customer app glass-and-sprinkle visual refresh — 1 January 2027
+
+- Refreshed the shared customer page shell to a warm ivory canvas with forest-green typography, translucent white glass cards, soft ambient green/honey glow and small decorative sprinkle accents.
+- Updated the customer home hero and feature cards with a richer forest-green focal panel, warm honey CTA, layered orb detail and brighter glass surfaces.
+- Updated catalogue and order-history surfaces to the new light glass palette while retaining their existing product, pricing, order, billing and cancellation logic.
+- Updated cart, subscriptions and address palettes and the customer tab bar to match the same visual direction. Profile and billing inherit the shared Page/Card components.
+- Effects use React Native translucent surfaces, borders, elevation and decorative views; no new dependency or API contract is introduced. This is glass-inspired styling, not a platform blur filter.
+- Verification pending: run `npm run typecheck` in `customer-app`, then inspect every route on a physical Android device for text contrast, safe-area/tab overlap, scroll behavior and visual consistency. No successful build or device acceptance is claimed.
+
+
+## Customer Orders screen layout repair — 1 January 2027
+
+- Reworked `customer-app/app/(tabs)/orders.tsx` presentation while retaining the authenticated `/customer/orders` request, pull-to-refresh, expandable item/bill breakdown and scheduled-order cancellation action.
+- Delivery address snapshots are serialized JSON from the backend; the screen now parses known address fields into readable address lines and falls back to the original text if the snapshot is not JSON.
+- Rebuilt order cards with responsive metadata/status sections, clearer totals/payment state, explicit accessible pressable controls, and a larger bottom content inset so the floating tab bar does not cover the last order/actions.
+- Added safe numeric currency formatting and explicit loading, retry/error and empty states. No backend DTO, endpoint, authorization or order-state behavior was changed.
+- Verification pending: run `npm run typecheck` in `customer-app` and inspect the Orders tab with multiple orders, long addresses, expanded bills and the final card above the tab bar on Android. No local build or device verification is claimed.
+
+## Customer app — Home and Shop experience
+
+1. Customer opens Home and sees the DairyOS identity, product discovery, category shortcuts and a live selection of available catalogue items.
+2. Home loads active categories from `GET /api/v1/customer/catalog/categories` and products from `GET /api/v1/customer/catalog/products`; category selection deep-links to Shop.
+3. Shop searches product names, filters by category, sorts by available variant price and presents product imagery and selectable pack sizes.
+4. Adding a variant writes to the existing secure local cart; the cart count is refreshed when the screen regains focus. Checkout remains on the existing backend-priced order flow, which validates current price, stock and delivery eligibility.
+5. Product/category imagery is sourced from the catalogue `imageUrls` / `imageUrl` fields. Missing images use a local UI fallback; no product price or catalogue entry is hardcoded.
+
+The UI implementation does not itself verify catalogue completeness, image hosting, typecheck or device behavior. Those checks remain in `02_remaining_modules.md`.

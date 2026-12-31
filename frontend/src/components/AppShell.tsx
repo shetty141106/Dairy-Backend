@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
-import { Activity, Boxes, LayoutDashboard, LogOut, Menu, Milk, Search, Settings2, ShoppingBasket, Truck, Users, X, Wallet, UserCog, Handshake, ClipboardList, Package } from 'lucide-react'
+import { Activity, Boxes, LayoutDashboard, Clock3, LogOut, Menu, Milk, Search, Settings2, ShoppingBasket, Truck, Users, X, Wallet, UserCog, Handshake, ClipboardList, Package } from 'lucide-react'
 import { motion } from 'framer-motion'
 import type { User } from '../lib/auth'
 import { logout } from '../lib/auth'
@@ -9,7 +9,7 @@ import { logout } from '../lib/auth'
 const navGroups = [
   { label: 'WORKSPACE', items: [{ label: 'Overview', path: '/', icon: LayoutDashboard }, { label: 'Orders', path: '/orders', icon: ShoppingBasket }, { label: 'Subscriptions', path: '/subscriptions', icon: Activity }] },
   { label: 'MANAGEMENT', items: [{ label: 'Products', path: '/products', icon: Package }, { label: 'Categories', path: '/categories', icon: Boxes }, { label: 'Inventory', path: '/inventory', icon: Boxes }, { label: 'Customers', path: '/customers', icon: Users }, { label: 'Deliveries', path: '/deliveries', icon: Truck }, { label: 'Staff', path: '/staff', icon: UserCog }, { label: 'Delivery partners', path: '/partners', icon: Handshake }, { label: 'Suppliers', path: '/suppliers', icon: Users }, { label: 'Purchases', path: '/purchases', icon: ClipboardList }, { label: 'Finance', path: '/finance', icon: Wallet }] },
-  { label: 'CONFIGURATION', items: [{ label: 'Branches', path: '/branches', icon: Milk }, { label: 'Settings', path: '/settings', icon: Settings2 }] },
+  { label: 'CONFIGURATION', items: [{ label: 'Branches', path: '/branches', icon: Milk }, { label: 'Delivery slots', path: '/delivery-slots', icon: Clock3 }, { label: 'Settings', path: '/settings', icon: Settings2 }] },
 ]
 
 export default function AppShell({ user }: { user: User }) {

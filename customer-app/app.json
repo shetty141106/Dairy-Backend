@@ -1,0 +1,16 @@
+{
+  "expo": {
+    "name": "Dairy Customer",
+    "slug": "dairy-customer",
+    "scheme": "dairycustomer",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "plugins": [
+      "expo-router",
+      "expo-secure-store"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

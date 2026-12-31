@@ -114,6 +114,85 @@ public class AuthService {
     }
 
     @Transactional
+    public OtpSendResponse requestDeliveryPartnerOtp(OtpSendRequest req, String ip) {
+        String phone = req.phone().trim();
+        User user = userRepository.findByPhone(phone)
+                .orElseThrow(() -> new BusinessException(ErrorCode.UNAUTHORIZED,
+                        "No active delivery partner account found for this number"));
+        ensureDeliveryPartnerCanLogin(user);
+
+        Instant now = Instant.now();
+        long recentCount = otpRequestRepository.countByPhoneAndPurposeAndCreatedAtAfter(
+                phone, OtpPurpose.DELIVERY_LOGIN, now.minus(10, ChronoUnit.MINUTES));
+        if (recentCount >= MAX_OTP_RESENDS) {
+            throw new BusinessException(ErrorCode.CONFLICT,
+                    "Too many OTP requests. Please wait 10 minutes.");
+        }
+
+        otpRequestRepository.findTopByPhoneAndPurposeAndVerifiedAtIsNullOrderByCreatedAtDesc(
+                phone, OtpPurpose.DELIVERY_LOGIN).ifPresent(previous -> {
+            previous.setVerifiedAt(now);
+            otpRequestRepository.save(previous);
+        });
+
+        String rawOtp = String.format("%06d", random.nextInt(1_000_000));
+        OtpRequest otp = new OtpRequest();
+        otp.setPhone(phone);
+        otp.setPurpose(OtpPurpose.DELIVERY_LOGIN);
+        otp.setOtpHash(sha256(rawOtp));
+        otp.setExpiresAt(now.plus(OTP_EXPIRY_MINUTES, ChronoUnit.MINUTES));
+        otp.setIp(ip);
+        otpRequestRepository.save(otp);
+
+        // Development mock sender. Replace with the configured SMS provider before production.
+        log.info("[MOCK SMS] Delivery partner login OTP for {}: {}", phone, rawOtp);
+        return new OtpSendResponse("OTP sent successfully", OTP_EXPIRY_MINUTES * 60L);
+    }
+
+    @Transactional(noRollbackFor = BusinessException.class)
+    public AuthResponse verifyDeliveryPartnerOtp(OtpVerifyRequest req) {
+        String phone = req.phone().trim();
+        User user = userRepository.findByPhone(phone)
+                .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_OTP));
+        ensureDeliveryPartnerCanLogin(user);
+
+        OtpRequest otp = otpRequestRepository
+                .findTopByPhoneAndPurposeAndVerifiedAtIsNullOrderByCreatedAtDesc(
+                        phone, OtpPurpose.DELIVERY_LOGIN)
+                .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_OTP));
+
+        Instant now = Instant.now();
+        if (!otp.getExpiresAt().isAfter(now) || otp.getAttempts() >= MAX_OTP_ATTEMPTS) {
+            throw new BusinessException(ErrorCode.INVALID_OTP);
+        }
+        if (!otp.getOtpHash().equals(sha256(req.otp()))) {
+            otp.setAttempts(otp.getAttempts() + 1);
+            otpRequestRepository.save(otp);
+            throw new BusinessException(ErrorCode.INVALID_OTP);
+        }
+
+        otp.setVerifiedAt(now);
+        otpRequestRepository.save(otp);
+        user.setLastLoginAt(now);
+        user.setFailedAttempts(0);
+        user.setLockedUntil(null);
+        user = userRepository.save(user);
+
+        return issueTokens(user, "MOBILE", req.deviceInfo(), UUID.randomUUID(), false);
+    }
+
+    private void ensureDeliveryPartnerCanLogin(User user) {
+        boolean hasDeliveryRole = user.getRoles().stream()
+                .anyMatch(role -> "DELIVERY_PARTNER".equals(role.getCode()));
+        if (user.getUserType() != UserType.DELIVERY
+                || !hasDeliveryRole
+                || user.getStatus() != UserStatus.ACTIVE) {
+            throw new BusinessException(ErrorCode.UNAUTHORIZED,
+                    "This account is not an active delivery partner");
+        }
+    }
+
+    @Transactional
     public AuthResponse verifyCustomerOtp(OtpVerifyRequest req) {
         String phone = req.phone().trim();
         OtpRequest otp = otpRequestRepository
