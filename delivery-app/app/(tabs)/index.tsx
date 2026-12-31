@@ -4,7 +4,7 @@ import {useFocusEffect,router} from 'expo-router';
 import {api,errorMessage} from '../../lib/api';
 const green='#a7f3d0',ink='#f3f7ff',muted='#9aacc4';
 export default function Home(){const [attendance,setAttendance]=React.useState<any>(null),[runs,setRuns]=React.useState<any[]>([]),[loading,setLoading]=React.useState(true),[error,setError]=React.useState(''),[busy,setBusy]=React.useState(false);
-const load=React.useCallback(async()=>{setError('');try{const [a,r]=await Promise.all([api.get('/delivery/attendance/today'),api.get('/delivery/runs/today')]);setAttendance(a.data);setRuns(Array.isArray(r.data)?r.data:[]);}catch(e){setError(errorMessage(e));}finally{setLoading(false);}},[]);
+const load=React.useCallback(async()=>{setError('');try{const [a,r]=await Promise.all([api.get('/delivery/attendance/today'),api.get('/delivery/runs/assigned')]);setAttendance(a.data);setRuns(Array.isArray(r.data)?r.data:[]);}catch(e){setError(errorMessage(e));}finally{setLoading(false);}},[]);
 useFocusEffect(React.useCallback(()=>{void load();},[load]));
 const attendanceAction=async(action:string)=>{setBusy(true);try{await api.post('/delivery/attendance/'+action,{});Alert.alert('Attendance updated',action==='check-in'?'Your shift has started.':'Your shift has ended.');await load();}catch(e){Alert.alert('Unable to update',errorMessage(e));}finally{setBusy(false);}};
 const active=runs.filter(x=>['LOADED','IN_PROGRESS'].includes(x.status)).length,done=runs.reduce((n,x)=>n+(x.stops||[]).filter((s:any)=>['DELIVERED','FAILED'].includes(s.status)).length,0),total=runs.reduce((n,x)=>n+(x.stops||[]).length,0);
