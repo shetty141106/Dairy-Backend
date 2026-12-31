@@ -596,3 +596,14 @@ Implementation committed on feature/dairyos-mobile-apps; backend tests, mobile t
 7. Photo/signature proof currently requires an HTTPS file URL and matching configured proof type. Actual capture/upload/storage is not yet implemented. Partial delivery/returns are also outstanding.
 
 Implementation committed on `feature/dairyos-mobile-apps`; backend tests, mobile typecheck, Android export and real-device/API acceptance are pending. SMS gateway and online payment gateway remain intentionally out of scope.
+
+## Admin delivery operations and cash reconciliation workflow
+
+1. An authorized admin opens Delivery Runs, enters a branch ID and delivery date, and loads the branch/date-scoped runs through `GET /api/v1/admin/delivery-runs`.
+2. If needed, the admin generates runs for a branch, date and slot through `POST /api/v1/admin/delivery-runs/generate`.
+3. The admin opens a run to inspect `GET /{id}` and its `GET /{id}/pick-list`, then assigns an eligible partner through `PUT /{id}/assign`.
+4. After assignment, the admin dispatches the loaded run through `POST /{id}/dispatch`.
+5. After the partner resolves all stops and records each required COD collection, the admin enters the physical cash deposit and closes the run through `POST /{id}/close` with `{ cashDeposited }`.
+6. The UI displays backend-calculated expected cash, deposited cash and variance. The backend rejects unresolved stops, missing COD collection, invalid lifecycle state, insufficient permissions or branch mismatch.
+
+The screen is committed on `feature/dairyos-mobile-apps`. Frontend build and live PostgreSQL-backed workflow verification are pending. It does not implement photo bytes upload, partial delivery quantities, SMS or online payment gateway flows.
