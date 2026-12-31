@@ -23,7 +23,7 @@ public interface DeliveryPartnerRepository extends JpaRepository<DeliveryPartner
             where (:branchId is null or b.id = :branchId)
               and (:status is null or dp.status = :status)
               and (:areaId is null or a.id = :areaId)
-              and (:search is null
+              and (:search = ''
                    or lower(u.fullName) like lower(concat('%', :search, '%'))
                    or lower(u.phone) like lower(concat('%', :search, '%'))
                    or lower(coalesce(u.email, '')) like lower(concat('%', :search, '%'))
