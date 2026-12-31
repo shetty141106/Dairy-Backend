@@ -449,3 +449,14 @@ Implemented on `feature/dairyos-mobile-apps`:
 - Added client-side required-name and optional-email validation, save/loading states, API error display, refresh, address/wallet navigation and sign-out.
 
 Verification remains pending: run customer-app TypeScript typecheck and Expo bundle; verify profile read/update, invalid email rejection, persistence after app restart, and read-only phone behavior with a CUSTOMER account on Android.
+
+
+## Customer mobile billing overview — 31 December 2026
+
+Implemented on `feature/dairyos-mobile-apps`:
+- Replaced the invoice-only placeholder with a customer billing screen backed by the existing `GET /api/v1/customer/wallet`, `GET /api/v1/customer/transactions` and `GET /api/v1/customer/invoices` endpoints.
+- Displays account balance, outstanding dues and wallet credit using the backend's signed-balance semantics (positive means dues; negative means credit).
+- Displays ledger activity and invoice metadata, totals, due dates and line items with loading, retry, empty and error states.
+- This is a read-only customer billing view. It does not add wallet top-up, payment collection or an online payment gateway.
+
+Verification pending: TypeScript typecheck, Expo bundle, and live CUSTOMER API/device checks for wallet summary, transactions, invoice detail rendering, empty states and API failures.
