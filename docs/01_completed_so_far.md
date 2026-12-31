@@ -345,3 +345,8 @@ The first blank-string change did not eliminate PostgreSQL's `lower(bytea)` erro
 ## Delivery-partner search PostgreSQL parameter typing — follow-up fix — 31 December 2026
 
 The first blank-string workaround did not fully resolve PostgreSQL's `lower(bytea)` error: Hibernate still generated SQL concatenation and `lower()` around the bound search parameter. The delivery-partner list now normalizes the search term to lowercase in Java and passes one complete non-null `%term%` pattern. JPQL compares lowercased user/profile columns directly with `:searchPattern`, including email, vehicle number and license number. Empty search uses an empty string and bypasses text matching. Rebuild/restart the backend and verify the authenticated delivery-partner list against PostgreSQL; do not mark it verified until that request and the Maven suite pass.
+
+
+## Delivery-partner pagination and sorting query fix — 31 December 2026
+
+The delivery-partner list query no longer joins the many-to-many `areas` collection or uses `SELECT DISTINCT`. Area filtering is expressed as a correlated `EXISTS` subquery, preventing duplicate root rows while allowing PostgreSQL to sort the paginated results by the associated user's `fullName`. Run the Maven suite and verify list requests with and without an area filter against PostgreSQL before marking this regression verified.
