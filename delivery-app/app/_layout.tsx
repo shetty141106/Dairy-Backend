@@ -1,5 +1,3 @@
-import {Stack} from 'expo-router';
-import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
-import {StatusBar} from 'expo-status-bar';
+import React from 'react';import {Stack,useRouter,useSegments} from 'expo-router';import {QueryClient,QueryClientProvider} from '@tanstack/react-query';import {StatusBar} from 'expo-status-bar';import * as SecureStore from 'expo-secure-store';
 const client=new QueryClient();
-export default function Root(){return <QueryClientProvider client={client}><StatusBar style="dark"/><Stack screenOptions={{headerShown:false}}/></QueryClientProvider>;}
+export default function Root(){const router=useRouter();const segments=useSegments();React.useEffect(()=>{let active=true;void SecureStore.getItemAsync('accessToken').then(t=>{if(active&&!t&&(segments as string[])[0]!=='login')router.replace('/login');});return()=>{active=false;};},[segments.join('/')]);return <QueryClientProvider client={client}><StatusBar style="dark"/><Stack screenOptions={{headerShown:false}}/></QueryClientProvider>;}
