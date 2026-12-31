@@ -305,3 +305,8 @@ Frontend logout redirect-loop fix — 31 December 2026
 - `AppShell` dispatches a centralized `dairyos:logout` event after attempting server logout; the app-level listener clears session state and navigates to `/login`.
 - The same app-level session termination handler is used for refresh-token failure (`dairyos:unauthorized`).
 - Committed on `feature/dairyos-frontend-foundation`. Local build, browser logout/login regression test and live API verification are still required; do not mark the fix verified until those pass.
+
+
+## Delivery Partners frontend — 31 December 2026
+
+A dedicated React Delivery Partners workspace has been added on `feature/dairyos-frontend-foundation`. It replaces the generic admin CRUD screen with a searchable, paginated partner roster, branch/status filters, account and operational status visibility, partner detail drawer, profile editing, branch transfer (OWNER/ADMIN only), delivery-area assignment, status updates and activation OTP resend. The create flow loads branches and branch-specific delivery areas from the backend and submits the documented create DTO. The UI uses live API data only; backend role, permission and branch checks remain authoritative. Build and end-to-end verification are still required after pulling the branch.
