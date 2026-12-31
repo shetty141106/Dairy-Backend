@@ -23,7 +23,7 @@ export default function DeliveryPartnersPage({user}:{user:User}) {
  const [form,setForm]=useState<FormState>(blank),[error,setError]=useState(''),[notice,setNotice]=useState('')
  const list=useQuery({queryKey:['delivery-partners',search,branch,status,page],queryFn:async()=>(await api.get<PageData>('/api/v1/admin/delivery-partners',{params:{search:search||undefined,branchId:branch||undefined,status:status||undefined,page,size:10,sort:'user.fullName,asc'}})).data})
  const branches=useQuery({queryKey:['partner-branches'],queryFn:async()=>(await api.get<Branch[]>('/api/v1/admin/branches')).data})
- const branchForAreas=selected?String(detail.data?.branchId??selected.branchId):form.branchId
+ const branchForAreas=selected?String(selected.branchId):form.branchId
  const areas=useQuery({queryKey:['partner-areas',branchForAreas],queryFn:async()=>(await api.get<Area[]>('/api/v1/admin/delivery-areas',{params:{branchId:branchForAreas}})).data,enabled:Boolean(branchForAreas)})
  const detail=useQuery({queryKey:['partner-detail',selected?.userId],queryFn:async()=>(await api.get<Partner>('/api/v1/admin/delivery-partners/'+selected!.userId)).data,enabled:Boolean(selected)})
  const rows=list.data?.content||[], total=list.data?.totalElements??rows.length, pages=list.data?.totalPages??1
