@@ -1,0 +1,2 @@
+import {Tabs} from 'expo-router';
+export default function TabsLayout(){return <Tabs screenOptions={{headerShown:false,tabBarActiveTintColor:'#176b46'}}><Tabs.Screen name="index" options={{title:"Home"}}/><Tabs.Screen name="products" options={{title:"Products"}}/><Tabs.Screen name="orders" options={{title:"Orders"}}/><Tabs.Screen name="subscriptions" options={{title:"Subscriptions"}}/><Tabs.Screen name="profile" options={{title:"Profile"}}/></Tabs>}
