@@ -81,12 +81,12 @@ Known capabilities:
 **PR #4 — merged**  
 **Branch:** `feature/module-2.3-account-activation`
 
-The proposed implementation covers:
+The account-activation implementation covers:
 - OTP-based activation for staff and delivery partner accounts.
-- Password setup after successful verification.
+- Delivery partners become ACTIVE/ACTIVATED immediately after successful activation OTP verification; no password is created or required for delivery-app access.
 - Admin-triggered OTP resend.
 - OTP expiry, attempt limits and rate limits.
-- Hashed OTP/token handling and activation-state migration.
+- Hashed OTP handling and activation-state migration.
 
 **Integration limitation:** the recorded implementation uses a mock SMS sender and logs the OTP for development. A real SMS provider must be integrated and secrets must not be logged before production use.
 
@@ -408,3 +408,10 @@ The backend intentionally restricts `POST /api/v1/admin/accounts/{id}/activation
 ## Delivery partner self-service account activation — 31 December 2026
 
 The delivery app now has a first-time activation path separate from login. The public `POST /api/v1/auth/activation/request-otp` endpoint accepts the registered phone number, looks up the account, and permits only pending/inactive DELIVERY accounts through the existing activation eligibility checks. The partner verifies the activation OTP using `/verify-otp`, then sets a password using `/set-password`; successful password setup changes the account to ACTIVE/ACTIVATED. The existing `POST /api/v1/auth/delivery/otp/request` and `/verify` remain login-only and still require an active delivery partner. Activation OTP delivery remains a development mock printed in the backend console; real SMS integration and end-to-end tests are outstanding.
+
+
+## Delivery partner activation — OTP-only completion — 31 December 2026
+
+The delivery partner first-time activation journey is now passwordless. The partner enters the registered mobile number, requests an ACTIVATION-purpose OTP, and submits it to `POST /api/v1/auth/activation/verify-otp`. Successful verification directly changes the user to ACTIVE/ACTIVATED and consumes the OTP. The endpoint returns HTTP 204; no activation token or password setup is involved. The app then returns the partner to normal delivery login, which uses the separate DELIVERY_LOGIN OTP purpose and issues the standard MOBILE access/refresh tokens only for an active DELIVERY user with the DELIVERY_PARTNER role. The account remains without a password hash; password-based login is not part of the delivery-partner mobile journey.
+
+Verification is still required: run the Maven test suite, delivery-app TypeScript typecheck and Expo build, then test activation and subsequent OTP login against a pending delivery-partner account. The SMS sender remains a development mock that logs OTPs in the backend console.
