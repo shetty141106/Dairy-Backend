@@ -523,3 +523,16 @@ The delivery app's OTP login stores OTP requests with purpose `DELIVERY_LOGIN`. 
 ## Delivery-partner mobile OTP confirmation — 31 December 2026
 
 For OTP-protected delivery stops, the partner starts the stop, the backend generates and sends a customer delivery OTP, and the partner enters that 4-digit OTP in the delivery app. The app submits it as `CompleteStopRequest.otp` to `POST /api/v1/delivery/stops/{id}/complete`. The backend validates the OTP and only then completes inventory/order/ledger reconciliation. The app change now supplies the required OTP field; live integration and device tests remain required. The development SMS sender still logs mock OTPs and must be replaced before production.
+
+
+## Customer ordering workflow implementation — 31 December 2026
+
+Implemented on `feature/dairyos-mobile-apps`:
+- Added a secure persistent customer cart keyed by product variant, with add-to-cart and quantity increment/decrement/removal.
+- Connected the product catalogue variant cards to the cart and added customer home/cart navigation.
+- Added authenticated `GET /api/v1/customer/delivery-options`, deriving the branch from the signed-in customer and returning only that branch's active delivery areas and delivery slots. It does not accept a client-supplied branch ID.
+- Customer address create/edit now requires selecting an active delivery area whose configured pincode list contains the entered pincode.
+- Added checkout for a saved address, delivery date, active slot and cart variants. It submits the backend's `PlaceOrderRequest` shape with the required `Idempotency-Key` header; prices, tax, stock reservation, cutoff and final totals remain server-authoritative.
+- Reworked order history to display item lines, totals, payment state and delivery status, and to cancel SCHEDULED orders with a refresh after success.
+
+**Verification is pending:** run `npm install` and `npm run typecheck` in `customer-app`; run `.\\mvnw.cmd test`; start PostgreSQL/backend and verify delivery options, address area/pincode validation, cart persistence, successful order creation, duplicate retry idempotency, stock-shortage rejection, cutoff rejection, order history and cancellation on an Android device. This is not yet a production-ready customer app. Online payment initiation/webhooks, subscription creation and management forms, wallet transaction UI, richer profile editing, and complete device/E2E verification remain outstanding. The checkout intentionally does not pretend to collect online payments; it uses the customer's configured billing mode.
