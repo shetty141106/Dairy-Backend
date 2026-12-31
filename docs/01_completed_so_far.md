@@ -524,3 +524,8 @@ Verification pending: run backend tests and delivery-app typecheck/Android Expo 
 ## Delivery profile and history update — 31 December 2026
 
 Delivery profile visual polish: added account card, registered phone display, sign-out confirmation and loading feedback. Delivery history backend now includes today and earlier runs.
+
+
+## Unified validation workflow
+
+Added `.github/workflows/dairyos-validation.yml` on the mobile feature branch. It runs Java 21 Maven tests, admin frontend build, and separate customer/delivery TypeScript and Android Expo export jobs. The mobile export uses a placeholder API URL for bundling only; it does not verify live API behavior. Dependency installation uses npm install because lockfile availability has not been verified. Workflow results are pending; no pass is claimed.
