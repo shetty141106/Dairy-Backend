@@ -185,3 +185,15 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* Minimum readable text size for dense operational controls and metadata */
+.page-content :where(label, small, th, td, button, input, select, textarea, p, span, a) {
+  font-size: max(11px, .82em);
+}
+.page-content :where(button, input, select, textarea) { min-height: 34px; }
+.page-content :where(th) { white-space: nowrap; }
+@media (max-width: 760px) {
+  .page-content :where(label, small, th, td, button, input, select, textarea, p, span, a) {
+    font-size: max(11px, .86em);
+  }
+}
