@@ -627,3 +627,8 @@ The customer and delivery Expo apps now share a glass-inspired visual language b
 ## Delivery profile and history update — 31 December 2026
 
 Delivery partner profile: load authenticated account, display name and registered phone, confirm sign-out, clear session and return to OTP login. Delivery history includes current and prior business dates; verify against live backend.
+
+
+## Unified validation workflow
+
+On pull requests and feature-branch pushes, GitHub Actions runs Maven tests, admin frontend build, and customer/delivery TypeScript checks plus Android Expo exports. The export API URL is a placeholder and is not a live backend connection. After CI passes, start PostgreSQL/backend, configure each mobile app with the laptop LAN API URL, and execute authenticated customer and delivery workflows on a device. Current package manifests declare Expo SDK 54; reconcile with the installed Expo Go version before device testing.
