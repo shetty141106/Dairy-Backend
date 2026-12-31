@@ -657,3 +657,13 @@ A source-level visual audit covered the React admin portal and the shared/naviga
 
 - Removed the duplicate `link` key from `StyleSheet.create` in `customer-app/app/(tabs)/orders.tsx`. The existing link style (mint text, bold weight and vertical padding) is retained; the redundant second definition was removed.
 - The reported `TS1117` duplicate-property error is addressed in source. Re-run `npm run typecheck` from `customer-app`; no successful local typecheck or device verification is claimed until that command completes.
+
+
+## Customer app glass-and-sprinkle visual refresh — 1 January 2027
+
+- Refreshed the shared customer page shell to a warm ivory canvas with forest-green typography, translucent white glass cards, soft ambient green/honey glow and small decorative sprinkle accents.
+- Updated the customer home hero and feature cards with a richer forest-green focal panel, warm honey CTA, layered orb detail and brighter glass surfaces.
+- Updated catalogue and order-history surfaces to the new light glass palette while retaining their existing product, pricing, order, billing and cancellation logic.
+- Updated cart, subscriptions and address palettes and the customer tab bar to match the same visual direction. Profile and billing inherit the shared Page/Card components.
+- Effects use React Native translucent surfaces, borders, elevation and decorative views; no new dependency or API contract is introduced. This is glass-inspired styling, not a platform blur filter.
+- Verification pending: run `npm run typecheck` in `customer-app`, then inspect every route on a physical Android device for text contrast, safe-area/tab overlap, scroll behavior and visual consistency. No successful build or device acceptance is claimed.
