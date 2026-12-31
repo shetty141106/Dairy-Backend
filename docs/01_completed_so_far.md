@@ -561,3 +561,15 @@ Delivery run details now offer a maps navigation action using the stop address a
 - Stock additions create expiry batches for expiry-tracked products, update \`stock_balances\`, and append matching \`OPENING\` rows to \`inventory_transactions\`. Only the missing quantity is added; reruns do not repeatedly add another 100 units.
 - It does not create fake login accounts or fabricate orders, payments, subscriptions, delivery runs, invoices or attendance. Those records must be created through the corresponding app/API workflows so authentication, inventory reservation, ledger and lifecycle rules remain valid.
 - Verification is pending until the user runs the script against the local \`dairy_db\` and checks the final stock summary. This is development-only seed data, not production data.
+
+
+## Frontend visual-system audit and corrections — 1 January 2027
+
+A source-level visual audit covered the React admin portal and the shared/navigation and representative screens of both Expo apps.
+
+- Admin: retained the existing DM Sans body / Manrope heading pairing and dark forest-green brand. Increased the base and common navigation, page heading, table, form and metadata type scales; added a minimum readable size for dense page controls, more consistent content spacing, mobile filter/table behavior and visible keyboard focus treatment. Corrected two malformed hex color values in the stylesheet.
+- Customer app: standardized the previously mixed light and dark cart, address and subscription screens to the established dark-green customer theme, matching the home, catalogue, order and tab-navigation surfaces.
+- Customer and delivery apps: corrected Android status-bar icon contrast to light icons on their dark screen backgrounds.
+- Delivery partner app: retained its distinct dark-navy field-operations theme; its shared components and tab navigation already use that palette consistently.
+- Scope is presentation only; API routes, authentication, checkout rules, stock rules and delivery workflows were not intentionally changed.
+- **Verification pending:** run the admin production build and lint, both Expo TypeScript checks, and inspect all routes on desktop, narrow mobile and a physical Android device. This was a source review, not a browser screenshot or device visual QA; no build or device pass is claimed.
