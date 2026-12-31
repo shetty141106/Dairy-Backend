@@ -612,3 +612,8 @@ Still to add to the admin inventory UI: opening-stock entry, wastage form with b
 ## Delivery profile and history update — 31 December 2026
 
 Delivery profile polish implemented; Android/typecheck verification remains pending. Delivery history now includes today's runs; verify live API and device. Partial delivery, returns, actual proof upload and end-to-end testing remain open.
+
+
+## Unified validation workflow — outstanding verification
+
+A GitHub Actions workflow now covers backend Maven tests, admin build, both mobile TypeScript checks and Android Expo exports. Confirm its first run and resolve failures. Live PostgreSQL integration/concurrency tests, role/ownership checks, physical Android acceptance and production deployment remain outstanding. Mobile manifests currently declare Expo SDK 54; the user's installed Expo Go reported SDK 58, so dependency alignment must be resolved and tested before device acceptance. Do not mark the product complete based on bundle checks alone.
