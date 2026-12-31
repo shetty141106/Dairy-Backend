@@ -2,7 +2,7 @@ import React from 'react';
 import {ActivityIndicator,Alert,Pressable,ScrollView,StyleSheet,Text,TextInput,View} from 'react-native';
 import {useFocusEffect,router} from 'expo-router';
 import {api,errorMessage} from '../lib/api';
-import {CartItem,readCart,changeCartQuantity,clearCart} from '../lib/cart';
+import {readCart,changeCartQuantity,clearCart, type CartItem} from '../lib/cart';
 
 type Address={id:number;label:string;line1:string;line2?:string;landmark?:string;city:string;pincode:string;deliveryAreaId:number|null;isDefault:boolean};
 type Slot={id:number;name:string;startTime:string;endTime:string;cutoffTime:string;cutoffDaysBefore:number};
