@@ -315,3 +315,8 @@ A dedicated React Delivery Partners workspace has been added on `feature/dairyos
 ## Delivery-partner roster sorting fix — 31 December 2026
 
 The admin Delivery Partners screen now requests sorting by `user.fullName` rather than `fullName`. A delivery partner's display name is stored on the associated `User` entity; `DeliveryPartner` has no `fullName` attribute. The previous root-entity sort generated invalid JPQL (`dp.fullName`) and caused the roster endpoint to fail after authentication had succeeded. The source change is committed; local API verification and a Maven/frontend build remain pending.
+
+
+## Delivery-partner search null-parameter regression fix — 31 December 2026
+
+The delivery-partner roster search now normalizes a missing or blank search term to an empty string and the JPQL predicate checks for an empty string instead of testing a nullable String parameter with `:search is null`. This keeps the parameter typed as text in PostgreSQL and prevents Hibernate/PostgreSQL from treating a null search bind as `bytea`, which caused `function lower(bytea) does not exist`. Search terms continue to match partner name, phone, email, vehicle number and license number. Run Maven tests and verify the authenticated list endpoint with no search term and with a non-empty search term before marking this regression verified.
