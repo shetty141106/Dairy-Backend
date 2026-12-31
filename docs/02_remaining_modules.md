@@ -647,3 +647,15 @@ Implemented delivery stop maps navigation, pull-to-refresh feedback and admin in
 - Added \`scripts/seed_full_test_data.sql\` to seed sample products, delivery areas/slots and bring active variants at active branches to at least 100 available units, with expiry batches and opening inventory ledger rows where applicable.
 - Still requires local execution and verification against PostgreSQL. Customer checkout must use a real authenticated customer assigned to the same branch and an address pincode covered by that branch's active delivery area (fixture pincodes: \`400001\`, \`400002\`).
 - Authenticated users and transactional records (orders, subscriptions, delivery runs/stops, payments, invoices, attendance) remain to be created and tested through their application workflows; the seed intentionally does not insert fake transaction history.
+
+
+## Frontend visual quality and release verification — 1 January 2027
+
+Source-level design corrections have been applied to the admin web portal and both Expo apps. The remaining work is verification and any route-specific refinements found during real rendering:
+
+1. Run `npm run build` and `npm run lint` in `frontend`.
+2. Run `npm run typecheck` in both `customer-app` and `delivery-app`.
+3. Inspect every admin route at desktop/tablet/mobile widths; check table overflow, drawers, forms, empty/error/loading states and keyboard focus.
+4. Inspect every customer and delivery route on Android; verify safe areas, status-bar contrast, tab navigation, keyboard behavior, long content and touch targets.
+5. Check text scaling/accessibility, contrast and reduced-motion behavior. Confirm no clipping at narrow widths and larger system font settings.
+6. Only after visual and functional acceptance should the frontend be described as visually verified. The current changes are source-level refinements; no build, emulator or physical-device result is claimed.
