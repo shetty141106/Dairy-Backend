@@ -393,3 +393,4 @@ Both mobile `.env.example` files now include the `/api/v1` context path because 
 - Successful verification issues the standard MOBILE access/refresh token pair. Failed OTP attempts are persisted.
 - Delivery Expo app now requests and verifies OTP rather than asking for a password.
 - SMS remains the existing development mock (OTP logged by backend); real SMS provider integration and backend/mobile tests are still pending. Do not treat this as production-ready until verified.
+- Added a delivery-app root entry route (`app/index.tsx`) so cold launches route to the login screen when no access token exists, or the tabs when a session exists.
