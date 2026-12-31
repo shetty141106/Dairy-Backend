@@ -446,3 +446,8 @@ The staff list must normalize an absent or blank search query to an empty String
 ## Staff search PostgreSQL parameter typing — follow-up fix
 
 The first blank-string change did not eliminate PostgreSQL's `lower(bytea)` error because Hibernate still generated a concatenation expression around the bound search parameter. The staff search now lowercases the search text in Java and passes a complete `%term%` pattern as one non-null String parameter. JPQL compares each lowercased database field directly with `:searchPattern`; it no longer applies SQL `lower()` or concatenation to the bound parameter. Empty search uses an empty string and bypasses text matching. Rebuild/restart the backend after pulling this commit, then verify the staff list against PostgreSQL.
+
+
+## Delivery-partner search PostgreSQL regression — follow-up fix — 31 December 2026
+
+The initial `:search = ''` change did not eliminate the PostgreSQL `lower(bytea)` failure because Hibernate still built `concat('%', :search, '%')` around the parameter. The repository now accepts a non-null `searchPattern` prepared in Java (lowercase, with surrounding wildcards) and compares it directly against lowercased user/profile fields. This applies to name, phone, email, vehicle number and license number. Verify the fix with Maven tests and an authenticated request with no search term, then repeat with a non-empty search term.
