@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CircleAlert, LoaderCircle, RefreshCw, Truck, Wallet, X, CalendarDays, UserRound } from 'lucide-react'
+import { CircleAlert, LoaderCircle, RefreshCw, Truck, Wallet, X, CalendarDays, UserRound, PackageCheck } from 'lucide-react'
 import { adminApi } from '../lib/adminApi'
 import type { User } from '../lib/auth'
 
@@ -27,7 +27,8 @@ export default function DeliveryRunsPage({user}:{user:User}) {
  const [selectedId,setSelectedId]=useState<number|null>(null)
  const [error,setError]=useState('')
  const [notice,setNotice]=useState('')
- const canManage=user.permissions?.includes('DELIVERY_MANAGE')||user.roles?.some(r=>['OWNER','ADMIN','ROLE_OWNER','ROLE_ADMIN','BRANCH_MANAGER','ROLE_BRANCH_MANAGER'].includes(r))
+ const normalizedRoles=user.roles?.map(r=>r.replace(/^ROLE_/,''))||[]
+ const canManage=user.permissions?.includes('DELIVERY_MANAGE')||normalizedRoles.some(r=>['OWNER','ADMIN','BRANCH_MANAGER'].includes(r))
  const branches=useQuery({queryKey:['delivery-run-branches'],queryFn:()=>adminApi.branches.list() as Promise<Branch[]>})
  useEffect(()=>{if(!branchId&&branches.data?.length){const active=branches.data.find(b=>b.status==='ACTIVE');if(active)setBranchId(String(active.id))}},[branches.data,branchId])
  const slots=useQuery({queryKey:['delivery-run-slots',branchId],enabled:Boolean(branchId),queryFn:()=>adminApi.branches.slots(Number(branchId)) as Promise<Slot[]>})
@@ -75,7 +76,8 @@ export default function DeliveryRunsPage({user}:{user:User}) {
     <div className="drawer-section"><span className="panel-kicker">DELIVERY STOPS · {run.stops?.length??0}</span>{run.stops?.length?<div className="history-list">{run.stops.map(s=><div className="history-item" key={s.id}><span className="history-node"/><div><strong>Stop {s.sequenceNo} · {s.orderNo}</strong><small>{s.status.replaceAll('_',' ')} · {money(s.orderTotal)} · {s.paymentMode}</small><small>{s.addressSnapshot}</small>{s.failureNote&&<small>Failure: {s.failureNote}</small>}</div></div>)}</div>:<div className="history-empty">No orders are attached to this run.</div>}</div>
     {canManage&&<div className="drawer-section"><span className="panel-kicker">RUN ACTIONS</span>
       {eligibleForAssign&&<><label>Assign delivery partner<select className="reason-input" value={partnerId} onChange={e=>setPartnerId(e.target.value)}><option value="">Choose active partner</option>{partners.filter(p=>p.branchId===run.branchId).map(p=><option key={p.userId} value={p.userId}>{p.fullName} · {p.phone}{p.areas?.length?' · '+p.areas.map(a=>a.name).join(', '):''}</option>)}</select></label>{partnerQuery.isError&&<div className="inline-action-error">Could not load partners: {errorText(partnerQuery.error)}</div>}{partners.filter(p=>p.branchId===run.branchId).length===0&&<div className="history-empty">No active, activated delivery partners are available for this branch. Check Delivery partners and account activation.</div>}<button className="sign-in-button" disabled={!partnerId||busy} onClick={()=>{setError('');assign.mutate()}}>{assign.isPending?<LoaderCircle className="spin" size={14}/>:<UserRound size={14}/>} Assign partner</button></>}
-      {run.status==='LOADED'&&<button className="sign-in-button" disabled={busy} onClick={()=>{setError('');dispatch.mutate()}}><Truck size={15}/> Dispatch run</button>}
+      {run.status==='ASSIGNED'&&<div className="delivery-dispatch-card"><div><PackageCheck size={19}/><strong>Ready for dispatch</strong><span>Partner assigned. Confirm picking and load the vehicle to release this run.</span></div><button className="delivery-action-primary" disabled={busy} onClick={()=>{setError('');dispatch.mutate()}}>{dispatch.isPending?<LoaderCircle className="spin" size={15}/>:<Truck size={15}/>} Load & dispatch run</button></div>}
+      {run.status==='LOADED'&&<div className="delivery-dispatched-note"><PackageCheck size={16}/> Dispatched successfully. The delivery partner can now start this run.</div>}
       {run.status==='IN_PROGRESS'&&<><label>Cash deposited (₹)<input className="reason-input" type="number" min="0" step="0.01" value={cash} onChange={e=>setCash(e.target.value)} placeholder="Actual cash handed to admin"/></label><p className="scope-note">Expected COD: {money(run.cashExpected)} · Variance is calculated by the backend.</p><button className="sign-in-button" disabled={cash===''||Number(cash)<0||busy} onClick={()=>{setError('');close.mutate()}}><Wallet size={15}/> Close run & reconcile cash</button></>}
       {!eligibleForAssign&&run.status!=='LOADED'&&run.status!=='IN_PROGRESS'&&<p className="scope-note">No admin action is available for this run status. Current status: {run.status.replaceAll('_',' ')}.</p>}
     </div>}
