@@ -552,3 +552,10 @@ Implemented on `feature/dairyos-mobile-apps`:
 Implemented on `feature/dairyos-mobile-apps`: customer profile now supports loading, editing and saving full name and optional email through the existing authenticated `GET/PUT /api/v1/customer/me` endpoints. Phone stays read-only per the backend DTO. Added validation, save/loading/error states, discard, refresh and existing account navigation.
 
 Remaining verification: run `npm run typecheck` and Expo bundle in `customer-app`; test profile read/update, invalid email, persistence after restart and phone read-only behavior on a physical Android device.
+
+
+## Customer mobile billing overview — implementation added, verification pending
+
+The billing screen now reads the authenticated customer's wallet summary, ledger transactions and invoices from the existing customer endpoints. It displays outstanding dues, wallet credit, signed account balance, transaction descriptions/amounts/dates, invoice totals/due dates and invoice line items. The screen is read-only; no customer-initiated payment, wallet top-up or payment gateway was introduced.
+
+Remaining: run customer-app typecheck and Expo bundle; verify all three endpoints, response rendering, empty/error states and physical-device behavior with a CUSTOMER account.
