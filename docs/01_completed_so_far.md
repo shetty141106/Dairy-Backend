@@ -407,7 +407,7 @@ The backend intentionally restricts `POST /api/v1/admin/accounts/{id}/activation
 
 ## Delivery partner self-service account activation — 31 December 2026
 
-The delivery app now has a first-time activation path separate from login. The public `POST /api/v1/auth/activation/request-otp` endpoint accepts the registered phone number, looks up the account, and permits only pending/inactive DELIVERY accounts through the existing activation eligibility checks. The partner verifies the activation OTP using `/verify-otp`, then sets a password using `/set-password`; successful password setup changes the account to ACTIVE/ACTIVATED. The existing `POST /api/v1/auth/delivery/otp/request` and `/verify` remain login-only and still require an active delivery partner. Activation OTP delivery remains a development mock printed in the backend console; real SMS integration and end-to-end tests are outstanding.
+The delivery app has a first-time activation path separate from login. The public `POST /api/v1/auth/activation/request-otp` endpoint accepts the registered phone number and permits only pending/inactive DELIVERY accounts through the existing eligibility checks. A valid activation OTP immediately changes the delivery account to ACTIVE/ACTIVATED; the delivery partner does not set a password. The existing `POST /api/v1/auth/delivery/otp/request` and `/verify` remain login-only and require an active delivery partner. STAFF accounts retain the separate activation-token/password-setup flow. Activation OTP delivery remains a development mock printed in the backend console; real SMS integration and end-to-end tests are outstanding.
 
 
 ## Delivery partner activation — OTP-only completion — 31 December 2026
