@@ -637,3 +637,12 @@ On pull requests and feature-branch pushes, GitHub Actions runs Maven tests, adm
 ## Navigation and initial-stock workflow
 
 Delivery partner selects Navigate to customer on a stop; the app opens a maps directions URL containing the stop address. Admin selects Initial stock in Inventory, enters branch, variant, positive quantity and mandatory audit reason; the existing adjustment endpoint records an ADJUSTMENT_IN with an Opening stock reason. This does not enforce one-time opening balances or replace a dedicated opening-stock operation.
+
+
+## Customer cart address and delivery-slot selection fix — 31 December 2026
+
+- Updated `customer-app/app/cart.tsx` so the local SecureStore cart is loaded and rendered independently of address and delivery-options API requests. A failure in either request no longer prevents cart items from appearing.
+- Address and delivery-slot requests now settle independently and surface their own error details. Available results remain usable even if the other endpoint fails.
+- Address and slot choices now use explicit radio-style selected indicators, numeric ID comparisons and accessibility radio state; slot times are rendered as `HH:mm` even when the API returns seconds.
+- Checkout continues to require a saved address with a delivery area and an active slot; no branch or slot is fabricated on the client.
+- **Verification pending:** run `npm run typecheck` in `customer-app`, restart the Expo app, and verify the authenticated `/customer/addresses` and `/customer/delivery-options` responses plus selecting an address and slot on device. If no slots are returned, configure an ACTIVE delivery slot for the customer's branch in Admin.
