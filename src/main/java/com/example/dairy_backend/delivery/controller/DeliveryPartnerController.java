@@ -22,6 +22,11 @@ public class DeliveryPartnerController {
     private static final ZoneId BUSINESS_ZONE = ZoneId.of("Asia/Kolkata");
     private final DeliveryAllocationService deliveryService;
 
+    @GetMapping("/failure-reasons")
+    public List<FailureReasonOption> failureReasons() {
+        return deliveryService.listActiveFailureReasons();
+    }
+
     @GetMapping("/runs/today")
     public List<DeliveryRunResponse> todayRuns(@AuthenticationPrincipal CurrentUser user) {
         return deliveryService.listPartnerRuns(user.userId(), LocalDate.now(BUSINESS_ZONE));
