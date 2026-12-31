@@ -436,3 +436,8 @@ Frontend authentication follow-up — 31 December 2026
 - [ ] Verify OWNER, ADMIN and BRANCH_MANAGER accounts can enter the admin workspace.
 - [ ] Verify CUSTOMER and DELIVERY_PARTNER accounts cannot enter the admin workspace and can sign out from the restricted screen.
 - [ ] Verify a signed-out user visiting a protected route is redirected to login without a redirect loop.
+
+
+## Staff admin list — PostgreSQL blank-search regression
+
+The staff list must normalize an absent or blank search query to an empty String, not Java `null`. Its JPQL no-search condition must use `:search = ''`, matching the delivery-partner search fix. Using `:search is null` alongside `lower(concat(..., :search, ...))` can trigger PostgreSQL parameter inference as `bytea` under Hibernate, producing a query failure. The fix is committed on the DairyOS frontend feature branch; Maven/PostgreSQL verification and a live authenticated request remain required.
