@@ -15,14 +15,18 @@ public interface DeliveryPartnerRepository extends JpaRepository<DeliveryPartner
     Optional<DeliveryPartner> findByUserId(Long userId);
 
     @Query("""
-            select distinct dp
+            select dp
             from DeliveryPartner dp
             join dp.user u
             join dp.branch b
-            left join dp.areas a
             where (:branchId is null or b.id = :branchId)
               and (:status is null or dp.status = :status)
-              and (:areaId is null or a.id = :areaId)
+              and (:areaId is null or exists (
+                   select area.id
+                   from DeliveryPartner areaPartner
+                   join areaPartner.areas area
+                   where areaPartner = dp and area.id = :areaId
+              ))
               and (:searchPattern = ''
                    or lower(u.fullName) like :searchPattern
                    or lower(u.phone) like :searchPattern
