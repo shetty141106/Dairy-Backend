@@ -605,5 +605,5 @@ Still to add to the admin inventory UI: opening-stock entry, wastage form with b
 ## Mobile visual polish backlog — 31 December 2026
 
 - Shared glass design foundations, both tab bars and the customer/delivery home dashboards have been refreshed on `feature/dairyos-mobile-apps`.
-- Remaining UI polish: apply the same theme consistently to customer catalogue, cart, checkout, orders, subscriptions, addresses, billing and profile; delivery runs, run detail/stop actions, history and profile; add accessible status chips, skeletons, empty states and refined form feedback.
+- Remaining UI polish: finish the glass theme on customer cart, checkout, subscriptions, addresses, billing and profile, plus delivery profile; refine accessible status chips, skeletons, empty states and form feedback across both apps.
 - Verify contrast/readability, Android safe-area and bottom-tab overlap, keyboard behavior, reduced-motion behavior, and small-screen layouts. Run `npm run typecheck` and Expo Android export for both apps, then test real API workflows on device. No device verification is claimed.
