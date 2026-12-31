@@ -711,3 +711,12 @@ UI improvements now provide branch, date and active-slot selectors; active/activ
 - Still required: apply Flyway V18, refresh the Branch Manager login, run the admin production build, and verify the workflow against PostgreSQL and the Delivery App. Source changes do not establish a successful runtime test.
 
 - The Delivery workspace now includes summary counts for total, assigned/awaiting-dispatch, loaded/dispatched and in-progress runs. These are UI summaries only; live API/build verification remains pending.
+
+
+## Delivery operations workspace — order register and history
+
+- Admin Deliveries now includes a branch-scoped order register alongside delivery runs.
+- Added status counts and filters for SCHEDULED, ASSIGNED, OUT_FOR_DELIVERY, DELIVERED, FAILED and RETURNED; searchable by order number/customer ID.
+- Order details display the immutable charged-price snapshot per line item plus subtotal, tax, delivery fee, discount and total. Historical prices are read from the order item snapshot; current product price history remains in Product management.
+- Order status changes and timestamps are shown from the existing order-history audit endpoint.
+- Remaining verification: frontend typecheck/build, branch-manager authorization, empty/error states and end-to-end comparison with actual order records. This UI addition does not create a new delivery API or fabricate delivery events.
