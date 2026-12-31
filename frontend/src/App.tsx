@@ -29,9 +29,17 @@ export default function App() {
   }, [queryClient])
 
   useEffect(() => {
-    const unauthorized = () => { queryClient.clear(); setUser(null); navigate('/login', { replace: true }) }
-    window.addEventListener('dairyos:unauthorized', unauthorized)
-    return () => window.removeEventListener('dairyos:unauthorized', unauthorized)
+    const endSession = () => {
+      queryClient.clear()
+      setUser(null)
+      navigate('/login', { replace: true })
+    }
+    window.addEventListener('dairyos:unauthorized', endSession)
+    window.addEventListener('dairyos:logout', endSession)
+    return () => {
+      window.removeEventListener('dairyos:unauthorized', endSession)
+      window.removeEventListener('dairyos:logout', endSession)
+    }
   }, [navigate, queryClient])
 
   async function handleLogin(identifier: string, password: string) {
