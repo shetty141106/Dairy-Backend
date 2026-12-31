@@ -529,3 +529,8 @@ Delivery profile visual polish: added account card, registered phone display, si
 ## Unified validation workflow
 
 Added `.github/workflows/dairyos-validation.yml` on the mobile feature branch. It runs Java 21 Maven tests, admin frontend build, and separate customer/delivery TypeScript and Android Expo export jobs. The mobile export uses a placeholder API URL for bundling only; it does not verify live API behavior. Dependency installation uses npm install because lockfile availability has not been verified. Workflow results are pending; no pass is claimed.
+
+
+## Delivery navigation and initial stock entry
+
+Delivery run details now offer a maps navigation action using the stop address and reliable pull-to-refresh state. Admin inventory supports an initial-stock workflow using the existing ADJUSTMENT_IN API with an Opening stock audit reason. This is a ledger adjustment, not a dedicated opening-stock API. CI and device verification are pending.
