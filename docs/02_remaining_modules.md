@@ -521,3 +521,8 @@ The app exposes first-time activation for inactive delivery accounts: registered
 ## Delivery partner activation — passwordless OTP flow — 31 December 2026
 
 The delivery-partner first-time activation flow no longer asks the partner to create a password. Staff activation retains its existing password-setup step. Successful activation OTP verification directly marks the account ACTIVE/ACTIVATED; subsequent access uses the dedicated delivery login OTP endpoints. Remaining verification: Maven tests, delivery-app typecheck/build, and live activation → login testing. Replace the development mock SMS logger with a production SMS provider before release.
+
+
+## Delivery-login OTP database constraint — 31 December 2026
+
+Added Flyway V17 to include `DELIVERY_LOGIN` in PostgreSQL's `otp_requests_purpose_check` constraint alongside LOGIN, RESET and ACTIVATION. Remaining verification: restart backend and confirm Flyway applies V17, then request delivery login OTP and verify it succeeds. If the database is not managed by Flyway or migration execution is disabled, apply the equivalent constraint update manually in the configured database.
