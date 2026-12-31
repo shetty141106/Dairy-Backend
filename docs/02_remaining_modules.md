@@ -617,3 +617,8 @@ Delivery profile polish implemented; Android/typecheck verification remains pend
 ## Unified validation workflow — outstanding verification
 
 A GitHub Actions workflow now covers backend Maven tests, admin build, both mobile TypeScript checks and Android Expo exports. Confirm its first run and resolve failures. Live PostgreSQL integration/concurrency tests, role/ownership checks, physical Android acceptance and production deployment remain outstanding. Mobile manifests currently declare Expo SDK 54; the user's installed Expo Go reported SDK 58, so dependency alignment must be resolved and tested before device acceptance. Do not mark the product complete based on bundle checks alone.
+
+
+## Latest implementation status
+
+Implemented delivery stop maps navigation, pull-to-refresh feedback and admin initial-stock entry through the existing audited adjustment API. Still outstanding: dedicated opening-stock semantics if required, batch-specific wastage, inter-branch transfer UI, item-level partial delivery/returns, proof file storage, expanded reporting and live acceptance. Do not mark these complete without implementation and verification.
