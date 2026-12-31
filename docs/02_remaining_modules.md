@@ -673,3 +673,7 @@ UI improvements now provide branch, date and active-slot selectors; active/activ
 6. Test no-orders, no-slots, no-eligible-partners, permission-denied and API-error states. UI feedback does not substitute for backend verification.
 
 - Newly generated runs are `PLANNED`; assignment must be available for `PLANNED` and `ASSIGNED` runs with no partner. Verify this against the live backend after the frontend build.
+
+## Verification follow-up — 1 January 2027
+
+- Re-run `npm run build` in `frontend/` after the Delivery Runs unused-import cleanup commit. The previous attempt stopped at TS6133 errors for `useMemo`, `MapPin` and `Clock3`; the source imports have since been removed. Record any subsequent compiler or Vite errors before marking the admin build verified.
