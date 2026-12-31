@@ -94,7 +94,7 @@ public class StaffService {
         Long branchId = branchAccessService.resolveBranchId(actor, requestedBranchId);
         String normalizedRole = roleCode == null || roleCode.isBlank()
                 ? null : roleCode.trim().toUpperCase(Locale.ROOT);
-        String normalizedSearch = search == null || search.isBlank() ? null : search.trim();
+        String normalizedSearch = search == null ? "" : search.trim();
 
         Page<StaffResponse> result = staffProfileRepository
                 .search(branchId, status, normalizedRole, normalizedSearch, pageable)
