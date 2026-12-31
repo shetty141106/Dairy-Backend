@@ -310,3 +310,8 @@ Frontend logout redirect-loop fix — 31 December 2026
 ## Delivery Partners frontend — 31 December 2026
 
 A dedicated React Delivery Partners workspace has been added on `feature/dairyos-frontend-foundation`. It replaces the generic admin CRUD screen with a searchable, paginated partner roster, branch/status filters, account and operational status visibility, partner detail drawer, profile editing, branch transfer (OWNER/ADMIN only), delivery-area assignment, status updates and activation OTP resend. The create flow loads branches and branch-specific delivery areas from the backend and submits the documented create DTO. The UI uses live API data only; backend role, permission and branch checks remain authoritative. Build and end-to-end verification are still required after pulling the branch.
+
+
+## Delivery-partner roster sorting fix — 31 December 2026
+
+The admin Delivery Partners screen now requests sorting by `user.fullName` rather than `fullName`. A delivery partner's display name is stored on the associated `User` entity; `DeliveryPartner` has no `fullName` attribute. The previous root-entity sort generated invalid JPQL (`dp.fullName`) and caused the roster endpoint to fail after authentication had succeeded. The source change is committed; local API verification and a Maven/frontend build remain pending.
