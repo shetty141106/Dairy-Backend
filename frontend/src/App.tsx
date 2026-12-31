@@ -8,6 +8,7 @@ import OrdersPage from './pages/OrdersPage'
 import SubscriptionsPage from './pages/SubscriptionsPage'
 import AdminModulePage from './pages/AdminModulePage'
 import DeliveryPartnersPage from './pages/DeliveryPartnersPage'
+import DeliveryRunsPage from './pages/DeliveryRunsPage'
 import AppShell from './components/AppShell'
 import ProtectedRoute from './components/ProtectedRoute'
 import { getCurrentUser, login, type User } from './lib/auth'
@@ -63,7 +64,7 @@ export default function App() {
           <Route path="products" element={<AdminModulePage module="products" user={user || { id: 0, fullName: "Workspace", roles: [], permissions: [] }} />} />
           <Route path="categories" element={<AdminModulePage module="categories" user={user || { id: 0, fullName: "Workspace", roles: [], permissions: [] }} />} />
           <Route path="customers" element={<AdminModulePage module="customers" user={user || { id: 0, fullName: "Workspace", roles: [], permissions: [] }} />} />
-          <Route path="deliveries" element={<AdminModulePage module="deliveries" user={user || { id: 0, fullName: "Workspace", roles: [], permissions: [] }} />} />
+          <Route path="deliveries" element={<DeliveryRunsPage user={user || { id: 0, fullName: "Workspace", roles: [], permissions: [] }} />} />
           <Route path="branches" element={<AdminModulePage module="branches" user={user || { id: 0, fullName: "Workspace", roles: [], permissions: [] }} />} />
           <Route path="settings" element={<AdminModulePage module="settings" user={user || { id: 0, fullName: "Workspace", roles: [], permissions: [] }} />} />
           <Route path="staff" element={<AdminModulePage module="staff" user={user || { id: 0, fullName: "Workspace", roles: [], permissions: [] }} />} />
