@@ -700,3 +700,12 @@ The admin UI now loads branch/slot/partner choices from API data instead of requ
 ## Admin frontend build verification follow-up — 1 January 2027
 
 After pulling the Delivery Runs unused-import cleanup, run `npm run build` from `frontend/` (`tsc -b && vite build`). The previous build reported TS6133 for unused `useMemo`, `MapPin` and `Clock3` imports in `DeliveryRunsPage.tsx`; these imports have been removed. The build remains unverified until this command completes successfully.
+
+
+## Branch manager delivery-run authorization — 1 January 2027
+
+1. Flyway V18 inserts the `DELIVERY_MANAGE` permission into `role_permissions` for the existing `BRANCH_MANAGER` role, matching the role already permitted by the admin delivery controller.
+2. Restart the backend and allow Flyway to apply the migration.
+3. Sign out and sign in again: JWT permissions are embedded at login, so an existing access token will not gain the new permission automatically.
+4. Retry `POST /api/v1/admin/delivery-runs/generate`. The endpoint continues to enforce the admin role, delivery permission and branch-access checks.
+5. Verify with an authenticated `/api/v1/auth/me` request and an end-to-end generation test. Migration/API verification is pending; do not assume the fix is active until these steps pass.
