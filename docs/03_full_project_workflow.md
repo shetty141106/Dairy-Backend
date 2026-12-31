@@ -437,3 +437,8 @@ The first blank-string change did not eliminate PostgreSQL's `lower(bytea)` erro
 ## Delivery-partner search PostgreSQL parameter typing fix — 31 December 2026
 
 The delivery-partner search query must not wrap a nullable or bound search parameter in SQL `lower()` or `concat()`. The service lowercases the optional term and builds the complete wildcard pattern in Java; the repository receives `:searchPattern` and uses it directly in each `LIKE` predicate. An empty pattern bypasses text matching. This mirrors the hardened Staff search and prevents Hibernate/PostgreSQL from inferring the search parameter as `bytea` in the generated expression. Verify with an authenticated PostgreSQL-backed API request and the full Maven suite before declaring the issue closed.
+
+
+### Delivery-partner list query regression
+
+For the paginated admin delivery-partner list, do not join the many-to-many `areas` collection in the outer query and then rely on `SELECT DISTINCT`: PostgreSQL rejects sorting by the joined user's name unless the sort expression is selected. Use a correlated `EXISTS` subquery for area filtering and keep the outer query free of collection joins. Verify `user.fullName` sorting and pagination with PostgreSQL, with and without area filtering.
