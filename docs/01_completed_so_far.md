@@ -325,3 +325,8 @@ The delivery-partner roster search now normalizes a missing or blank search term
 ## Frontend audit — delivery-partner branch transfer and coverage — 31 December 2026
 
 Fixed a stale-branch state bug in the Delivery Partners drawer. After transferring a partner, the selected row previously retained the old branch ID and the delivery-area query could continue loading areas for the old branch. The transfer success handler now updates the selected partner's branch identity and clears its old area draft; the area query follows the refreshed detail branch. Partner roster status cards are also explicitly labeled as current-page counts so they are not mistaken for global totals. CI and live transfer/area reassignment verification remain pending.
+
+
+## Frontend authorization guard — admin portal role boundary — 31 December 2026
+
+The authenticated workspace route now verifies the signed-in user's role before rendering the DairyOS admin shell. Only OWNER, ADMIN and BRANCH_MANAGER roles can enter this portal; other authenticated account types receive an explicit access-restricted screen and can securely sign out. This prevents non-admin accounts from being shown admin navigation and pages that would otherwise fail against role-protected admin APIs. Browser verification with each account role remains pending.
