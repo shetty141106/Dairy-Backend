@@ -727,3 +727,10 @@ UI improvements now provide branch, date and active-slot selectors; active/activ
 - Delivery Partner app source now renders individual delivered/failed order records from its assigned-run history, including amount, payment mode, delivery timestamp/failure note, and order detail navigation.
 - Partner run detail response is extended with immutable order item price snapshots and subtotal/tax/delivery fee/discount/payment status; this is scoped to the logged-in partner's own run.
 - Still required: run `.\\mvnw.cmd test` at repository root, `npm run typecheck` in `delivery-app`, and verify a partner cannot retrieve another partner's order data. Confirm amounts match saved order records. Do not use the admin order endpoint from the mobile partner app.
+
+
+## Customer App order billing — verification pending
+
+- Customer Orders screen now expands each order to show saved item-level charged prices, quantity, tax percentage, line totals, delivered quantity and the complete bill (subtotal, tax, delivery fee, discount and total), plus payment mode/status.
+- Existing `/customer/orders` API is customer-scoped; no admin or delivery-partner API is used for customer history.
+- Still required: `npm run typecheck` in `customer-app` and device verification against real customer orders, including cancellation visibility and price reconciliation.
