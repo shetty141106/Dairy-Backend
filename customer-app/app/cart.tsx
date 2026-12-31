@@ -23,15 +23,35 @@ export default function Cart(){
  const load=React.useCallback(async()=>{
   setLoading(true);setError('');
   try{
-   const [cart,addr,options]=await Promise.all([readCart(),api.get('/customer/addresses'),api.get('/customer/delivery-options')]);
-   setItems(cart);
-   const addressList:Address[]=Array.isArray(addr.data)?addr.data:[];
-   setAddresses(addressList);
-   setAddressId(current=>current&&addressList.some(a=>a.id===current)?current:(addressList.find(a=>a.isDefault)?.id??addressList[0]?.id??null));
-   const slotList:Slot[]=Array.isArray(options.data?.slots)?options.data.slots:[];
-   setSlots(slotList);
-   setSlotId(current=>current&&slotList.some(s=>s.id===current)?current:(slotList[0]?.id??null));
-   const preferred=slotList[0];if(preferred){const min=earliestForSlot(preferred);setDeliveryDate(current=>current<min?min:current);}
+   // Load the local cart first; a failed address/slot request must never hide it.
+   const savedCart=await readCart();
+   setItems(savedCart);
+   const [addressResult,optionsResult]=await Promise.allSettled([
+    api.get('/customer/addresses'),
+    api.get('/customer/delivery-options')
+   ]);
+   const failures:string[]=[];
+   if(addressResult.status==='fulfilled'){
+    const raw=addressResult.value.data;
+    const addressList:Address[]=Array.isArray(raw)?raw:[];
+    setAddresses(addressList);
+    setAddressId(current=>current!==null&&addressList.some(a=>Number(a.id)===Number(current))?current:(addressList.find(a=>a.isDefault)?.id??addressList[0]?.id??null));
+   }else{
+    setAddresses([]);
+    failures.push('Addresses: '+errorMessage(addressResult.reason));
+   }
+   if(optionsResult.status==='fulfilled'){
+    const raw=optionsResult.value.data;
+    const slotList:Slot[]=Array.isArray(raw?.slots)?raw.slots:[];
+    setSlots(slotList);
+    setSlotId(current=>current!==null&&slotList.some(s=>Number(s.id)===Number(current))?current:(slotList[0]?.id??null));
+    const preferred=slotList[0];
+    if(preferred){const min=earliestForSlot(preferred);setDeliveryDate(current=>current<min?min:current);}
+   }else{
+    setSlots([]);
+    failures.push('Delivery slots: '+errorMessage(optionsResult.reason));
+   }
+   if(failures.length)setError(failures.join('\\n'));
   }catch(e){setError(errorMessage(e));}
   finally{setLoading(false);}
  },[]);
@@ -64,12 +84,12 @@ export default function Cart(){
   {items.length>0?<>
    <View style={s.card}><Text style={s.cardTitle}>Delivery details</Text>
     <Text style={s.label}>Deliver to</Text>
-    {addresses.map(a=><Pressable key={a.id} onPress={()=>{setAddressId(a.id);setIdempotencyKey('');}} style={[s.option,addressId===a.id&&s.selected]}><Text style={s.optionTitle}>{a.label}{a.isDefault?' • Default':''}</Text><Text style={s.sub}>{a.line1}, {a.city} - {a.pincode}</Text>{!a.deliveryAreaId?<Text style={s.warning}>Delivery area not selected</Text>:null}</Pressable>)}
+    {addresses.map(a=><Pressable key={a.id} accessibilityRole="radio" accessibilityState={{selected:Number(addressId)===Number(a.id)}} onPress={()=>{setAddressId(Number(a.id));setIdempotencyKey('');}} style={[s.option,Number(addressId)===Number(a.id)&&s.selected]}><View style={s.optionRow}><Text style={s.optionTitle}>{a.label}{a.isDefault?' • Default':''}</Text><Text style={s.radio}>{Number(addressId)===Number(a.id)?'●':'○'}</Text></View><Text style={s.sub}>{a.line1}, {a.city} - {a.pincode}</Text>{!a.deliveryAreaId?<Text style={s.warning}>Delivery area not selected — edit this address</Text>:null}</Pressable>)}
     {!addresses.length?<Text style={s.sub}>No saved address. Add one to continue.</Text>:null}
     <Action label={addresses.length?'Manage addresses':'Add delivery address'} onPress={()=>router.push('/(tabs)/addresses')}/>
     <Text style={s.label}>Delivery date (YYYY-MM-DD)</Text><TextInput value={deliveryDate} onChangeText={value=>{setDeliveryDate(value);setIdempotencyKey('');}} placeholder="YYYY-MM-DD" style={s.input}/>
     <Text style={s.label}>Delivery slot</Text>
-    {slots.map(slot=><Pressable key={slot.id} onPress={()=>{setSlotId(slot.id);setIdempotencyKey('');const min=earliestForSlot(slot);setDeliveryDate(current=>current<min?min:current);}} style={[s.option,slotId===slot.id&&s.selected]}><Text style={s.optionTitle}>{slot.name}</Text><Text style={s.sub}>{slot.startTime} – {slot.endTime}</Text></Pressable>)}
+    {slots.map(slot=><Pressable key={slot.id} accessibilityRole="radio" accessibilityState={{selected:Number(slotId)===Number(slot.id)}} onPress={()=>{setSlotId(Number(slot.id));setIdempotencyKey('');const min=earliestForSlot(slot);setDeliveryDate(current=>current<min?min:current);}} style={[s.option,Number(slotId)===Number(slot.id)&&s.selected]}><View style={s.optionRow}><Text style={s.optionTitle}>{slot.name}</Text><Text style={s.radio}>{Number(slotId)===Number(slot.id)?'●':'○'}</Text></View><Text style={s.sub}>{String(slot.startTime).slice(0,5)} – {String(slot.endTime).slice(0,5)}</Text></Pressable>)}
     {!slots.length?<Text style={s.warning}>No active delivery slots configured for your branch.</Text>:null}
    </View>
    <View style={s.totalCard}><Text style={s.sub}>Estimated item total (taxes/fees are confirmed by the server)</Text><Text style={s.total}>₹{total.toFixed(2)}</Text><Text style={s.sub}>Payment mode follows your account billing setting. No online payment is collected in this checkout.</Text><Pressable disabled={busy||loading} onPress={()=>void placeOrder()} style={[s.checkout,(busy||loading)&&{opacity:.6}]}>{busy?<ActivityIndicator color="#fff"/>:<Text style={s.checkoutText}>Place order</Text>}</Pressable></View>
@@ -77,4 +97,4 @@ export default function Cart(){
  </ScrollView>;
 }
 function Action({label,onPress}:{label:string;onPress:()=>void}){return <Pressable onPress={onPress} style={s.action}><Text style={s.actionText}>{label}</Text></Pressable>;}
-const s=StyleSheet.create({page:{flex:1,backgroundColor:c.bg},content:{padding:22,paddingTop:58,paddingBottom:50,gap:14},eyebrow:{fontSize:11,fontWeight:'800',letterSpacing:2,color:c.green},heading:{fontSize:32,fontWeight:'800',color:c.ink},sub:{fontSize:13,color:c.muted,lineHeight:19},card:{backgroundColor:c.white,borderRadius:20,padding:18,borderWidth:1,borderColor:c.line,gap:12,elevation:2},cardTitle:{fontSize:18,fontWeight:'800',color:c.ink},row:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'},qty:{flexDirection:'row',alignItems:'center',gap:18},qtyButton:{fontSize:22,fontWeight:'800',color:c.green,paddingHorizontal:8},qtyValue:{fontSize:16,fontWeight:'800',color:c.ink},price:{fontSize:17,fontWeight:'800',color:c.ink},label:{fontSize:13,fontWeight:'800',color:c.ink,marginTop:6},option:{borderWidth:1,borderColor:c.line,borderRadius:13,padding:12,gap:5},selected:{borderColor:c.green,backgroundColor:'#edf6f0'},optionTitle:{fontSize:14,fontWeight:'800',color:c.ink},warning:{fontSize:12,color:'#a15a13',fontWeight:'700'},action:{borderWidth:1,borderColor:c.green,borderRadius:12,padding:12,alignItems:'center'},actionText:{color:c.green,fontWeight:'800'},input:{borderWidth:1,borderColor:c.line,borderRadius:12,padding:13,color:c.ink,backgroundColor:'#fff'},totalCard:{backgroundColor:c.ink,borderRadius:20,padding:20,gap:10},total:{fontSize:30,fontWeight:'900',color:'#fff'},checkout:{backgroundColor:c.green,padding:16,borderRadius:13,alignItems:'center',marginTop:5},checkoutText:{color:'#fff',fontSize:16,fontWeight:'900'},error:{color:'#a33',fontWeight:'700'},link:{color:c.green,fontWeight:'800'}});
+const s=StyleSheet.create({page:{flex:1,backgroundColor:c.bg},content:{padding:22,paddingTop:58,paddingBottom:50,gap:14},eyebrow:{fontSize:11,fontWeight:'800',letterSpacing:2,color:c.green},heading:{fontSize:32,fontWeight:'800',color:c.ink},sub:{fontSize:13,color:c.muted,lineHeight:19},card:{backgroundColor:c.white,borderRadius:20,padding:18,borderWidth:1,borderColor:c.line,gap:12,elevation:2},cardTitle:{fontSize:18,fontWeight:'800',color:c.ink},row:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'},qty:{flexDirection:'row',alignItems:'center',gap:18},qtyButton:{fontSize:22,fontWeight:'800',color:c.green,paddingHorizontal:8},qtyValue:{fontSize:16,fontWeight:'800',color:c.ink},price:{fontSize:17,fontWeight:'800',color:c.ink},label:{fontSize:13,fontWeight:'800',color:c.ink,marginTop:6},option:{borderWidth:1,borderColor:c.line,borderRadius:13,padding:12,gap:5},selected:{borderColor:c.green,backgroundColor:'#edf6f0'},optionTitle:{fontSize:14,fontWeight:'800',color:c.ink},optionRow:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'},radio:{fontSize:18,fontWeight:'900',color:c.green},warning:{fontSize:12,color:'#a15a13',fontWeight:'700'},action:{borderWidth:1,borderColor:c.green,borderRadius:12,padding:12,alignItems:'center'},actionText:{color:c.green,fontWeight:'800'},input:{borderWidth:1,borderColor:c.line,borderRadius:12,padding:13,color:c.ink,backgroundColor:'#fff'},totalCard:{backgroundColor:c.ink,borderRadius:20,padding:20,gap:10},total:{fontSize:30,fontWeight:'900',color:'#fff'},checkout:{backgroundColor:c.green,padding:16,borderRadius:13,alignItems:'center',marginTop:5},checkoutText:{color:'#fff',fontSize:16,fontWeight:'900'},error:{color:'#a33',fontWeight:'700'},link:{color:c.green,fontWeight:'800'}});
