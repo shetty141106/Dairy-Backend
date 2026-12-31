@@ -23,15 +23,15 @@ public interface StaffProfileRepository extends JpaRepository<StaffProfile, Long
                     select r.id from User u2 join u2.roles r
                     where u2.id = u.id and r.code = :roleCode
               ))
-              and (:search = ''
-                   or lower(u.fullName) like lower(concat('%', :search, '%'))
-                   or lower(u.phone) like lower(concat('%', :search, '%'))
-                   or lower(coalesce(u.email, '')) like lower(concat('%', :search, '%')))
+              and (:searchPattern = ''
+                   or lower(u.fullName) like :searchPattern
+                   or lower(u.phone) like :searchPattern
+                   or lower(coalesce(u.email, '')) like :searchPattern)
             """)
     Page<StaffProfile> search(@Param("branchId") Long branchId,
                               @Param("status") UserStatus status,
                               @Param("roleCode") String roleCode,
-                              @Param("search") String search,
+                              @Param("searchPattern") String searchPattern,
                               Pageable pageable);
 
     Optional<StaffProfile> findByUserId(Long userId);
