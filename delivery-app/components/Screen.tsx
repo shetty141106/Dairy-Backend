@@ -9,5 +9,55 @@ export function Page({title,children}:{title:string;children:React.ReactNode}){r
 export function Card({children}:{children:React.ReactNode}){return <View style={s.card}>{children}</View>;}
 export function Line({children}:{children:React.ReactNode}){return <Text style={s.line}>{children}</Text>;}
 export function Live({title,path,render}:{title:string;path:string;render?:(x:any)=>React.ReactNode}){const [data,setData]=React.useState<any>();const [loading,setLoading]=React.useState(false);const [error,setError]=React.useState('');const load=React.useCallback(async()=>{setLoading(true);setError('');try{setData((await api.get(path)).data);}catch(e){setError(errorMessage(e));}finally{setLoading(false);}},[path]);useFocusEffect(React.useCallback(()=>{void load();},[load]));return <Page title={title}>{loading&&data===undefined?<ActivityIndicator/>:null}{error?<Card><Line>{error}</Line><Button title="Try again" onPress={()=>void load()}/></Card>:null}{data!==undefined?(render?render(data):<Card><Line>{typeof data==='object'?JSON.stringify(data,null,2):String(data)}</Line></Card>):null}{!error&&Array.isArray(data)&&data.length===0?<Card><Line>No records yet.</Line></Card>:null}<Button title="Refresh" onPress={()=>void load()}/></Page>;}
-export function Login({role}:{role:string}){const [id,setId]=React.useState('');const [pw,setPw]=React.useState('');const [otp,setOtp]=React.useState('');const [name,setName]=React.useState('');const [sent,setSent]=React.useState(false);const [err,setErr]=React.useState('');const [busy,setBusy]=React.useState(false);const run=async(fn:()=>Promise<any>)=>{setBusy(true);setErr('');try{await fn();}catch(e){setErr(errorMessage(e));}finally{setBusy(false);}};return <Page title="Welcome back"><Card><Line>Sign in to continue</Line><Field value={id} onChangeText={setId} placeholder={role==='CUSTOMER'?'Mobile number':'Phone or email'}/>{role==='CUSTOMER'?<><Field value={name} onChangeText={setName} placeholder="Full name (new customers)"/>{sent?<Field value={otp} onChangeText={setOtp} placeholder="6-digit OTP"/>:null}<Button title={sent?'Verify OTP':'Send OTP'} onPress={()=>void run(async()=>{if(!/^[6-9]\d{9}$/.test(id))throw new Error('Enter a valid 10-digit phone number');if(sent){if(!/^\d{6}$/.test(otp))throw new Error('Enter a 6-digit OTP');await auth.verifyOtp(id,otp,name);await auth.me();router.replace('/(tabs)');}else{await auth.requestOtp(id);setSent(true);}})}/></>:<><Field value={pw} onChangeText={setPw} placeholder="Password" secureTextEntry/><Button title="Sign in" onPress={()=>void run(async()=>{await auth.login(id,pw,role);router.replace('/(tabs)');})}/></>}{busy?<ActivityIndicator/>:null}{err?<Line>{err}</Line>:null}</Card></Page>;}
+export function Login({role}:{role:string}){
+ const isOtpLogin=role==='CUSTOMER'||role==='DELIVERY_PARTNER';
+ const [id,setId]=React.useState('');
+ const [pw,setPw]=React.useState('');
+ const [otp,setOtp]=React.useState('');
+ const [name,setName]=React.useState('');
+ const [sent,setSent]=React.useState(false);
+ const [err,setErr]=React.useState('');
+ const [busy,setBusy]=React.useState(false);
+ const run=async(fn:()=>Promise<any>)=>{
+  setBusy(true);setErr('');
+  try{await fn();}catch(e){setErr(errorMessage(e));}
+  finally{setBusy(false);}
+ };
+ const requestOtp=async()=>{
+  if(!/^[6-9]\\d{9}$/.test(id))throw new Error('Enter a valid 10-digit phone number');
+  if(role==='DELIVERY_PARTNER')await auth.requestDeliveryOtp(id);
+  else await auth.requestOtp(id);
+  setSent(true);
+ };
+ const verifyOtp=async()=>{
+  if(!/^[6-9]\\d{9}$/.test(id))throw new Error('Enter a valid 10-digit phone number');
+  if(!/^\\d{6}$/.test(otp))throw new Error('Enter a 6-digit OTP');
+  if(role==='DELIVERY_PARTNER')await auth.verifyDeliveryOtp(id,otp);
+  else await auth.verifyOtp(id,otp,name);
+  await auth.me();
+  router.replace('/(tabs)');
+ };
+ return (
+  <Page title="Welcome back">
+   <Card>
+    <Line>{role==='DELIVERY_PARTNER'?'Delivery partner sign in with your registered mobile number':'Sign in to continue'}</Line>
+    <Field value={id} onChangeText={setId} placeholder="10-digit mobile number"/>
+    {isOtpLogin?(
+     <>
+      {role==='CUSTOMER'&&!sent?<Field value={name} onChangeText={setName} placeholder="Full name (new customers)"/>:null}
+      {sent?<Field value={otp} onChangeText={setOtp} placeholder="6-digit OTP"/>:null}
+      <Button title={sent?'Verify OTP':'Send OTP'} onPress={()=>void run(sent?verifyOtp:requestOtp)}/>
+     </>
+    ):(
+     <>
+      <Field value={pw} onChangeText={setPw} placeholder="Password" secureTextEntry/>
+      <Button title="Sign in" onPress={()=>void run(async()=>{await auth.login(id,pw,role);router.replace('/(tabs)');})}/>
+     </>
+    )}
+    {busy?<ActivityIndicator/>:null}
+    {err?<Line>{err}</Line>:null}
+   </Card>
+  </Page>
+ );
+}
 const s=StyleSheet.create({bg:{flex:1,backgroundColor:c.bg},page:{padding:22,paddingTop:60,paddingBottom:40,gap:14},eyebrow:{color:c.green,fontWeight:'700',letterSpacing:2,fontSize:11},title:{fontSize:32,fontWeight:'800',color:c.ink,marginBottom:8},card:{backgroundColor:c.white,borderRadius:22,padding:20,gap:12,borderWidth:1,borderColor:'#e0ebe4',shadowColor:c.ink,shadowOpacity:.09,shadowRadius:12,shadowOffset:{width:0,height:6},elevation:3},line:{color:c.ink,fontSize:15,lineHeight:23},button:{backgroundColor:c.green,padding:15,borderRadius:14,alignItems:'center'},buttonText:{color:'white',fontWeight:'700'},input:{borderWidth:1,borderColor:'#d8e4dc',padding:13,borderRadius:12,color:c.ink}});
