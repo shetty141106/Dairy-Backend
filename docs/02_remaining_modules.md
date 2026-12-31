@@ -520,4 +520,4 @@ The app now exposes first-time activation for inactive delivery accounts: regist
 
 ## Delivery partner activation — passwordless OTP flow — 31 December 2026
 
-The first-time activation flow no longer asks a delivery partner to create a password. Successful activation OTP verification directly marks the account ACTIVE/ACTIVATED; subsequent access uses the dedicated delivery login OTP endpoints. Remaining verification: Maven tests, delivery-app typecheck/build, and live activation → login testing. Replace the development mock SMS logger with a production SMS provider before release.
+The delivery-partner first-time activation flow no longer asks the partner to create a password. Staff activation retains its existing password-setup step. Successful activation OTP verification directly marks the account ACTIVE/ACTIVATED; subsequent access uses the dedicated delivery login OTP endpoints. Remaining verification: Maven tests, delivery-app typecheck/build, and live activation → login testing. Replace the development mock SMS logger with a production SMS provider before release.
