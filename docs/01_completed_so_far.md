@@ -494,3 +494,11 @@ Verification pending: run backend tests and delivery-app typecheck/Android Expo 
 - Improved partner home dashboard with attendance, today's run counts, resolved-stop progress, COD expectation and shortcuts to assignments/history.
 - Run closing/reconciliation already exists in the admin backend (`POST /api/v1/admin/delivery-runs/{id}/close`): it requires all stops resolved and COD collections recorded before recording cash deposited and closing the run. It remains an admin operation, not a partner self-close action.
 - Remaining delivery gaps: actual photo/signature file upload/storage (current proof API accepts an HTTPS storage URL), partial delivery/returns and end-to-end device/API testing. No SMS gateway or online payment gateway is in scope.
+
+## Admin delivery operations and cash reconciliation — 31 December 2026
+
+- Added a dedicated admin Delivery Runs screen instead of the generic register placeholder.
+- The screen reads branch/date-scoped runs, opens run details and pick lists, generates runs, assigns a delivery partner, dispatches loaded runs and closes IN_PROGRESS runs with the actual cash deposited.
+- Cash expected, deposited and variance are shown from the backend run response; backend state, permission, branch and COD-collection guards remain authoritative.
+- Uses the existing `/api/v1/admin/delivery-runs` API. No new backend endpoint or payment gateway was introduced.
+- Verification remains pending: install frontend dependencies, run `npm run build`, then test generation → assignment → dispatch → partner stop resolution → COD collection → admin close against PostgreSQL-backed API data.
