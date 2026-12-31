@@ -16,7 +16,7 @@ export default function Orders(){
   {error?<View style={s.card}><Text style={s.error}>{error}</Text><Text onPress={()=>{setLoading(true);void load();}} style={s.link}>Try again</Text></View>:null}
   {!loading&&!error&&!items.length?<View style={s.card}><Text style={s.cardTitle}>No orders yet</Text><Text style={s.sub}>Your placed orders will appear here.</Text></View>:null}
   {items.map(o=><View key={o.id} style={s.card}>
-   <View style={s.top}><Text style={s.cardTitle}>{o.orderNo}</Text><Text style={[s.status,o.status==='DELIVERED'?s.done:o.status==='CANCELLED'?s.cancelled:s.pending]}>{o.status.replaceAll('_',' ')}</Text></View>
+   <View style={s.top}><Text style={s.cardTitle}>{o.orderNo}</Text><Text style={[s.status,o.status==='DELIVERED'?s.done:o.status==='CANCELLED'?s.cancelled:s.pending]}>{o.status.replace(/_/g,' ')}</Text></View>
    <Text style={s.sub}>Delivery: {o.deliveryDate} • {o.paymentMode} / {o.paymentStatus}</Text>
    {o.items?.map(i=><View key={i.id} style={s.item}><Text style={s.itemName}>{i.productNameSnapshot}</Text><Text style={s.sub}>Qty {i.quantity} • ₹{Number(i.lineTotal).toFixed(2)}</Text></View>)}
    <View style={s.totalRow}><Text style={s.label}>Order total</Text><Text style={s.total}>₹{Number(o.totalAmount).toFixed(2)}</Text></View>
