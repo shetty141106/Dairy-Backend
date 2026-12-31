@@ -583,3 +583,16 @@ Implementation committed on `feature/dairyos-mobile-apps`; run TypeScript check,
 7. History calls GET /api/v1/delivery/runs/history, which returns only runs assigned to the authenticated partner with delivery dates before today's Asia/Kolkata business date.
 
 Implementation committed on feature/dairyos-mobile-apps; backend tests, mobile typecheck, Android export and live device/API acceptance remain pending. No SMS or online payment gateway is included.
+
+
+## Delivery partner final operating flow (updated)
+
+1. Partner checks in from the shift dashboard and views today's assigned runs.
+2. Admin assigns a branch-matched active partner and dispatches/loads the run. The app intentionally does not let a partner start a PLANNED or ASSIGNED run; only `LOADED` can transition to `IN_PROGRESS`.
+3. Partner starts each stop. The server creates the delivery OTP for OTP-proof stops; the development OTP remains visible in backend logs. Partner confirms delivery with that OTP.
+4. If delivery fails, partner selects an active configured failure reason from `GET /api/v1/delivery/failure-reasons` and submits an optional note. The backend handles inventory return and order status.
+5. For delivered COD stops, the app records the exact order total through the cash-collection endpoint. Non-COD stops do not show COD collection.
+6. Partner views previous runs and outcomes in History. Authorized branch admin closes an IN_PROGRESS run through `POST /api/v1/admin/delivery-runs/{id}/close`; backend requires every stop resolved and every delivered COD order collected before saving deposited cash and variance.
+7. Photo/signature proof currently requires an HTTPS file URL and matching configured proof type. Actual capture/upload/storage is not yet implemented. Partial delivery/returns are also outstanding.
+
+Implementation committed on `feature/dairyos-mobile-apps`; backend tests, mobile typecheck, Android export and real-device/API acceptance are pending. SMS gateway and online payment gateway remain intentionally out of scope.
