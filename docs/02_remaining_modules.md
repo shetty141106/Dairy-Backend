@@ -640,3 +640,10 @@ Implemented delivery stop maps navigation, pull-to-refresh feedback and admin in
 - Added scripts/seed_delivery_test_data.sql, a repeat-safe fixture script that creates two active test delivery areas (pincodes 400001 and 400002) and three active delivery slots (morning, midday and evening) for every ACTIVE branch. Existing branches and customers are not rewritten. Use one of the test pincodes when creating a customer address.
 - Existing sample catalogue fixtures are in scripts/seed_sample_catalog.sql; this delivery fixture complements them. A customer account must already exist and belong to an active branch to complete the customer checkout test.
 - Verification pending: run npm run build in frontend, apply the delivery fixture to dairy_db, then verify slot CRUD as OWNER/ADMIN/BRANCH_MANAGER and customer delivery-options/address/checkout with a customer attached to the same branch. No local build, API or Android test is claimed from this change.
+
+
+## Test-data and stock verification — 1 January 2027
+
+- Added \`scripts/seed_full_test_data.sql\` to seed sample products, delivery areas/slots and bring active variants at active branches to at least 100 available units, with expiry batches and opening inventory ledger rows where applicable.
+- Still requires local execution and verification against PostgreSQL. Customer checkout must use a real authenticated customer assigned to the same branch and an address pincode covered by that branch's active delivery area (fixture pincodes: \`400001\`, \`400002\`).
+- Authenticated users and transactional records (orders, subscriptions, delivery runs/stops, payments, invoices, attendance) remain to be created and tested through their application workflows; the seed intentionally does not insert fake transaction history.
