@@ -1,5 +1,16 @@
 # Dairy Management System — Remaining Modules and Roadmap
 
+## Mobile application backlog — 31 December 2026
+
+Foundation scaffolds exist on `feature/dairyos-mobile-apps`; the following are NOT complete.
+
+1. Verify actual backend DTOs/routes and role authorization; implement customer OTP and delivery partner activation/login, secure token persistence and refresh rotation.
+2. Customer: catalogue, cart, idempotent order placement, history/tracking, subscriptions (pause/resume/skip/vacation), wallet/ledger, payments, profile/address and notifications.
+3. Delivery: assigned runs/stops, navigation, proof and OTP confirmation, failure reasons, attendance, cash collection and history.
+4. Integrate production SMS, payment gateway and verified webhooks, maps, push notifications and proof storage. Never log raw OTP or secrets.
+5. Run backend tests and mobile typecheck/device tests; add lockfiles and CI; verify Android builds and iOS where applicable.
+
+
 **Status snapshot:** 31 December 2026 — updated after PR #11 merge
 
 ## Authoritative remaining-work status — 31 December 2026
