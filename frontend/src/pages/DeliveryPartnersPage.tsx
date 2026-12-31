@@ -21,7 +21,7 @@ export default function DeliveryPartnersPage({user}:{user:User}) {
  const [term,setTerm]=useState(''),[search,setSearch]=useState(''),[branch,setBranch]=useState(''),[status,setStatus]=useState(''),[page,setPage]=useState(0)
  const [createOpen,setCreateOpen]=useState(false),[selected,setSelected]=useState<Partner|null>(null),[editing,setEditing]=useState(false)
  const [form,setForm]=useState<FormState>(blank),[error,setError]=useState(''),[notice,setNotice]=useState('')
- const list=useQuery({queryKey:['delivery-partners',search,branch,status,page],queryFn:async()=>(await api.get<PageData>('/api/v1/admin/delivery-partners',{params:{search:search||undefined,branchId:branch||undefined,status:status||undefined,page,size:10,sort:'fullName,asc'}})).data})
+ const list=useQuery({queryKey:['delivery-partners',search,branch,status,page],queryFn:async()=>(await api.get<PageData>('/api/v1/admin/delivery-partners',{params:{search:search||undefined,branchId:branch||undefined,status:status||undefined,page,size:10,sort:'user.fullName,asc'}})).data})
  const branches=useQuery({queryKey:['partner-branches'],queryFn:async()=>(await api.get<Branch[]>('/api/v1/admin/branches')).data})
  const branchForAreas=form.branchId||(selected?String(selected.branchId):'')
  const areas=useQuery({queryKey:['partner-areas',branchForAreas],queryFn:async()=>(await api.get<Area[]>('/api/v1/admin/delivery-areas',{params:{branchId:branchForAreas}})).data,enabled:Boolean(branchForAreas)})
