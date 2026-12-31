@@ -420,3 +420,9 @@ Verification is still required: run the Maven test suite, delivery-app TypeScrip
 ## PostgreSQL delivery-login OTP constraint fix — 31 December 2026
 
 Added Flyway migration `V17__allow_delivery_login_otp_purpose.sql`. The earlier `V12` migration narrowed the `otp_requests_purpose_check` constraint to LOGIN, RESET and ACTIVATION, while the Java `OtpPurpose` enum and delivery login service also use DELIVERY_LOGIN. V17 recreates the constraint with all four supported values: LOGIN, DELIVERY_LOGIN, RESET and ACTIVATION. This resolves SQLState 23514 when the backend inserts a delivery login OTP. The migration must be applied by Flyway on backend startup; verify the Flyway log and retry delivery OTP login. No existing OTP rows are changed.
+
+## Delivery mobile OTP completion — 31 December 2026
+
+- Updated the delivery run screen to expose the 4-digit customer OTP input for OTP-protected stops and submit it in the backend `CompleteStopRequest` when confirming delivery.
+- The screen now shows start/complete actions according to the stop state and displays API errors to the delivery partner.
+- This is a code change only. TypeScript validation, backend/API verification and physical-device testing are still pending; do not treat the delivery workflow as fully accepted.
