@@ -41,7 +41,6 @@ export default function DeliveryPartnersPage({user}:{user:User}) {
  const change=(key:keyof FormState,value:string|number[])=>setForm(v=>({...v,[key]:value}))
  const submitCreate=()=>{if(!form.fullName.trim())return setError('Full name is required.');if(!/^[6-9]\d{9}$/.test(form.phone))return setError('Enter a valid 10-digit Indian mobile number.');if(!form.branchId)return setError('Select a branch.');create.mutate()}
  const submitUpdate=()=>{if(!form.fullName.trim())return setError('Full name is required.');update.mutate()}
- const toggleArea=(id:number,checked:boolean)=>{const current=selected?.areas?.map(a=>a.id)||[];const ids=checked?[...new Set([...current,id])]:current.filter(x=>x!==id);setSelected(v=>v?({...v,areas:ids.map(x=>({id:x,name:areas.data?.find(a=>a.id===x)?.name||''}))}):v)}
 
  return <main className="partners-page">
   <header className="partners-heading"><div><div className="partners-eyebrow"><i/> OPERATIONS <span>/</span> PEOPLE & FLEET</div><h1>Delivery partners<span>.</span></h1><p>Manage your last-mile team, branch assignments and delivery coverage.</p></div><div className="partners-actions"><span className={'partners-connection '+(list.isError?'bad':'')}>{list.isError?'SYNC ISSUE':list.isFetching?'SYNCING':'CONNECTED'}</span><button className="partners-btn ghost" onClick={()=>void list.refetch()} disabled={list.isFetching}><RefreshCw size={14}/> Refresh</button><button className="partners-btn primary" onClick={openCreate}><Plus size={15}/> Add partner</button></div></header>
