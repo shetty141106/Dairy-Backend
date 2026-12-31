@@ -471,3 +471,8 @@ Customer and delivery Expo apps now include SecureStore token persistence, seria
 The customer app now renders the verified customer catalogue endpoint as product cards with category/type, descriptions, pack variants, selling price, MRP and availability. The API contract returns a JSON list; the screen explicitly validates this shape and has loading, empty, error and retry states. The address-management screen now implements GET/POST/PUT/PATCH/DELETE using the backend AddressRequest fields, and is available from a dedicated Addresses tab. Address writes are scoped by the authenticated customer in the backend; the app does not submit customer IDs. Optional delivery-area ID and GPS coordinates are intentionally not invented and are left unset until an address/area selection capability is integrated.
 
 Implementation is committed on `feature/dairyos-mobile-apps`. Run TypeScript typecheck, Expo bundle, and live API tests for list/create/update/default/delete before marking it complete. An empty catalogue response should be resolved by configuring active products in admin, not by hardcoding sample products in the app.
+
+
+### Mobile API URL configuration correction
+
+Both mobile `.env.example` files now include the `/api/v1` context path because the Axios client appends controller-relative paths such as `/customer/catalog/products` and `/customer/addresses`. For a physical Android device, replace the emulator host with the laptop's LAN IPv4 address while retaining port 8081 and `/api/v1`. The address screen is mounted directly under the pathless customer tabs group (there is no duplicate root-level address route).
