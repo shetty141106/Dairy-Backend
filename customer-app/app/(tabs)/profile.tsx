@@ -45,7 +45,7 @@ export default function Profile() {
       setError('Full name is required.');
       return;
     }
-    if (mail && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(mail)) {
+    if (mail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) {
       setError('Enter a valid email address.');
       return;
     }
