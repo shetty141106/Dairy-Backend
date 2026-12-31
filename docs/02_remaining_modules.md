@@ -677,3 +677,8 @@ UI improvements now provide branch, date and active-slot selectors; active/activ
 ## Verification follow-up — 1 January 2027
 
 - Re-run `npm run build` in `frontend/` after the Delivery Runs unused-import cleanup commit. The previous attempt stopped at TS6133 errors for `useMemo`, `MapPin` and `Clock3`; the source imports have since been removed. Record any subsequent compiler or Vite errors before marking the admin build verified.
+
+
+## Delivery authorization follow-up — 1 January 2027
+
+- Remaining verification: apply Flyway V18 (`V18__grant_delivery_manage_to_branch_manager.sql`) to the development database, re-login to refresh JWT claims, and test delivery-run generation as a branch manager scoped to their assigned branch. Confirm owner/admin behavior remains unchanged. Do not consider this issue verified until the migration and API test pass.
