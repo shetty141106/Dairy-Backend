@@ -1,0 +1,1 @@
+import {Login} from '../components/Screen';export default function SignIn(){return <Login role="DELIVERY_PARTNER"/>;}

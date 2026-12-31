@@ -1,0 +1,1 @@
+import React from 'react';import {Live,Card,Line} from '../components/Screen';export default function Addresses(){return <Live title="Your addresses" path="/customer/addresses" render={xs=>xs.map((x:any)=><Card key={x.id}><Line>{x.label} {x.isDefault?'• Default':''}</Line><Line>{x.line1}, {x.city} {x.pincode}</Line></Card>)}/>;}

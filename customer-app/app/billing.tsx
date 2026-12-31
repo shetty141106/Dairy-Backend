@@ -1,0 +1,1 @@
+import React from 'react';import {Live,Card,Line} from '../components/Screen';export default function Billing(){return <Live title="Invoices" path="/customer/invoices" render={xs=>xs.map((x:any)=><Card key={x.id}><Line>{x.invoiceNo||'Invoice '+x.id}</Line><Line>{x.status}</Line></Card>)}/>;}

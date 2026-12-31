@@ -1,2 +1,2 @@
-import {Screen} from '../../components/Screen';
-export default function Page(){return <Screen title="Profile" description="Manage your account and delivery addresses." items={["Profile integration pending"]}/>;}
+import React from 'react';import {Live,Card,Line,Button} from '../../components/Screen';import {auth} from '../../lib/api';import {router} from 'expo-router';import {Alert} from 'react-native';
+export default function Profile(){return <Live title="Your profile" path="/customer/me" render={x=><Card><Line>{x.fullName}</Line><Line>{x.phone}</Line><Line>{x.email||'No email'}</Line><Button title="Addresses" onPress={()=>router.push('/addresses')}/><Button title="Wallet & invoices" onPress={()=>router.push('/billing')}/><Button title="Sign out" onPress={()=>Alert.alert('Sign out?','',[{text:'Cancel'},{text:'Sign out',onPress:()=>void auth.logout().finally(()=>router.replace('/login'))}])}/></Card>}/>;}

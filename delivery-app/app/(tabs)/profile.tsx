@@ -1,2 +1,1 @@
-import {Screen} from '../../components/Screen';
-export default function Page(){return <Screen title="Profile" description="Manage your delivery partner account." items={["Profile integration pending"]}/>;}
+import React from 'react';import {Live,Card,Line,Button} from '../../components/Screen';import {auth} from '../../lib/api';import {router} from 'expo-router';export default function Profile(){return <Live title="Your profile" path="/auth/me" render={x=><Card><Line>{x.fullName}</Line><Line>{x.phone}</Line><Button title="Sign out" onPress={()=>void auth.logout().finally(()=>router.replace('/login'))}/></Card>}/>;}

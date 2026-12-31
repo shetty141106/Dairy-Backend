@@ -1,2 +1,2 @@
-import {Screen} from '../../components/Screen';
-export default function Page(){return <Screen title="Dashboard" description="Your assigned delivery work." items={["Today's runs","Attendance integration pending"]}/>;}
+import React from 'react';import {Live,Card,Line,Button} from '../../components/Screen';import {api,errorMessage} from '../../lib/api';import {Alert} from 'react-native';
+export default function Home(){const act=(a:string)=>void api.post('/delivery/attendance/'+a,{}).then(()=>Alert.alert('Done','Attendance updated. Refresh to see status.')).catch(e=>Alert.alert('Error',errorMessage(e)));return <Live title="Today's shift" path="/delivery/attendance/today" render={x=><Card><Line>{x?.checkInAt?'Checked in':'Not checked in'}</Line><Line>{x?.checkOutAt?'Checked out':'Shift available'}</Line><Button title="Check in" onPress={()=>act('check-in')}/><Button title="Check out" onPress={()=>act('check-out')}/></Card>}/>;}

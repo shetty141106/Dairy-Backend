@@ -1,2 +1,2 @@
-import {Screen} from '../../components/Screen';
-export default function Page(){return <Screen title="Runs" description="View your assigned delivery runs." items={["Assigned-run API integration pending"]}/>;}
+import React from 'react';import {Live,Card,Line,Button} from '../../components/Screen';import {api,errorMessage} from '../../lib/api';import {router} from 'expo-router';import {Alert} from 'react-native';
+export default function Runs(){return <Live title="Delivery runs" path="/delivery/runs/today" render={xs=>xs.map((x:any)=><Card key={x.id}><Line>{x.runNo} • {x.status}</Line><Line>{x.stops?.length||0} stops</Line><Button title="View stops" onPress={()=>router.push({pathname:'/run',params:{id:x.id}})}/><Button title="Start run" onPress={()=>void api.post('/delivery/runs/'+x.id+'/start').then(()=>Alert.alert('Started','Refresh to see updates')).catch(e=>Alert.alert('Error',errorMessage(e)))}/></Card>)}/>;}

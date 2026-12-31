@@ -1,2 +1,2 @@
-import {Screen} from '../../components/Screen';
-export default function Page(){return <Screen title="Products" description="Explore milk and dairy products." items={["Catalogue integration pending"]}/>;}
+import React from 'react';import {Live,Card,Line} from '../../components/Screen';
+export default function Products(){return <Live title="Our products" path="/customer/catalog/products" render={xs=>xs.map((x:any)=><Card key={x.id}><Line>{x.name}</Line><Line>{x.description}</Line>{x.variants?.map((v:any)=><Line key={v.id}>{v.packSize} {v.unit} • ₹{v.sellingPrice}{!v.isAvailable?' • Unavailable':''}</Line>)}</Card>)}/>;}
