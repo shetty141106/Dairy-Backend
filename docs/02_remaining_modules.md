@@ -580,3 +580,17 @@ Remaining verification: run Maven tests, delivery-app TypeScript check and Andro
 Implemented on `feature/dairyos-mobile-apps`: active failure-reason lookup and selection; payment-mode metadata on stop DTOs; COD collection UI after a stop is delivered; corrected run lifecycle (only LOADED can start; stops are actionable only during IN_PROGRESS); and a partner dashboard for attendance, today's runs and stop progress. Existing admin run-close endpoint performs end-of-run reconciliation and rejects unresolved stops or missing COD collection.
 
 Outstanding: actual proof file upload/storage (the current API records a URL), partial delivery/returns, and backend/mobile integration tests plus physical Android acceptance. Keep run closing restricted to authorized branch admin. Do not add SMS gateway or online payment gateway; these are intentionally excluded from this product scope.
+
+## Admin delivery operations screen — implementation added, verification pending
+
+A dedicated `DeliveryRunsPage` now replaces the generic deliveries placeholder. It supports branch/date filtering, run generation, run detail and pick-list inspection, partner assignment, dispatch of LOADED runs, and close/reconciliation of IN_PROGRESS runs using actual deposited cash. It reads expected cash and variance from the backend and relies on backend authorization/state checks.
+
+Remaining verification: run `npm install` and `npm run build` in `frontend/`; verify OWNER/ADMIN/BRANCH_MANAGER permissions, branch scoping, run generation, partner assignment, dispatch, resolved-stop guard, missing COD collection guard, cash deposit and variance on a live PostgreSQL-backed environment.
+
+### Still open across the product
+- Item-level partial delivery quantities and returned-quantity reconciliation.
+- Actual photo/signature capture and secure object-storage upload (current proof API records an HTTPS URL/metadata only).
+- Backend and PostgreSQL integration/concurrency test coverage for order, subscription, inventory, delivery and billing lifecycle; confirm CI.
+- Additional report endpoints, date filters and CSV exports beyond current summary/alerts.
+- Full frontend API/role verification and physical Android customer/delivery acceptance.
+- Production deployment/security/monitoring/backups. SMS and online payment gateway integrations remain intentionally out of scope for this build.
