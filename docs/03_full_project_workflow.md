@@ -694,3 +694,5 @@ The three clients intentionally serve different users but follow clear visual ru
 5. Delivery partner executes stops; run closure reconciles COD after backend stop/collection checks.
 
 The admin UI now loads branch/slot/partner choices from API data instead of requiring typed IDs and renders record details as labeled fields rather than raw JSON. Verify the real generated-run status, order eligibility, partner-area coverage and end-to-end delivery app handoff before considering this workflow complete. Backend remains authoritative for all state transitions.
+
+- A newly generated run starts in `PLANNED`. Admin assigns a partner while the run is `PLANNED` (or changes the partner while `ASSIGNED`); backend then transitions the run to `ASSIGNED`. The admin UI exposes assignment for these valid states when no partner is currently assigned.
