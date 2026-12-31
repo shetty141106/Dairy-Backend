@@ -502,3 +502,11 @@ Verification pending: run backend tests and delivery-app typecheck/Android Expo 
 - Cash expected, deposited and variance are shown from the backend run response; backend state, permission, branch and COD-collection guards remain authoritative.
 - Uses the existing `/api/v1/admin/delivery-runs` API. No new backend endpoint or payment gateway was introduced.
 - Verification remains pending: install frontend dependencies, run `npm run build`, then test generation → assignment → dispatch → partner stop resolution → COD collection → admin close against PostgreSQL-backed API data.
+
+## Admin inventory operations screen — 31 December 2026
+
+- Replaced the generic Inventory route with a dedicated API-backed inventory workspace.
+- Added stock balance, transaction ledger, active reservation, low-stock and seven-day expiry views with branch filters.
+- Added permission-gated stock adjustment-in/out submission with required branch, variant, positive quantity and audit reason.
+- Uses existing inventory APIs; stock changes remain server-validated and ledger-backed. Opening stock, wastage and inter-branch transfer lifecycle are still available through backend APIs but do not yet have dedicated controls in this screen.
+- Verification pending: `npm run build` and live PostgreSQL-backed tests for branch scoping, all read views and stock adjustment permissions/validation.
