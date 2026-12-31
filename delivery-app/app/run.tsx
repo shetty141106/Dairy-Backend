@@ -1,56 +1,17 @@
 import React from 'react';
-import {Alert} from 'react-native';
-import {Live,Card,Line,Button,Field} from '../components/Screen';
+import {ActivityIndicator,Alert,Pressable,RefreshControl,ScrollView,StyleSheet,Text,TextInput,View} from 'react-native';
+import {useLocalSearchParams,useFocusEffect,router} from 'expo-router';
 import {api,errorMessage} from '../lib/api';
-import {useLocalSearchParams} from 'expo-router';
-
-type Stop={id:number;sequenceNo:number;orderNo:string;status:string;addressSnapshot:string;orderTotal:number;proofType?:'OTP'|'PHOTO'|'SIGNATURE'};
-
-export default function Run(){
-  const {id}=useLocalSearchParams<{id:string}>();
-  const [otps,setOtps]=React.useState<Record<number,string>>({});
-  const [busyStop,setBusyStop]=React.useState<number|null>(null);
-
-  const start=async(stopId:number)=>{
-    setBusyStop(stopId);
-    try{
-      await api.post('/delivery/stops/'+stopId+'/start');
-      Alert.alert('Stop started','Ask the customer for the delivery OTP when handing over the order.');
-    }catch(e){Alert.alert('Unable to start stop',errorMessage(e));}
-    finally{setBusyStop(null);}
-  };
-
-  const complete=async(stop:Stop)=>{
-    const otp=(otps[stop.id]||'').trim();
-    if(stop.proofType==='OTP'&&!/^\d{4}$/.test(otp)){
-      Alert.alert('Delivery OTP required','Enter the 4-digit OTP shared by the customer.');
-      return;
-    }
-    setBusyStop(stop.id);
-    try{
-      await api.post('/delivery/stops/'+stop.id+'/complete',{otp:otp||null});
-      setOtps(current=>({...current,[stop.id]:''}));
-      Alert.alert('Delivery completed','The order has been marked as delivered.');
-    }catch(e){Alert.alert('Unable to complete delivery',errorMessage(e));}
-    finally{setBusyStop(null);}
-  };
-
-  return <Live title="Run details" path={'/delivery/runs/'+id} render={(run:any)=>{
-    const stops:Stop[]=Array.isArray(run?.stops)?run.stops:[];
-    return <>
-      <Card><Line>{run?.runNo} • {run?.status}</Line><Line>{stops.length} delivery stops</Line></Card>
-      {stops.map(stop=><Card key={stop.id}>
-        <Line>#{stop.sequenceNo} • {stop.orderNo} • {stop.status}</Line>
-        <Line>{stop.addressSnapshot}</Line>
-        <Line>₹{Number(stop.orderTotal||0).toFixed(2)}</Line>
-        {stop.status==='SCHEDULED'||stop.status==='ASSIGNED'?
-          <Button title={busyStop===stop.id?'Please wait…':'Start stop'} onPress={()=>void start(stop.id)}/>:null}
-        {stop.status==='OUT_FOR_DELIVERY'&&stop.proofType==='OTP'?
-          <Field value={otps[stop.id]||''} onChangeText={value=>setOtps(current=>({...current,[stop.id]:value.replace(/\D/g,'').slice(0,4)}))} placeholder="Enter customer 4-digit OTP"/>:null}
-        {stop.status==='OUT_FOR_DELIVERY'?
-          <Button title={busyStop===stop.id?'Please wait…':'Confirm delivery'} onPress={()=>void complete(stop)}/>:null}
-      </Card>)}
-      {stops.length===0?<Card><Line>No stops assigned to this run yet.</Line></Card>:null}
-    </>;
-  }}/>;
-}
+const green='#176b46',ink='#143a2c',muted='#60756a';
+export default function RunDetail(){const {id}=useLocalSearchParams<{id:string}>();const [run,setRun]=React.useState<any>(null);const [pick,setPick]=React.useState<any[]>([]);const [loading,setLoading]=React.useState(true);const [busy,setBusy]=React.useState(false);const [error,setError]=React.useState('');const [otp,setOtp]=React.useState<Record<number,string>>({});const [reason,setReason]=React.useState<Record<number,string>>({});const [note,setNote]=React.useState<Record<number,string>>({});const [cash,setCash]=React.useState<Record<number,string>>({});const [proof,setProof]=React.useState<Record<number,string>>({});const [expanded,setExpanded]=React.useState<number|null>(null);
+const load=React.useCallback(async()=>{setError('');try{const [r,p]=await Promise.all([api.get('/delivery/runs/'+id),api.get('/delivery/runs/'+id+'/pick-list')]);setRun(r.data);setPick(Array.isArray(p.data)?p.data:[]);}catch(e){setError(errorMessage(e));}finally{setLoading(false);}},[id]);useFocusEffect(React.useCallback(()=>{void load();},[load]));
+const act=async(fn:()=>Promise<any>,message:string)=>{setBusy(true);try{await fn();Alert.alert('Updated',message);setExpanded(null);await load();}catch(e){Alert.alert('Unable to update',errorMessage(e));}finally{setBusy(false);}};
+const complete=(sid:number)=>{if(!/^\d{4,8}$/.test(otp[sid]||'')){Alert.alert('OTP required','Enter the delivery OTP provided by the customer.');return;}void act(()=>api.post('/delivery/stops/'+sid+'/complete',{otp:otp[sid]}),'Delivery marked complete.');};
+const fail=(sid:number)=>{const n=Number(reason[sid]);if(!Number.isInteger(n)||n<=0){Alert.alert('Failure reason required','Enter the failure reason ID configured by the business.');return;}void act(()=>api.post('/delivery/stops/'+sid+'/fail',{failureReasonId:n,note:note[sid]||null}),'Delivery marked failed.');};
+const collect=(sid:number)=>{const n=Number(cash[sid]);if(!Number.isFinite(n)||n<=0){Alert.alert('Invalid amount','Enter a cash amount greater than zero.');return;}void act(()=>api.post('/delivery/stops/'+sid+'/collect-cash',{amount:n}),'Cash collection recorded.');};
+const recordProof=(sid:number)=>{const url=(proof[sid]||'').trim();if(!/^https:\/\//i.test(url)){Alert.alert('Invalid proof URL','Enter an HTTPS URL for the proof file.');return;}void act(()=>api.post('/delivery/stops/'+sid+'/proof',{proofType:'PHOTO',fileUrl:url}),'Proof metadata recorded.');};
+const start=(path:string,label:string)=>act(()=>api.post(path),'Started '+label+'.');
+return <ScrollView style={s.page} contentContainerStyle={s.content} refreshControl={<RefreshControl refreshing={false} onRefresh={()=>void load()}/>}><Text onPress={()=>router.back()} style={s.back}>‹ Back</Text><Text style={s.kicker}>DELIVERY WORKSPACE</Text><Text style={s.title}>Run details</Text>{loading?<ActivityIndicator color={green}/>:null}{error?<View style={s.card}><Text style={s.error}>{error}</Text><Text onPress={()=>{setLoading(true);void load();}} style={s.link}>Retry</Text></View>:null}
+{run?<><View style={s.card}><View style={s.row}><Text style={s.heading}>{run.runNo}</Text><Text style={s.pill}>{run.status}</Text></View><Text style={s.muted}>{run.deliveryDate} • {run.stops?.length||0} stops</Text><Text style={s.text}>Expected cash ₹{Number(run.cashExpected||0).toFixed(2)}</Text>{['PLANNED','ASSIGNED'].includes(run.status)?<Pressable disabled={busy} style={s.button} onPress={()=>start('/delivery/runs/'+id+'/start','run')}><Text style={s.buttonText}>Start run</Text></Pressable>:null}</View>
+<View style={s.card}><Text style={s.heading}>Pick list</Text>{pick.map((p:any)=><Text key={p.variantId} style={s.text}>{p.productName} • {p.sku} × {p.totalQty}</Text>)}{!pick.length?<Text style={s.muted}>No pick-list items.</Text>:null}</View><Text style={s.section}>Stops</Text>{run.stops?.map((stop:any)=><View key={stop.id} style={s.card}><View style={s.row}><Text style={s.heading}>#{stop.sequenceNo} • {stop.orderNo}</Text><Text style={s.pill}>{stop.status}</Text></View><Text style={s.text}>{stop.addressSnapshot}</Text><Text style={s.muted}>Order total ₹{Number(stop.orderTotal||0).toFixed(2)}</Text>{!['DELIVERED','FAILED'].includes(stop.status)?<><Pressable style={s.secondary} onPress={()=>setExpanded(expanded===stop.id?null:stop.id)}><Text style={s.secondaryText}>{expanded===stop.id?'Close actions':'Manage stop'}</Text></Pressable>{expanded===stop.id?<View style={s.panel}><Pressable style={s.button} onPress={()=>start('/delivery/stops/'+stop.id+'/start','stop')}><Text style={s.buttonText}>Start delivery</Text></Pressable><Text style={s.label}>Customer delivery OTP</Text><TextInput value={otp[stop.id]||''} onChangeText={v=>setOtp(x=>({...x,[stop.id]:v}))} keyboardType="number-pad" placeholder="Enter OTP" style={s.input}/><Pressable style={s.button} onPress={()=>complete(stop.id)}><Text style={s.buttonText}>Confirm delivered</Text></Pressable><Text style={s.label}>Failure reason ID</Text><TextInput value={reason[stop.id]||''} onChangeText={v=>setReason(x=>({...x,[stop.id]:v}))} keyboardType="number-pad" placeholder="Configured failure reason ID" style={s.input}/><TextInput value={note[stop.id]||''} onChangeText={v=>setNote(x=>({...x,[stop.id]:v}))} placeholder="Optional failure note" style={s.input}/><Pressable style={s.secondary} onPress={()=>fail(stop.id)}><Text style={s.secondaryText}>Mark delivery failed</Text></Pressable><Text style={s.label}>Cash collected (COD)</Text><TextInput value={cash[stop.id]||''} onChangeText={v=>setCash(x=>({...x,[stop.id]:v}))} keyboardType="decimal-pad" placeholder="Amount ₹" style={s.input}/><Pressable style={s.secondary} onPress={()=>collect(stop.id)}><Text style={s.secondaryText}>Record cash collection</Text></Pressable><Text style={s.label}>Photo proof HTTPS URL</Text><TextInput value={proof[stop.id]||''} onChangeText={v=>setProof(x=>({...x,[stop.id]:v}))} autoCapitalize="none" placeholder="https://..." style={s.input}/><Pressable style={s.secondary} onPress={()=>recordProof(stop.id)}><Text style={s.secondaryText}>Record photo proof</Text></Pressable></View>:null}</>:<Text style={s.muted}>{stop.status==='DELIVERED'?'Delivery completed':'Delivery failed'}</Text>}</View>)}</>:null}</ScrollView>;}
+const s=StyleSheet.create({page:{flex:1,backgroundColor:'#f3f7f4'},content:{padding:22,paddingTop:55,paddingBottom:45,gap:13},back:{color:green,fontWeight:'800',fontSize:15},kicker:{fontSize:11,fontWeight:'800',letterSpacing:2,color:green},title:{fontSize:30,fontWeight:'800',color:ink},section:{fontSize:20,fontWeight:'800',color:ink,marginTop:5},card:{backgroundColor:'#fff',borderRadius:18,padding:17,gap:10,borderWidth:1,borderColor:'#dce8e0'},row:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:8},heading:{fontSize:17,fontWeight:'800',color:ink,flexShrink:1},pill:{fontSize:10,fontWeight:'800',color:green,backgroundColor:'#e2f3e8',padding:7,borderRadius:8,overflow:'hidden'},text:{fontSize:13,color:ink,lineHeight:19},muted:{fontSize:12,color:muted,lineHeight:18},button:{backgroundColor:green,padding:13,borderRadius:12,alignItems:'center'},buttonText:{color:'#fff',fontWeight:'800'},secondary:{borderWidth:1,borderColor:green,padding:12,borderRadius:12,alignItems:'center'},secondaryText:{color:green,fontWeight:'800'},panel:{backgroundColor:'#f4faf5',padding:12,borderRadius:13,gap:10},label:{fontSize:12,fontWeight:'800',color:ink},input:{borderWidth:1,borderColor:'#dce8e0',backgroundColor:'#fff',padding:12,borderRadius:10,color:ink},link:{color:green,fontWeight:'800'},error:{color:'#a33',fontWeight:'700'}});
