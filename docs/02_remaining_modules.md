@@ -659,3 +659,15 @@ Source-level design corrections have been applied to the admin web portal and bo
 4. Inspect every customer and delivery route on Android; verify safe areas, status-bar contrast, tab navigation, keyboard behavior, long content and touch targets.
 5. Check text scaling/accessibility, contrast and reduced-motion behavior. Confirm no clipping at narrow widths and larger system font settings.
 6. Only after visual and functional acceptance should the frontend be described as visually verified. The current changes are source-level refinements; no build, emulator or physical-device result is claimed.
+
+
+## Delivery scheduling workflow verification — 1 January 2027
+
+UI improvements now provide branch, date and active-slot selectors; active/activated branch partner selection; readable run details and generation feedback. Remaining verification:
+
+1. Run admin `npm run build` and `npm run lint`.
+2. With a branch containing eligible scheduled orders, generate runs for the matching date and slot; confirm generated run count and stop grouping by delivery area.
+3. Verify the actual backend status of a newly generated unassigned run and confirm the assignment action is shown only for a valid status.
+4. Assign an active, activated partner from the same branch and confirm area coverage/capacity rules enforced by backend.
+5. Confirm the assigned run appears in the Delivery Partner app, can be loaded/dispatched, and updates order/stop status correctly.
+6. Test no-orders, no-slots, no-eligible-partners, permission-denied and API-error states. UI feedback does not substitute for backend verification.
