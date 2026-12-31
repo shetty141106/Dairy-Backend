@@ -416,7 +416,7 @@ The delivery-partner admin search previously passed Java `null` for an absent/bl
 
 ## Frontend audit — partner branch/area state consistency — 31 December 2026
 
-When a delivery partner is transferred to another branch, the frontend must update its selected branch identity and reload the delivery-area options for the destination branch. The partner's existing area assignments are cleared by the backend during transfer, so the frontend also clears its local area draft. The Delivery Partners drawer now follows the branch ID returned by the refreshed detail record rather than continuing to use a stale branch ID from the previously selected table row. Validate the full Branch A → Branch B → area assignment flow against a running backend before marking it verified.
+When a delivery partner is transferred to another branch, the frontend must update its selected branch identity and reload the delivery-area options for the destination branch. The partner's existing area assignments are cleared by the backend during transfer, so the frontend also clears its local area draft. The Delivery Partners drawer now follows the branch ID returned by the refreshed detail record rather than continuing to use a stale branch ID from the previously selected table row. Frontend CI lint/build and Maven CI passed on commit `e77e7d5f18266a0afbc615cf276c0ed3ae5b9ca0`. Validate the full Branch A → Branch B → area assignment flow against a running backend before marking it verified.
 
 
 ## Admin portal role boundary — 31 December 2026
