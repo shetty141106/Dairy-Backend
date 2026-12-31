@@ -600,3 +600,10 @@ Remaining verification: run `npm install` and `npm run build` in `frontend/`; ve
 The Inventory route now has live stock balances, inventory transactions, active reservations, low-stock alerts and expiry alerts, with branch and optional variant filters. Users with `STOCK_ADJUST` (or OWNER/ADMIN) can submit stock-in/stock-out adjustments with a mandatory reason.
 
 Still to add to the admin inventory UI: opening-stock entry, wastage form with batch selection, inter-branch transfer create/dispatch/receive/cancel workflow, and product/variant pickers instead of numeric IDs. Verify all current views and permissions with a live backend after `npm run build`.
+
+
+## Mobile visual polish backlog — 31 December 2026
+
+- Shared glass design foundations, both tab bars and the customer/delivery home dashboards have been refreshed on `feature/dairyos-mobile-apps`.
+- Remaining UI polish: apply the same theme consistently to customer catalogue, cart, checkout, orders, subscriptions, addresses, billing and profile; delivery runs, run detail/stop actions, history and profile; add accessible status chips, skeletons, empty states and refined form feedback.
+- Verify contrast/readability, Android safe-area and bottom-tab overlap, keyboard behavior, reduced-motion behavior, and small-screen layouts. Run `npm run typecheck` and Expo Android export for both apps, then test real API workflows on device. No device verification is claimed.
