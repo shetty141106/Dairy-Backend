@@ -379,3 +379,8 @@ Customer and delivery Expo apps now include SecureStore token persistence, seria
 - Address form fields follow the backend `AddressRequest` DTO: label, line1, optional line2/landmark, city, six-digit pincode, optional contact name/phone, and isDefault. Optional deliveryAreaId and coordinates are omitted unless a future location-selection flow supplies them.
 - Added an Addresses tab to customer navigation.
 - Changes committed to `feature/dairyos-mobile-apps`. TypeScript check, Expo bundle, and live-device/API acceptance tests have not yet been run; do not call this increment verified until those checks pass.
+
+
+### Mobile API URL configuration correction
+
+Both mobile `.env.example` files now include the `/api/v1` context path because the Axios client appends controller-relative paths such as `/customer/catalog/products` and `/customer/addresses`. For a physical Android device, replace the emulator host with the laptop's LAN IPv4 address while retaining port 8081 and `/api/v1`. The address screen is mounted directly under the pathless customer tabs group (there is no duplicate root-level address route).
