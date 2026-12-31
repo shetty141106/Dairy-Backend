@@ -370,3 +370,12 @@ The Delivery Partners create form accepts a 10-digit Indian mobile number and co
 
 ### Mobile integration — current increment
 Customer and delivery Expo apps now include SecureStore token persistence, serialized refresh-token rotation, role-aware login, customer OTP, live catalog/orders/subscriptions/profile/address/invoice reads, and delivery attendance/run/stop reads and actions. Mobile UI uses shared premium green cards, loading and retry states. Local API URL must be configured with the LAN IP. SDK 58 dependency alignment, order/subscription creation forms, address editing, wallet transaction detail, proof/cash/failure forms, delivery history and device testing remain open. Do not claim production readiness until typecheck and real-device end-to-end tests pass.
+
+
+## Customer mobile app catalogue and address-management increment — 31 December 2026
+
+- Reworked the customer catalogue screen to call the verified `GET /api/v1/customer/catalog/products` contract, validate the returned list shape, display product details and variants/prices/availability, and show loading, empty, retry and API-error states.
+- Implemented customer address list/create/update/default/delete flows against the verified `CustomerSelfController` routes: GET/POST/PUT `/api/v1/customer/addresses`, PATCH `/{id}/default`, DELETE `/{id}`.
+- Address form fields follow the backend `AddressRequest` DTO: label, line1, optional line2/landmark, city, six-digit pincode, optional contact name/phone, and isDefault. Optional deliveryAreaId and coordinates are omitted unless a future location-selection flow supplies them.
+- Added an Addresses tab to customer navigation.
+- Changes committed to `feature/dairyos-mobile-apps`. TypeScript check, Expo bundle, and live-device/API acceptance tests have not yet been run; do not call this increment verified until those checks pass.
