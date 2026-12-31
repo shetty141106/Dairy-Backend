@@ -4,7 +4,7 @@
 
 Foundation scaffolds exist on `feature/dairyos-mobile-apps`; the following are NOT complete.
 
-1. Verify actual backend DTOs/routes and role authorization; implement customer OTP and delivery partner activation/login, secure token persistence and refresh rotation.
+1. Verify actual backend DTOs/routes and role authorization; customer OTP, delivery partner self-service activation/login and secure token persistence/refresh rotation are implemented in the current feature increment but still require backend tests, mobile typecheck and device/API verification.
 2. Customer: catalogue, cart, idempotent order placement, history/tracking, subscriptions (pause/resume/skip/vacation), wallet/ledger, payments, profile/address and notifications.
 3. Delivery: assigned runs/stops, navigation, proof and OTP confirmation, failure reasons, attendance, cash collection and history.
 4. Integrate production SMS, payment gateway and verified webhooks, maps, push notifications and proof storage. Never log raw OTP or secrets.
@@ -511,3 +511,8 @@ Confirmed and fixed the Spring Security authorization gap: `/api/v1/auth/deliver
 - [ ] Verify activation OTP resend as OWNER and ADMIN; the action should be visible and succeed for an eligible pending account.
 - [ ] Verify the action is hidden for BRANCH_MANAGER and a direct request remains forbidden by backend authorization.
 - [ ] Confirm the mock activation OTP appears in the backend console; real SMS provider integration remains separate work.
+
+
+## Delivery partner activation verification — 31 December 2026
+
+The app now exposes first-time activation for inactive delivery accounts: registered phone → request activation OTP → verify OTP → set password → active account → normal delivery OTP login. The new public request endpoint is limited in the service layer to `UserType.DELIVERY` and the existing pending/inactive/no-password eligibility rule. Remaining: run Maven tests, run delivery-app TypeScript typecheck, verify invalid/unknown/active/non-delivery phone rejection, verify mock OTP from backend console, and complete the flow on a device. Replace mock console SMS with a real provider before production.
