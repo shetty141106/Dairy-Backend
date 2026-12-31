@@ -526,3 +526,9 @@ The delivery-partner first-time activation flow no longer asks the partner to cr
 ## Delivery-login OTP database constraint — 31 December 2026
 
 Added Flyway V17 to include `DELIVERY_LOGIN` in PostgreSQL's `otp_requests_purpose_check` constraint alongside LOGIN, RESET and ACTIVATION. Remaining verification: restart backend and confirm Flyway applies V17, then request delivery login OTP and verify it succeeds. If the database is not managed by Flyway or migration execution is disabled, apply the equivalent constraint update manually in the configured database.
+
+## Delivery app integration update — 31 December 2026
+
+- Implemented the missing 4-digit customer OTP input and request payload for completing OTP-protected delivery stops in `delivery-app/app/run.tsx`.
+- Still required: run mobile typecheck/build; verify run/stop state values against live API responses; test delivery OTP success, expiry and failed attempts; implement failure-reason selection, partial delivery/returns, proof upload for PHOTO/SIGNATURE modes, cash collection and run reconciliation.
+- This update does not complete the delivery app or production readiness.
