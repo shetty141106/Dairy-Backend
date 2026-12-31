@@ -617,3 +617,11 @@ A source-level visual audit covered the React admin portal and the shared/naviga
 - Changed the authenticated assigned-runs endpoint to `GET /api/v1/delivery/runs/assigned/list`, which cannot collide with the one-segment numeric run-detail route.
 - Updated both Delivery App Home and Runs screens to call the new endpoint. The endpoint continues to scope results to the authenticated delivery partner and returns ASSIGNED, LOADED and IN_PROGRESS runs.
 - Verification pending: pull the branch, restart Spring Boot and Expo with cache cleared, sign in as the assigned partner, and verify the endpoint returns 200 with the expected runs. No local build or device test is claimed.
+
+
+## Delivery workspace redesign and Branch Manager dispatch correction — 1 January 2027
+
+- Refined the Deliveries workspace styling with clearer operations hierarchy, improved table/drawer readability, responsive branch/date/slot filters and a dedicated dispatch-ready panel.
+- Corrected the lifecycle action visibility: **Load & dispatch run** now appears for `ASSIGNED` runs, matching `DeliveryAllocationService.dispatchRun`, which requires `ASSIGNED` and transitions the run to `LOADED`. `LOADED` runs display a confirmation instead of incorrectly showing a second dispatch action.
+- Assignment remains available for unassigned `PLANNED`/`ASSIGNED` runs; COD close/reconciliation remains available for `IN_PROGRESS` runs. Branch Manager role normalization is explicit, while backend permission and branch-scope checks remain authoritative.
+- Verification pending: apply Flyway V18 if needed, sign out/in as Branch Manager, run `npm run build` in `frontend`, then test assign → dispatch → Delivery App visibility with a real run. No local build or live API/device verification is claimed.
