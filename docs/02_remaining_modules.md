@@ -688,3 +688,9 @@ UI improvements now provide branch, date and active-slot selectors; active/activ
 
 - Backend now returns an actionable validation message instead of a successful empty list when no orders qualify for the selected branch/date/slot. It reports counts for matching orders, scheduled orders, missing delivery areas and orders already in runs.
 - Still required: test generation with a valid scheduled order, verify the diagnostic message for an empty schedule, and confirm repeated generation does not duplicate stops. No local verification is claimed.
+
+## Delivery partner assigned-run visibility (2027-01-01)
+- Added authenticated `GET /api/v1/delivery/runs/assigned`, scoped to the logged-in delivery partner and returning their `ASSIGNED`, `LOADED`, and `IN_PROGRESS` runs across delivery dates.
+- Delivery app Home and Runs screens now use this active-assignment endpoint instead of only querying today's date. This prevents a valid assignment from being hidden by a date/time-zone mismatch.
+- Existing `/runs/today` and `/runs/history` endpoints remain available. The app still requires the partner to sign in with the account that Admin assigned.
+- Verification: source changes committed; local Maven/Expo builds and live-device API verification remain pending.
