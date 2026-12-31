@@ -450,3 +450,54 @@ The Delivery Partners create form accepts a 10-digit Indian mobile number and co
 ## Delivery partner area assignment collection fix — 31 December 2026
 
 `DeliveryPartnerService.updateAreas` now mutates the managed Hibernate areas collection in place (`clear` then `addAll`) instead of replacing it with a potentially immutable `Set.of()` result. Empty area resolution returns a mutable set. This avoids Hibernate merge attempting to clear an immutable Java collection during repository save. Verify assigning one or more areas and clearing all assigned areas; confirm the join table and response are correct.
+
+## Current release workflow and authentication/OTP truth — 31 December 2026
+
+This section supersedes older frontend status statements that describe PR #13 as open or the admin application as only a visual scaffold. PR #13 is merged into `master` as `ef3414d3da9dd03f88e818c9cf7d90b4162c0cb7`. The admin application has API-backed screens, but completion still depends on live workflow verification and the remaining work in `02_remaining_modules.md`.
+
+### Authentication flows must remain distinct
+
+**Admin/Owner/Branch Manager portal**
+1. User enters email/phone and password in the current admin login screen.
+2. Frontend calls `POST /api/v1/auth/login` with the WEB client context.
+3. Frontend stores the returned session tokens according to the current session policy and calls `GET /api/v1/auth/me`.
+4. Frontend loads only the workspace allowed for the user's role/permissions.
+5. Protected API calls use the access token; refresh rotates tokens through `POST /api/v1/auth/refresh`.
+6. Logout calls `POST /api/v1/auth/logout` and clears tokens, in-memory user state and cached data.
+7. Backend remains authoritative for role, permission and branch scope.
+
+The current admin login is password-based and has no OTP challenge UI. Do not silently change this to OTP unless the product requirement explicitly calls for OTP on admin login.
+
+**Customer OTP sign-in**
+1. Customer enters a phone number.
+2. Frontend calls `POST /api/v1/auth/customer/otp/request`.
+3. Backend creates the OTP request and sends it through the configured sender.
+4. Customer enters the OTP; frontend calls `POST /api/v1/auth/customer/otp/verify`.
+5. Backend validates OTP expiry, attempt limits and customer account eligibility, then returns the authenticated session.
+6. Frontend loads the customer profile and enters the customer ordering/subscription experience.
+
+The backend endpoints exist, but the customer-facing OTP journey still needs its own frontend integration and end-to-end tests. The configured sender currently logs the OTP to the backend console as a development mock; this is not SMS delivery and is not production-ready.
+
+**Staff and delivery-partner activation**
+1. Admin creates the staff/partner profile in an inactive state.
+2. Authorized admin triggers or resends the activation OTP.
+3. Staff/partner receives and verifies the OTP through the activation flow.
+4. The account completes required credential setup and becomes eligible for its role-specific application.
+5. Expiry, resend throttling, attempt limits, inactive/locked states and audit history must be verified.
+
+The activation backend foundation exists; complete and verify the frontend activation journey and replace the mock sender with a real SMS provider before production.
+
+### Release acceptance sequence
+1. Pull current `master`; run `.\\mvnw.cmd test` and confirm the GitHub Actions Maven workflow.
+2. Verify Flyway migrations V15/V16 and PostgreSQL integration/concurrency behavior.
+3. Run frontend lint, typecheck and production build.
+4. Test admin login, `/auth/me`, refresh-token rotation, logout, 401/403 handling and OWNER/ADMIN/BRANCH_MANAGER access.
+5. Test customer OTP request/verify and staff/partner activation, including invalid, expired, throttled and resend cases.
+6. Test admin create/edit/status workflows for customers, staff, partners, products, inventory, procurement, orders, subscriptions, delivery and finance.
+7. Test end-to-end business loops: purchase receipt → inventory → order → delivery → ledger/payment; and subscription schedule → generated order → delivery.
+8. Verify real SMS, payment gateway signed webhooks and object-storage proof uploads in a staging environment.
+9. Verify production secrets, HTTPS/CORS, monitoring, backups, alerting, deployment and rollback.
+10. Mark release-ready only after the acceptance suite passes and all critical workflows are demonstrated.
+
+For the ordered and explicitly scoped outstanding work, use `02_remaining_modules.md`. For the implementation history and merged PR record, use `01_completed_so_far.md`.
+
