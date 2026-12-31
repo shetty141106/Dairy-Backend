@@ -607,3 +607,13 @@ Implementation committed on `feature/dairyos-mobile-apps`; backend tests, mobile
 6. The UI displays backend-calculated expected cash, deposited cash and variance. The backend rejects unresolved stops, missing COD collection, invalid lifecycle state, insufficient permissions or branch mismatch.
 
 The screen is committed on `feature/dairyos-mobile-apps`. Frontend build and live PostgreSQL-backed workflow verification are pending. It does not implement photo bytes upload, partial delivery quantities, SMS or online payment gateway flows.
+
+## Admin inventory operations workflow
+
+1. Admin opens Inventory and selects a branch (or leaves it blank to view the authorized business scope where supported).
+2. Stock balances show available, reserved and dispatched quantities, SKU/product and low-stock threshold.
+3. Transactions view loads the branch ledger and can be filtered by variant ID; reservations view shows active order-item reservations.
+4. Low-stock and seven-day expiry tabs surface operational alerts.
+5. A user with `STOCK_ADJUST` can record an inbound or outbound adjustment using branch ID, variant ID, positive quantity and mandatory reason. The backend enforces branch access and records the stock movement.
+
+The UI is committed on `feature/dairyos-mobile-apps`; frontend build and API acceptance are pending. Opening stock, wastage and transfer lifecycle still need dedicated UI workflows.
