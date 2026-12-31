@@ -143,6 +143,12 @@ public class DeliveryAllocationService {
     }
 
     @Transactional(readOnly = true)
+    public List<DeliveryRunResponse> listPartnerRunHistory(Long partnerId, LocalDate beforeDate) {
+        return runRepo.findByDeliveryPartnerIdAndDeliveryDateBeforeOrderByDeliveryDateDesc(partnerId, beforeDate)
+                .stream().map(this::toRunResponse).toList();
+    }
+
+    @Transactional(readOnly = true)
     public DeliveryRunResponse getRun(Long runId) {
         return toRunResponse(findRun(runId));
     }
