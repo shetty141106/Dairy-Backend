@@ -532,3 +532,16 @@ Added Flyway V17 to include `DELIVERY_LOGIN` in PostgreSQL's `otp_requests_purpo
 - Implemented the missing 4-digit customer OTP input and request payload for completing OTP-protected delivery stops in `delivery-app/app/run.tsx`.
 - Still required: run mobile typecheck/build; verify run/stop state values against live API responses; test delivery OTP success, expiry and failed attempts; implement failure-reason selection, partial delivery/returns, proof upload for PHOTO/SIGNATURE modes, cash collection and run reconciliation.
 - This update does not complete the delivery app or production readiness.
+
+
+## Customer ordering workflow implementation — 31 December 2026
+
+Implemented on `feature/dairyos-mobile-apps`:
+- Added a secure persistent customer cart keyed by product variant, with add-to-cart and quantity increment/decrement/removal.
+- Connected the product catalogue variant cards to the cart and added customer home/cart navigation.
+- Added authenticated `GET /api/v1/customer/delivery-options`, deriving the branch from the signed-in customer and returning only that branch's active delivery areas and delivery slots. It does not accept a client-supplied branch ID.
+- Customer address create/edit now requires selecting an active delivery area whose configured pincode list contains the entered pincode.
+- Added checkout for a saved address, delivery date, active slot and cart variants. It submits the backend's `PlaceOrderRequest` shape with the required `Idempotency-Key` header; prices, tax, stock reservation, cutoff and final totals remain server-authoritative.
+- Reworked order history to display item lines, totals, payment state and delivery status, and to cancel SCHEDULED orders with a refresh after success.
+
+**Verification is pending:** run `npm install` and `npm run typecheck` in `customer-app`; run `.\\mvnw.cmd test`; start PostgreSQL/backend and verify delivery options, address area/pincode validation, cart persistence, successful order creation, duplicate retry idempotency, stock-shortage rejection, cutoff rejection, order history and cancellation on an Android device. This is not yet a production-ready customer app. Online payment initiation/webhooks, subscription creation and management forms, wallet transaction UI, richer profile editing, and complete device/E2E verification remain outstanding. The checkout intentionally does not pretend to collect online payments; it uses the customer's configured billing mode.
