@@ -7,7 +7,7 @@ import {CartItem,readCart,changeCartQuantity,clearCart} from '../lib/cart';
 type Address={id:number;label:string;line1:string;line2?:string;landmark?:string;city:string;pincode:string;deliveryAreaId:number|null;isDefault:boolean};
 type Slot={id:number;name:string;startTime:string;endTime:string;cutoffTime:string;cutoffDaysBefore:number};
 const c={bg:'#f3f7f4',ink:'#143a2c',green:'#176b46',muted:'#60756a',white:'#fff',line:'#dce8e0'};
-const tomorrow=()=>{const d=new Date();d.setDate(d.getDate()+1);return d.toISOString().slice(0,10);};
+const tomorrow=()=>{const d=new Date();d.setDate(d.getDate()+1);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');};
 export default function Cart(){
  const [items,setItems]=React.useState<CartItem[]>([]);
  const [addresses,setAddresses]=React.useState<Address[]>([]);
@@ -34,7 +34,7 @@ export default function Cart(){
   finally{setLoading(false);}
  },[]);
  useFocusEffect(React.useCallback(()=>{void load();},[load]));
- const updateQuantity=async(id:number,delta:number)=>{try{setItems(await changeCartQuantity(id,delta));}catch(e){Alert.alert('Cart update failed',errorMessage(e));}};
+ const updateQuantity=async(id:number,delta:number)=>{try{setItems(await changeCartQuantity(id,delta));setIdempotencyKey('');}catch(e){Alert.alert('Cart update failed',errorMessage(e));}};
  const total=items.reduce((sum,item)=>sum+item.price*item.quantity,0);
  const selectedAddress=addresses.find(a=>a.id===addressId);
  const placeOrder=async()=>{
@@ -50,7 +50,7 @@ export default function Cart(){
    const response=await api.post('/customer/orders',{addressId:selectedAddress.id,deliveryDate,slotId,items:items.map(x=>({variantId:x.variantId,quantity:x.quantity}))},{headers:{'Idempotency-Key':key}});
    await clearCart();setItems([]);setIdempotencyKey('');
    Alert.alert('Order placed',`Order ${response.data?.orderNo||''} has been scheduled.`,[{text:'View orders',onPress:()=>router.replace('/(tabs)/orders')}]);
-  }catch(e){Alert.alert('Unable to place order',errorMessage(e)+' Your cart is محفوظ; you can retry safely.');}
+  }catch(e){Alert.alert('Unable to place order',errorMessage(e)+' Your cart is saved; you can retry safely.');}
   finally{setBusy(false);}
  };
  return <ScrollView style={s.page} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
@@ -62,12 +62,12 @@ export default function Cart(){
   {items.length>0?<>
    <View style={s.card}><Text style={s.cardTitle}>Delivery details</Text>
     <Text style={s.label}>Deliver to</Text>
-    {addresses.map(a=><Pressable key={a.id} onPress={()=>setAddressId(a.id)} style={[s.option,addressId===a.id&&s.selected]}><Text style={s.optionTitle}>{a.label}{a.isDefault?' • Default':''}</Text><Text style={s.sub}>{a.line1}, {a.city} - {a.pincode}</Text>{!a.deliveryAreaId?<Text style={s.warning}>Delivery area not selected</Text>:null}</Pressable>)}
+    {addresses.map(a=><Pressable key={a.id} onPress={()=>{setAddressId(a.id);setIdempotencyKey('');}} style={[s.option,addressId===a.id&&s.selected]}><Text style={s.optionTitle}>{a.label}{a.isDefault?' • Default':''}</Text><Text style={s.sub}>{a.line1}, {a.city} - {a.pincode}</Text>{!a.deliveryAreaId?<Text style={s.warning}>Delivery area not selected</Text>:null}</Pressable>)}
     {!addresses.length?<Text style={s.sub}>No saved address. Add one to continue.</Text>:null}
     <Action label={addresses.length?'Manage addresses':'Add delivery address'} onPress={()=>router.push('/(tabs)/addresses')}/>
-    <Text style={s.label}>Delivery date (YYYY-MM-DD)</Text><TextInput value={deliveryDate} onChangeText={setDeliveryDate} placeholder="YYYY-MM-DD" style={s.input}/>
+    <Text style={s.label}>Delivery date (YYYY-MM-DD)</Text><TextInput value={deliveryDate} onChangeText={value=>{setDeliveryDate(value);setIdempotencyKey('');}} placeholder="YYYY-MM-DD" style={s.input}/>
     <Text style={s.label}>Delivery slot</Text>
-    {slots.map(slot=><Pressable key={slot.id} onPress={()=>setSlotId(slot.id)} style={[s.option,slotId===slot.id&&s.selected]}><Text style={s.optionTitle}>{slot.name}</Text><Text style={s.sub}>{slot.startTime} – {slot.endTime}</Text></Pressable>)}
+    {slots.map(slot=><Pressable key={slot.id} onPress={()=>{setSlotId(slot.id);setIdempotencyKey('');}} style={[s.option,slotId===slot.id&&s.selected]}><Text style={s.optionTitle}>{slot.name}</Text><Text style={s.sub}>{slot.startTime} – {slot.endTime}</Text></Pressable>)}
     {!slots.length?<Text style={s.warning}>No active delivery slots configured for your branch.</Text>:null}
    </View>
    <View style={s.totalCard}><Text style={s.sub}>Estimated item total (taxes/fees are confirmed by the server)</Text><Text style={s.total}>₹{total.toFixed(2)}</Text><Text style={s.sub}>Payment mode follows your account billing setting. No online payment is collected in this checkout.</Text><Pressable disabled={busy||loading} onPress={()=>void placeOrder()} style={[s.checkout,(busy||loading)&&{opacity:.6}]}>{busy?<ActivityIndicator color="#fff"/>:<Text style={s.checkoutText}>Place order</Text>}</Pressable></View>
