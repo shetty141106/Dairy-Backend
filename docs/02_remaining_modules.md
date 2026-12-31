@@ -488,3 +488,8 @@ Customer and delivery Expo apps now include SecureStore token persistence, seria
 - [ ] Confirm the new Addresses tab is visible and opens the same address-management screen.
 - [ ] If the catalogue is empty with HTTP 200 and an empty list, seed/activate products in the admin portal; do not fabricate products in the mobile app.
 - [ ] Run these checks on a physical Android device with the backend reachable over LAN. Typecheck/build and real-device verification remain outstanding.
+
+
+### Mobile API URL configuration correction
+
+Both mobile `.env.example` files now include the `/api/v1` context path because the Axios client appends controller-relative paths such as `/customer/catalog/products` and `/customer/addresses`. For a physical Android device, replace the emulator host with the laptop's LAN IPv4 address while retaining port 8081 and `/api/v1`. The address screen is mounted directly under the pathless customer tabs group (there is no duplicate root-level address route).
