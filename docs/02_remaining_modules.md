@@ -515,7 +515,7 @@ Confirmed and fixed the Spring Security authorization gap: `/api/v1/auth/deliver
 
 ## Delivery partner activation verification — 31 December 2026
 
-The app now exposes first-time activation for inactive delivery accounts: registered phone → request activation OTP → verify OTP → set password → active account → normal delivery OTP login. The new public request endpoint is limited in the service layer to `UserType.DELIVERY` and the existing pending/inactive/no-password eligibility rule. Remaining: run Maven tests, run delivery-app TypeScript typecheck, verify invalid/unknown/active/non-delivery phone rejection, verify mock OTP from backend console, and complete the flow on a device. Replace mock console SMS with a real provider before production.
+The app exposes first-time activation for inactive delivery accounts: registered phone → request activation OTP → verify OTP → account becomes active → normal delivery OTP login. No password is created for a delivery partner. The public request endpoint is limited in the service layer to `UserType.DELIVERY` and the existing pending/inactive/no-password eligibility rule. STAFF activation still uses its activation-token/password-setup flow. Remaining: run Maven tests, run delivery-app TypeScript typecheck, verify invalid/unknown/active/non-delivery phone rejection, verify mock OTP from backend console, and complete the flow on a device. Replace mock console SMS with a real provider before production.
 
 
 ## Delivery partner activation — passwordless OTP flow — 31 December 2026
