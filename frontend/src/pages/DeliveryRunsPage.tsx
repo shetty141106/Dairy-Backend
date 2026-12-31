@@ -48,7 +48,7 @@ export default function DeliveryRunsPage({user}:{user:User}) {
  const slotName=(id:number)=>{const s=slots.data?.find(x=>x.id===id);return s? s.name+' · '+time(s.startTime)+'–'+time(s.endTime):'Slot #'+id}
  const areaName=(id:number|null)=>id===null?'All delivery areas':areas.data?.find(a=>a.id===id)?.name||'Area #'+id
  const partnerName=(id:number|null)=>id===null?'Unassigned':partners.find(p=>p.userId===id)?.fullName||'Partner #'+id
- const eligibleForAssign=Boolean(run&&run.deliveryPartnerId===null&&run.status==='ASSIGNED')
+ const eligibleForAssign=Boolean(run&&run.deliveryPartnerId===null&&['PLANNED','ASSIGNED'].includes(run.status))
  const noEligibleOrders=!runs.isLoading&&!runs.isError&&Boolean(branchId)&&!runs.data?.length
  return <div className="module-page">
   <div className="module-heading"><div><div className="eyebrow dashboard-eyebrow"><span className="pulse-dot"/> LAST-MILE OPERATIONS</div><h1>Delivery runs<span className="heading-period">.</span></h1><p>Schedule orders into delivery runs, assign an active partner, dispatch and reconcile COD.</p></div><div className="module-heading-actions"><div className="module-live"><span className="status-pulse"/> LIVE BACKEND</div><button className="outline-button" disabled={!branchId||runs.isFetching} onClick={()=>void runs.refetch()}><RefreshCw size={14}/> Refresh</button></div></div>
