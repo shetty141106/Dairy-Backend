@@ -745,3 +745,5 @@ After pulling the Delivery Runs unused-import cleanup, run `npm run build` from 
 6. If delivery actions are unavailable, verify Flyway V18 has applied and sign in again so the JWT includes `DELIVERY_MANAGE`. Backend permission and branch ownership checks remain authoritative.
 
 The Deliveries screen received responsive styling refinements and a clearer dispatch-ready state. Build and real PostgreSQL/mobile workflow verification remain pending.
+
+- The Deliveries workspace displays date-scoped operational counts for total, assigned, loaded and in-progress runs above the schedule table. Counts are derived from backend-returned runs and do not replace backend state validation.
