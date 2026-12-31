@@ -644,3 +644,10 @@ A source-level visual audit covered the React admin portal and the shared/naviga
 - Delivery Run Details now shows each stop's order items and full charged-price breakdown, including payment status and final total.
 - Delivery History now lists individual delivered/failed orders with run/date, order amount, payment mode, delivered timestamp or failure note, and a shortcut to the order breakdown.
 - Verification pending: run Maven tests and Delivery App TypeScript check, then verify assigned-partner authorization and order price snapshots against live PostgreSQL records. No build/device/API test is claimed.
+
+
+## Customer order history and full bill breakdown — 1 January 2027
+
+- Enhanced Customer App → Orders with an expandable full order bill: item name, quantity, saved charged unit price, tax percentage, line total, delivered quantity, subtotal, tax, delivery fee, discount, final total, payment mode and payment status.
+- Existing authenticated `GET /api/v1/customer/orders` remains the source; it returns only the logged-in customer's orders and the immutable order-item price snapshots. Existing customer cancellation behavior is retained.
+- Verification pending: run `npm run typecheck` in `customer-app`, then compare an order's displayed breakdown with its saved backend order response on a device. No build/API/device test is claimed.
