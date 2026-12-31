@@ -514,3 +514,8 @@ Security: activation endpoints are public at the HTTP layer because the user has
 - Successful login issues the standard MOBILE access and refresh tokens.
 
 The app and backend must continue to distinguish activation OTP from login OTP. Keep the SMS mock clearly marked as development-only until a real provider is integrated.
+
+
+## Delivery-login OTP purpose and PostgreSQL constraint — 31 December 2026
+
+The delivery app's OTP login stores OTP requests with purpose `DELIVERY_LOGIN`. The PostgreSQL constraint on `otp_requests.purpose` must permit every value in the Java `OtpPurpose` enum. Flyway V17 updates the check constraint to allow LOGIN, DELIVERY_LOGIN, RESET and ACTIVATION. On deployment, ensure Flyway runs before testing delivery login; do not solve this by changing the delivery login purpose to generic LOGIN, because the separate purpose keeps activation/customer/delivery OTP flows isolated.
