@@ -429,3 +429,10 @@ Frontend authentication follow-up — 31 December 2026
 - [ ] Test transferring a partner from Branch A to Branch B and verify the drawer loads only Branch B's delivery areas.
 - [ ] Assign a Branch B area and confirm the backend accepts it; verify old Branch A area assignments are cleared.
 - [ ] Verify status cards are understood as current-page counts, while the registered partner count is the server total.
+
+
+## Frontend authorization regression checks
+
+- [ ] Verify OWNER, ADMIN and BRANCH_MANAGER accounts can enter the admin workspace.
+- [ ] Verify CUSTOMER and DELIVERY_PARTNER accounts cannot enter the admin workspace and can sign out from the restricted screen.
+- [ ] Verify a signed-out user visiting a protected route is redirected to login without a redirect loop.
