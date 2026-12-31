@@ -81,7 +81,7 @@ export default function DeliveryPartnersPage({user}:{user:User}) {
 function PartnerFields({form,change,branches,areas,areasLoading,includePhone=false,includeAreas=false}:{form:FormState;change:(key:keyof FormState,value:string|number[])=>void;branches:Branch[];areas:Area[];areasLoading:boolean;includePhone?:boolean;includeAreas?:boolean}) {
  return <div className="partners-form">
   <label>Full name<input value={form.fullName} onChange={e=>change('fullName',e.target.value)} placeholder="e.g. Rahul Sharma"/></label>
-  {includePhone&&<label>Mobile number<input value={form.phone} maxLength={12} inputMode="numeric" onChange={e=>change('phone',e.target.value.replace(/\D/g,'').slice(0,12))} placeholder="10-digit mobile number"/></label>}
+  {includePhone&&<label>Mobile number<input value={form.phone} maxLength={16} inputMode="numeric" onChange={e=>change('phone',e.target.value.replace(/\D/g,'').slice(0,12))} placeholder="10-digit mobile number"/></label>}
   <label>Email address <i>OPTIONAL</i><input type="email" value={form.email} onChange={e=>change('email',e.target.value)} placeholder="name@example.com"/></label>
   {includePhone&&<label>Assigned branch<select value={form.branchId} onChange={e=>{change('branchId',e.target.value);change('areaIds',[])}}><option value="">Choose a branch</option>{branches.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></label>}
   <div className="partners-form-row"><label>Vehicle number <i>OPTIONAL</i><input value={form.vehicleNo} onChange={e=>change('vehicleNo',e.target.value.toUpperCase())} placeholder="MH 01 AB 1234"/></label><label>License number <i>OPTIONAL</i><input value={form.licenseNo} onChange={e=>change('licenseNo',e.target.value.toUpperCase())} placeholder="Driving license"/></label></div>
