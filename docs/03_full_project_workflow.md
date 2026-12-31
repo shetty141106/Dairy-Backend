@@ -498,8 +498,19 @@ The backend intentionally restricts `POST /api/v1/admin/accounts/{id}/activation
 2. Partner opens Delivery app and chooses **Activate account (first-time setup)**.
 3. Partner enters the registered 10-digit phone number. The app calls `POST /api/v1/auth/activation/request-otp` with `{ phone }`.
 4. Backend finds the account by phone, verifies it is `UserType.DELIVERY` and passes the existing activation eligibility checks, then creates an ACTIVATION-purpose OTP with expiry, attempt and request limits.
-5. Partner enters the OTP; app calls `POST /api/v1/auth/activation/verify-otp` with `{ phone, otp }` and receives a short-lived activation token.
-6. Partner chooses a password; app calls `POST /api/v1/auth/activation/set-password` with `{ activationToken, password }`. Backend marks the account ACTIVE/ACTIVATED.
-7. Partner returns to normal login and uses the registered phone number with the delivery login OTP endpoints. Those endpoints remain restricted to ACTIVE delivery partners.
+5. Partner enters the OTP; app calls `POST /api/v1/auth/activation/verify-otp` with `{ phone, otp }`. Successful verification directly marks the account ACTIVE/ACTIVATED and consumes the activation OTP; the endpoint returns HTTP 204.
+6. Partner returns to normal login and uses the registered phone number with the separate delivery login OTP endpoints. Those endpoints remain restricted to ACTIVE delivery partners and issue the normal MOBILE token pair.
 
-Security: activation endpoints are public at the HTTP layer because the user has no session yet; service-level phone lookup, DELIVERY type, pending/inactive/no-password state, OTP hashing, expiry, attempt limits, request limits and one-time activation token checks protect the operation. The mock SMS sender logs the OTP locally; production SMS integration and full API/device tests remain outstanding.
+Security: activation endpoints are public at the HTTP layer because the user has no session yet; service-level phone lookup, DELIVERY type, pending/inactive/no-password state, OTP hashing, expiry, attempt limits and request limits protect the operation. The delivery partner remains passwordless; activation OTP and delivery login OTP use separate purposes. The mock SMS sender logs the OTP locally; production SMS integration and full API/device tests remain outstanding.
+
+
+## Delivery partner OTP-only activation and login — 31 December 2026
+
+- Admin creates a DELIVERY_PARTNER account in PENDING/INACTIVE state.
+- Partner enters the registered phone number in the Delivery app and requests an activation OTP.
+- Backend sends/logs an ACTIVATION-purpose OTP with expiry, failed-attempt and request-rate limits.
+- Successful activation OTP verification immediately changes the account to ACTIVE/ACTIVATED. No password, activation token or password-setting endpoint is used.
+- Partner signs in with a separate DELIVERY_LOGIN OTP. Only ACTIVE delivery users with the DELIVERY_PARTNER role can request/verify this login OTP.
+- Successful login issues the standard MOBILE access and refresh tokens.
+
+The app and backend must continue to distinguish activation OTP from login OTP. Keep the SMS mock clearly marked as development-only until a real provider is integrated.
