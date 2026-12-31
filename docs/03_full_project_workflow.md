@@ -558,3 +558,15 @@ Implementation is committed on `feature/dairyos-mobile-apps`; TypeScript, Expo b
 5. The view is read-only. Payments and wallet top-ups remain recorded through existing authorized business workflows; no online payment gateway is part of this implementation.
 
 Implementation committed on `feature/dairyos-mobile-apps`; TypeScript, Expo bundle, live API and Android device verification remain pending.
+
+
+## Customer subscription management workflow
+
+1. Customer opens the Subscriptions tab. The app concurrently loads `GET /api/v1/customer/subscriptions`, `GET /api/v1/customer/addresses`, `GET /api/v1/customer/delivery-options` and `GET /api/v1/customer/catalog/products`.
+2. Create subscription filters saved addresses to those with a selected delivery area, and product variants to available variants belonging to products marked `isSubscribable`. The customer chooses a delivery slot, schedule type (DAILY, ALTERNATE_DAYS or WEEKDAYS), optional weekdays, start date, optional end date, variant and quantity.
+3. The app sends `POST /api/v1/customer/subscriptions` using the backend `CreateSubscriptionRequest` shape. The server verifies customer ownership, branch/slot match, serviceability, pincode, date rules, weekday validity and product subscribability.
+4. For an ACTIVE subscription, the customer can pause through `POST /{id}/pause` with `pausedFrom` and optional `pausedUntil`, skip a date through `POST /{id}/skips`, or change a variant quantity effective from a future/today date through `POST /{id}/items`.
+5. For a PAUSED subscription, the customer can resume through `POST /{id}/resume`. ACTIVE or PAUSED subscriptions can be cancelled through `POST /{id}/cancel`. After each successful mutation the app reloads the subscription list.
+6. The screen does not invent pricing or promise stock; backend validation and scheduled order generation remain authoritative. No online payment gateway or SMS integration is used by this workflow.
+
+Implementation committed on `feature/dairyos-mobile-apps`; run TypeScript check, Android Expo export and live API/device acceptance tests before marking verified.
