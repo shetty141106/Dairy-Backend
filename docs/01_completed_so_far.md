@@ -484,3 +484,13 @@ Implemented on feature/dairyos-mobile-apps:
 - Backend ownership, OTP and state-transition checks remain authoritative. The proof form records a URL; it does not upload a file or claim object-storage integration.
 
 Verification pending: run backend tests and delivery-app typecheck/Android Expo export; verify history date scoping, partner ownership, state transitions, OTP validation, failure reason IDs, COD collection, proof metadata and stop outcomes on Android. No SMS or online payment gateway was added.
+
+
+## Delivery partner operational completion increment — implemented, verification pending
+
+- Added authenticated `GET /api/v1/delivery/failure-reasons`, returning only active configured failure reasons with photo/reschedule metadata. Delivery app now lets the partner select a configured reason instead of typing an arbitrary database ID.
+- Extended stop response with payment mode so the app can expose COD cash collection after delivery (the backend requires the exact order total and a delivered COD stop).
+- Corrected run lifecycle controls: a partner can start only a `LOADED` run. `PLANNED`/`ASSIGNED` runs clearly tell the partner to wait for admin assignment/dispatch. Stops can be managed only while the run is `IN_PROGRESS`.
+- Improved partner home dashboard with attendance, today's run counts, resolved-stop progress, COD expectation and shortcuts to assignments/history.
+- Run closing/reconciliation already exists in the admin backend (`POST /api/v1/admin/delivery-runs/{id}/close`): it requires all stops resolved and COD collections recorded before recording cash deposited and closing the run. It remains an admin operation, not a partner self-close action.
+- Remaining delivery gaps: actual photo/signature file upload/storage (current proof API accepts an HTTPS storage URL), partial delivery/returns and end-to-end device/API testing. No SMS gateway or online payment gateway is in scope.
