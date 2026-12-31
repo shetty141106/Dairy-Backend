@@ -1,10 +1,7 @@
 package com.example.dairy_backend.auth.service;
 
-import com.example.dairy_backend.auth.dto.ActivationDtos.ActivationTokenResponse;
-import com.example.dairy_backend.auth.entity.AccountActivationToken;
 import com.example.dairy_backend.auth.entity.OtpPurpose;
 import com.example.dairy_backend.auth.entity.OtpRequest;
-import com.example.dairy_backend.auth.repository.AccountActivationTokenRepository;
 import com.example.dairy_backend.auth.repository.OtpRequestRepository;
 import com.example.dairy_backend.common.exception.BusinessException;
 import com.example.dairy_backend.common.exception.ErrorCode;
@@ -15,7 +12,6 @@ import com.example.dairy_backend.user.entity.UserType;
 import com.example.dairy_backend.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -35,12 +31,9 @@ public class AccountActivationService {
     private static final int OTP_EXPIRY_MINUTES = 5;
     private static final int MAX_OTP_ATTEMPTS = 5;
     private static final int MAX_OTP_REQUESTS = 3;
-    private static final int ACTIVATION_TOKEN_EXPIRY_MINUTES = 10;
 
     private final UserRepository userRepository;
     private final OtpRequestRepository otpRequestRepository;
-    private final AccountActivationTokenRepository activationTokenRepository;
-    private final PasswordEncoder passwordEncoder;
     private final SecureRandom random = new SecureRandom();
 
     @Transactional
@@ -87,7 +80,7 @@ public class AccountActivationService {
     }
 
     @Transactional(noRollbackFor = BusinessException.class)
-    public ActivationTokenResponse verifyOtp(String phone, String rawOtp) {
+    public void verifyOtp(String phone, String rawOtp) {
         String normalizedPhone = phone.trim();
         User user = userRepository.findByPhone(normalizedPhone)
                 .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_OTP));
@@ -111,40 +104,11 @@ public class AccountActivationService {
         otp.setVerifiedAt(now);
         otpRequestRepository.save(otp);
 
-        byte[] bytes = new byte[32];
-        random.nextBytes(bytes);
-        String rawToken = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-
-        AccountActivationToken token = new AccountActivationToken();
-        token.setUser(user);
-        token.setTokenHash(sha256(rawToken));
-        token.setExpiresAt(now.plus(ACTIVATION_TOKEN_EXPIRY_MINUTES, ChronoUnit.MINUTES));
-        activationTokenRepository.save(token);
-
-        return new ActivationTokenResponse(rawToken, ACTIVATION_TOKEN_EXPIRY_MINUTES * 60L);
-    }
-
-    @Transactional
-    public void setPassword(String rawToken, String newPassword) {
-        AccountActivationToken token = activationTokenRepository.findByTokenHash(sha256(rawToken))
-                .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_OTP, "Invalid activation token"));
-
-        Instant now = Instant.now();
-        if (token.getUsedAt() != null || !token.getExpiresAt().isAfter(now)) {
-            throw new BusinessException(ErrorCode.INVALID_OTP, "Activation token is invalid or expired");
-        }
-
-        User user = token.getUser();
-        ensureEligibleForActivation(user);
-        user.setPasswordHash(passwordEncoder.encode(newPassword));
         user.setStatus(UserStatus.ACTIVE);
         user.setActivationStatus(UserActivationStatus.ACTIVATED);
         user.setFailedAttempts(0);
         user.setLockedUntil(null);
         userRepository.save(user);
-
-        token.setUsedAt(now);
-        activationTokenRepository.save(token);
     }
 
     @Transactional
