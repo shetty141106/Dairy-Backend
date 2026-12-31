@@ -566,3 +566,10 @@ Remaining: run customer-app typecheck and Expo bundle; verify all three endpoint
 The customer Subscriptions tab now supports creating and managing recurring plans through the existing customer API. It loads subscriptions, addresses, delivery slots and the live catalogue; creates DAILY, ALTERNATE_DAYS or selected WEEKDAYS subscriptions with date range and initial variant quantity; and exposes pause/resume, skip-date, effective-dated item change and cancel actions. The form filters to serviceable saved addresses and available variants of products marked subscribable. Server-side eligibility and validation remain authoritative.
 
 Remaining verification: run customer-app TypeScript and Android Expo export; test all schedule types and subscription lifecycle actions against a running PostgreSQL-backed API using a CUSTOMER account. Test invalid dates, non-serviceable addresses, unavailable/non-subscribable variants, duplicate skips, item effective dates and cancellation. Do not add SMS/payment gateway behavior to this screen.
+
+
+## Delivery partner mobile run execution and history — implementation added, verification pending
+
+The delivery app now has a run detail workflow and past-run history. A partner can view assigned run stops and pick list, start the run/stop, confirm delivery with customer OTP, mark a stop failed with configured failure reason ID and optional note, record COD cash, and attach proof metadata using an HTTPS URL. History uses a partner-scoped endpoint returning runs before today's Asia/Kolkata date.
+
+Remaining verification: run Maven tests, delivery-app TypeScript check and Android Expo export; test partner ownership, run/stop transitions, customer OTP, configured failure reason IDs, cash ledger, proof URL validation and past-run history. Photo upload/storage is not implemented by this URL-only proof form.
