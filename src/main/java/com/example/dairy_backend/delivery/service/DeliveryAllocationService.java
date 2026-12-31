@@ -1,6 +1,7 @@
 package com.example.dairy_backend.delivery.service;
 
 import com.example.dairy_backend.billing.service.LedgerService;
+import com.example.dairy_backend.branch.entity.ActiveStatus;
 import com.example.dairy_backend.branch.entity.DeliveryArea;
 import com.example.dairy_backend.branch.entity.DeliverySlot;
 import com.example.dairy_backend.branch.entity.FailureReason;
@@ -134,6 +135,14 @@ public class DeliveryAllocationService {
         branchId = branchAccessService.resolveBranchId(user, branchId);
         return runRepo.findByBranchIdAndDeliveryDate(branchId, date).stream()
                 .map(this::toRunResponse).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<FailureReasonOption> listActiveFailureReasons() {
+        return reasonRepo.findByStatusOrderByLabelAsc(ActiveStatus.ACTIVE).stream()
+                .map(reason -> new FailureReasonOption(reason.getId(), reason.getCode(), reason.getLabel(),
+                        reason.isRequiresPhoto(), reason.isRescheduleAllowed()))
+                .toList();
     }
 
     @Transactional(readOnly = true)
@@ -500,7 +509,7 @@ public class DeliveryAllocationService {
                 s.getId(), s.getRun().getId(), s.getOrder().getId(), s.getOrder().getOrderNo(),
                 s.getSequenceNo(), s.getStatus(), s.getProofType(),
                 s.getOrder().getAddressSnapshot(), s.getOrder().getTotalAmount(),
-                s.getDeliveredAt(),
+                s.getOrder().getPaymentMode().name(), s.getDeliveredAt(),
                 s.getFailureReason() != null ? s.getFailureReason().getId() : null,
                 s.getFailureNote()
         );
