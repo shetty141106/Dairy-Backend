@@ -603,3 +603,9 @@ A source-level visual audit covered the React admin portal and the shared/naviga
 - Updated `DeliveryAllocationService.generateRuns` to stop returning an empty list as if generation succeeded when no orders qualify. It now reports counts for branch/date matches, selected-slot matches, SCHEDULED orders, missing delivery-area assignments and orders already attached to a run.
 - Run generation still requires at least one eligible order; it does not fabricate orders or silently assign an address to a delivery area. Customer/admin order creation and address serviceability remain the source of truth.
 - Verification pending: pull the commit, restart the backend, generate a run for a branch/date/slot containing a valid SCHEDULED order, and confirm the response creates runs. No local DB/API test is claimed.
+
+## Delivery partner assigned-run visibility (2027-01-01)
+- Added authenticated `GET /api/v1/delivery/runs/assigned`, scoped to the logged-in delivery partner and returning their `ASSIGNED`, `LOADED`, and `IN_PROGRESS` runs across delivery dates.
+- Delivery app Home and Runs screens now use this active-assignment endpoint instead of only querying today's date. This prevents a valid assignment from being hidden by a date/time-zone mismatch.
+- Existing `/runs/today` and `/runs/history` endpoints remain available. The app still requires the partner to sign in with the account that Admin assigned.
+- Verification: source changes committed; local Maven/Expo builds and live-device API verification remain pending.
