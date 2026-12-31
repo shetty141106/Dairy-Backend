@@ -390,3 +390,13 @@ Still required:
 6. Perform live API verification for each role and each mutation. GitHub CI builds the frontend but does not validate live backend authorization, CORS, or response payloads.
 
 - Latest UI status indicators now reflect actual query loading/errors; the login no longer advertises an unverified encryption strength. Confirm these final refinements in the latest CI run.
+
+
+Frontend authentication follow-up — 31 December 2026
+
+- [ ] Pull and locally build the latest `feature/dairyos-frontend-foundation` commit.
+- [ ] Verify logout clears both sessionStorage tokens, React user state and React Query cache, then displays the login screen without a redirect loop.
+- [ ] Verify successful login returns to the workspace and `GET /api/v1/auth/me` restores the session after a page reload.
+- [ ] Verify access-token expiry triggers one refresh rotation and retries protected requests; verify refresh failure ends the session cleanly.
+- [ ] Re-test `GET /api/v1/admin/delivery-partners` after login and distinguish 401 authentication failure from 403 role/permission denial.
+- [ ] Add automated tests for logout, unauthorized-event handling and login-route redirects.
