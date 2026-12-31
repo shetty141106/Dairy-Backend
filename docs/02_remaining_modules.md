@@ -406,3 +406,11 @@ Frontend authentication follow-up — 31 December 2026
 
 - Dedicated Delivery Partners management screen is implemented on `feature/dairyos-frontend-foundation`; verify list filters/pagination, creation + activation OTP, profile edits, branch transfer, area assignment and status transitions against a running backend.
 - Run frontend lint/typecheck/build and manually verify login/logout, 401 handling, responsive navigation and all admin workflows. Do not mark frontend production-ready until these checks pass.
+
+
+## Delivery-partner roster regression follow-up — 31 December 2026
+
+- Verify `GET /api/v1/admin/delivery-partners?page=0&size=10&sort=user.fullName,asc` returns HTTP 200 for an ADMIN and an empty page when no partners exist.
+- Verify search, branch/status filters and pagination still work with the nested `user.fullName` sort path.
+- Run `.\mvnw.cmd test` and the frontend lint/build; add a repository/service integration test for sorting delivery partners by the associated user's full name if test infrastructure permits.
+- Confirm the frontend no longer interprets this server-side query exception as a session-expiry event. The exception was a query failure after successful authentication, not an invalid JWT.
