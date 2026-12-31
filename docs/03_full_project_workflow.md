@@ -683,3 +683,14 @@ The three clients intentionally serve different users but follow clear visual ru
 - Status-bar icons must contrast with the dark app surfaces. Interactive states must remain perceivable without relying on color alone. Respect reduced-motion and system text scaling.
 - A source-level visual pass increased admin typography/readability, aligned the customer cart/address/subscription surfaces to the customer theme, and corrected light status-bar icons on both mobile apps.
 - Acceptance requires admin build/lint, both mobile typechecks, and route-by-route responsive/device inspection. Until those checks are run, these changes are not considered visually or functionally verified.
+
+
+## Admin delivery scheduling flow — UI refinement 1 January 2027
+
+1. Admin opens **Deliveries** and chooses an active branch, delivery date and active delivery slot from backend-loaded selectors.
+2. Admin generates delivery runs for that branch/date/slot. The backend groups eligible scheduled orders according to its delivery-area rules; no eligible orders should be communicated as an empty state, not a successful-looking empty result.
+3. Admin opens a generated run, reviews its stops and pick list, then selects an active and activated delivery partner belonging to the same branch.
+4. Backend validates assignment and eligibility; after assignment, admin loads/dispatches the run according to the backend state machine.
+5. Delivery partner executes stops; run closure reconciles COD after backend stop/collection checks.
+
+The admin UI now loads branch/slot/partner choices from API data instead of requiring typed IDs and renders record details as labeled fields rather than raw JSON. Verify the real generated-run status, order eligibility, partner-area coverage and end-to-end delivery app handoff before considering this workflow complete. Backend remains authoritative for all state transitions.
