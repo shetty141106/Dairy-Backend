@@ -31,6 +31,31 @@ WHERE b.status = 'ACTIVE'
       WHERE s.branch_id = b.id AND s.name = v.name
   );
 
+-- Re-activate and normalize existing fixtures so rerunning this script repairs test data.
+UPDATE delivery_areas a
+SET status = 'ACTIVE',
+    pincodes = CASE a.name
+        WHEN 'TEST SERVICE AREA - 400001' THEN ARRAY['400001']::TEXT[]
+        WHEN 'TEST SERVICE AREA - 400002' THEN ARRAY['400002']::TEXT[]
+        ELSE a.pincodes
+    END,
+    updated_at = NOW()
+FROM branches b
+WHERE a.branch_id = b.id
+  AND b.status = 'ACTIVE'
+  AND a.name IN ('TEST SERVICE AREA - 400001', 'TEST SERVICE AREA - 400002');
+
+UPDATE delivery_slots s
+SET status = 'ACTIVE', start_time = v.start_time, end_time = v.end_time,
+    cutoff_time = v.cutoff_time, cutoff_days_before = v.cutoff_days_before, updated_at = NOW()
+FROM branches b
+CROSS JOIN (VALUES
+    ('Test Morning 06:00-09:00', TIME '06:00', TIME '09:00', TIME '21:00', 1),
+    ('Test Midday 11:00-14:00', TIME '11:00', TIME '14:00', TIME '21:00', 1),
+    ('Test Evening 17:00-20:00', TIME '17:00', TIME '20:00', TIME '21:00', 1)
+) AS v(name, start_time, end_time, cutoff_time, cutoff_days_before)
+WHERE s.branch_id = b.id AND b.status = 'ACTIVE' AND s.name = v.name;
+
 COMMIT;
 
 -- Verification: active branches now have two test service areas and three test slots.
