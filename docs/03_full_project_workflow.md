@@ -412,3 +412,8 @@ The delivery-partner list is paginated from the `DeliveryPartner` root entity, w
 ## Delivery-partner search PostgreSQL null-binding fix — 31 December 2026
 
 The delivery-partner admin search previously passed Java `null` for an absent/blank search term and used `:search is null` in JPQL. With the current Hibernate/PostgreSQL parameter binding this could bind the null as `bytea`, causing PostgreSQL's `lower(bytea)` function error. The service now passes an empty String for an absent term, and the repository query uses `:search = ''` as its no-search branch. Non-empty terms still search the associated user's name and phone plus the partner's email, vehicle number and license number. Verification remains pending until Maven tests and authenticated API checks pass.
+
+
+## Frontend audit — partner branch/area state consistency — 31 December 2026
+
+When a delivery partner is transferred to another branch, the frontend must update its selected branch identity and reload the delivery-area options for the destination branch. The partner's existing area assignments are cleared by the backend during transfer, so the frontend also clears its local area draft. The Delivery Partners drawer now follows the branch ID returned by the refreshed detail record rather than continuing to use a stale branch ID from the previously selected table row. Validate the full Branch A → Branch B → area assignment flow against a running backend before marking it verified.
