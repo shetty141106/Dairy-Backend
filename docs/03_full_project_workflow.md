@@ -622,3 +622,8 @@ The UI is committed on `feature/dairyos-mobile-apps`; frontend build and API acc
 ## Mobile visual design system update — 31 December 2026
 
 The customer and delivery Expo apps now share a glass-inspired visual language but retain distinct identities. Customer uses a deep botanical-green and mint palette; Delivery uses midnight navy with electric-mint accents. Shared page shells use layered ambient glow, translucent surfaces, subtle borders, rounded inputs and buttons, high-contrast typography and pressed states. Both tab bars use compact icon-led active states. Customer home presents the fresh-dairy proposition and shortcuts to shopping, cart, subscriptions, orders and account; Delivery home presents shift attendance, live run metrics and assigned-run shortcuts. The refresh preserves the existing Expo Router paths, auth flow and API behavior. Customer catalogue/order history and delivery runs/run detail/history have also been given dark glass surfaces while preserving their existing API and workflow logic. Cart, checkout, subscriptions, addresses, billing and profile surfaces still need visual consistency work. TypeScript checks, Expo exports and Android visual/accessibility testing are required before calling the redesign verified.
+
+
+## Delivery profile and history update — 31 December 2026
+
+Delivery partner profile: load authenticated account, display name and registered phone, confirm sign-out, clear session and return to OTP login. Delivery history includes current and prior business dates; verify against live backend.
