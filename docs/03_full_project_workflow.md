@@ -670,3 +670,16 @@ The script includes the sample catalogue and delivery fixtures, then raises avai
 For customer checkout, sign in with an existing real customer account assigned to an active branch, save an address with pincode \`400001\` or \`400002\`, select a delivery slot from that same branch, and order an available variant. The script deliberately does not create users/passwords/OTP sessions or synthetic orders, payments, subscriptions, delivery runs, invoices or attendance; use the application workflows to generate those records and preserve their business invariants.
 
 After execution, inspect the final stock summary printed by the script. Do not consider the test data verified until the SQL completes successfully and the customer checkout is tested locally.
+
+
+## Frontend visual system and UI acceptance — 1 January 2027
+
+The three clients intentionally serve different users but follow clear visual rules:
+
+- **Admin web portal:** dark forest-green operations workspace; DM Sans for body/UI text and Manrope for display headings. Dense operational tables and controls must remain readable, with clear hierarchy, responsive overflow/filter behavior and visible keyboard focus.
+- **Customer app:** dark-green consumer experience, consistent across home, catalogue, cart, addresses, orders, subscriptions and profile. Use readable body copy, high-contrast form fields and selected states, and preserve safe-area/tab navigation.
+- **Delivery partner app:** dark-navy field-operations experience with mint action accents. Prioritize large, clear status and action labels, readable stop information, safe-area spacing and one-handed touch targets.
+- Keep each app's palette distinct where it communicates its role; do not force the admin, customer and delivery experiences into one identical color scheme.
+- Status-bar icons must contrast with the dark app surfaces. Interactive states must remain perceivable without relying on color alone. Respect reduced-motion and system text scaling.
+- A source-level visual pass increased admin typography/readability, aligned the customer cart/address/subscription surfaces to the customer theme, and corrected light status-bar icons on both mobile apps.
+- Acceptance requires admin build/lint, both mobile typechecks, and route-by-route responsive/device inspection. Until those checks are run, these changes are not considered visually or functionally verified.
