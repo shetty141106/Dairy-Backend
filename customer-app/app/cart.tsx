@@ -31,7 +31,7 @@ export default function Cart(){
    const slotList:Slot[]=Array.isArray(options.data?.slots)?options.data.slots:[];
    setSlots(slotList);
    setSlotId(current=>current&&slotList.some(s=>s.id===current)?current:(slotList[0]?.id??null));
-   const preferred=slotList.find(s=>s.id===slotId)||slotList[0];if(preferred){const min=earliestForSlot(preferred);setDeliveryDate(current=>current<min?min:current);}
+   const preferred=slotList[0];if(preferred){const min=earliestForSlot(preferred);setDeliveryDate(current=>current<min?min:current);}
   }catch(e){setError(errorMessage(e));}
   finally{setLoading(false);}
  },[]);
