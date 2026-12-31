@@ -16,6 +16,8 @@ export default function ProtectedRoute({ children, user }: { children: ReactNode
       setSigningOut(true)
       try {
         await logout()
+      } catch {
+        // Local credentials are cleared by logout even if the server is unreachable.
       } finally {
         window.dispatchEvent(new Event('dairyos:logout'))
         setSigningOut(false)
