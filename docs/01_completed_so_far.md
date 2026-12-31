@@ -244,3 +244,117 @@ The first local Maven compile reported two missing Spring Data repository method
 - Configured a JSON `AccessDeniedHandler` so authenticated requests lacking the required role/authority return HTTP 403 with the standard `ApiError` response and `FORBIDDEN` code.
 - Added Spring Boot/MockMvc integration tests for unauthenticated access to `/api/v1/auth/me` and a CUSTOMER attempting an admin report endpoint.
 - Direct commit to `master`; tests have not yet been executed against this commit. Verify locally and through GitHub Actions before considering this check complete.
+
+
+## DairyOS web frontend foundation — 31 December 2026
+
+- Created `frontend/` inside this backend repository on branch `feature/dairyos-frontend-foundation`.
+- Added a React 18 + Vite + TypeScript application foundation with Tailwind CSS v4, Framer Motion, GSAP, Three.js / React Three Fiber, Drei, TanStack Query, Axios, React Router, Recharts and Lucide.
+- Added the immersive dark emerald login experience with a Three.js animated scene, responsive layout, reduced-motion CSS fallback and accessible form controls.
+- Added API client wiring for `VITE_API_BASE_URL` (defaults to `http://localhost:8081`), login via `POST /api/v1/auth/login`, current-user lookup via `GET /api/v1/auth/me`, logout and refresh-token rotation.
+- Added a role-aware session display and initial responsive admin workspace shell. The dashboard reads live summary and alert data from `/api/v1/admin/reports/summary` and `/api/v1/admin/reports/alerts`.
+- Orders, subscriptions, inventory, customers, deliveries, branches and settings currently have navigation placeholders only; their screens and API workflows are not implemented yet.
+- This is an initial scaffold, not a completed frontend. Dependencies have not been installed and no local TypeScript build, browser test or end-to-end API verification has been run. Verify the auth response shape and CORS settings locally before treating integration as complete.
+
+
+## DairyOS Orders and Subscriptions frontend — 31 December 2026
+
+- Replaced the Orders placeholder with a real API-backed order register using `GET /api/v1/admin/orders`, status filtering/search, order detail drawer (`GET /api/v1/admin/orders/{id}`), audit history (`GET /api/v1/admin/orders/{id}/history`), status updates (`PATCH /api/v1/admin/orders/{id}/status`) and cancellation (`POST /api/v1/admin/orders/{id}/cancel`).
+- Order actions are exposed only when the signed-in user has `ORDER_WRITE` or an OWNER/ADMIN role; the backend remains authoritative for all role, permission and branch checks and for valid state transitions.
+- Replaced the Subscriptions placeholder with an API-backed subscription register (`GET /api/v1/admin/subscriptions`), job-run history (`GET /api/v1/admin/subscriptions/job-runs`) and date-based order generation (`POST /api/v1/admin/subscriptions/generate-orders`). Job-run controls are shown only to OWNER/ADMIN roles, matching the controller.
+- Added loading, empty, error, retry, responsive table, detail, audit and mutation feedback states. No placeholder or fabricated business records are used in these two modules.
+- Frontend implementation has been committed to the feature branch; install/build and live API verification are still pending.
+
+
+## DairyOS admin API integration foundation — 31 December 2026
+
+- Added `frontend/src/lib/adminApi.ts` as the typed endpoint layer for the admin web workspace. It maps dashboard, orders, subscriptions, catalogue/categories/variants/pricing, customers/addresses, branches/settings/areas/slots/failure reasons, inventory stock/transactions/reservations/alerts/transfers/returns, delivery runs, staff, delivery partners/activation, suppliers, purchases/supplier payments, and billing/payments/refunds/ledger/invoices.
+- Added a reusable live-data admin module workspace with backend-connected list/create workflows for products, inventory, customers, branches, operating settings, delivery runs, staff, delivery partners, suppliers, purchases and finance. Added detail fetches for supported resources, live loading/error/empty states, search and retry.
+- Replaced the corresponding navigation placeholders with the new API-backed module routes and expanded navigation for staff, delivery partners, suppliers, purchases and finance.
+- Added dynamic forms based on the request DTOs for the implemented create flows. Complex nested purchase/partner payloads use JSON input; no dummy records are injected.
+- This is an integration foundation, not yet proof that every endpoint has a complete polished UI action. The remaining-work document tracks endpoint-level UI coverage, TypeScript build and live backend verification. Customer self-service and delivery-partner app endpoints remain outside the admin web application by design.
+
+
+## DairyOS frontend visual and interaction refinement — 31 December 2026
+
+- Added a lightweight emerald particle-ray canvas to the login experience behind the existing Three.js centerpiece. It scales particle density to viewport size, caps device-pixel ratio, and renders a static reduced-motion version.
+- Replaced the decorative top-bar search with a navigation-page filter and Ctrl/Cmd+K focus shortcut; Escape clears the filter.
+- Removed the nonfunctional notification control and misleading hardcoded “all services online” claim from the workspace shell.
+- This is a visual/interaction refinement only. It does not complete remaining module workflows or prove API integration. Run the production build and browser checks locally before merging.
+
+
+## DairyOS frontend audit and bug fixes — 31 December 2026
+
+- Fixed the Frontend CI setup: removed npm caching configured against a missing `frontend/package-lock.json`, so dependency installation can start. Added a flat ESLint configuration and made lint part of Frontend CI.
+- Fixed duplicate `canCreate` properties in the admin module configuration that caused TypeScript TS1117 build failures.
+- Added role-based visibility and route guards for Categories and Suppliers, whose backend controllers are OWNER/ADMIN-only. Restricted Branch creation to OWNER/ADMIN in the UI.
+- Corrected Orders action visibility to require the backend's `ORDER_WRITE` authority rather than assuming OWNER/ADMIN roles always grant it.
+- Guarded the Subscriptions refresh action so Branch Managers do not call the OWNER/ADMIN-only job-run endpoint.
+- Hardened refresh-token rotation with a shared in-flight refresh request and a stale-401 check; current-user requests can refresh expired access tokens while login/refresh/logout/OTP endpoints do not recursively refresh.
+- Clear React Query's cached user data on session expiry and clear the cache on sign-out, even if the logout network call fails.
+- Fixed dashboard sales fallback so a failed summary does not display a fabricated ₹0; removed an inert date selector.
+- Fixed delivery date defaults to use the browser's local date. Added numeric form validation, a WebGL fallback, reduced-motion handling for the 3D scene, and canvas resizing/pointer/click interaction for the particle background.
+- Frontend CI run #45 passed ESLint and the TypeScript/Vite production build at frontend source commit `ac0d00a`. Later commits updated only project documentation; the frontend source in the passing run matches the current branch.
+
+- Replaced static “LIVE” indicators with actual loading/error/success states in the dashboard, Orders, Subscriptions and generic admin modules; removed an unverified “256-bit secure session” claim from the login screen.
+
+
+Frontend logout redirect-loop fix — 31 December 2026
+
+- Fixed a logout/session-state bug in `App.tsx`: sign-out now clears the in-memory authenticated user as well as the token storage, React Query cache and route state.
+- `AppShell` dispatches a centralized `dairyos:logout` event after attempting server logout; the app-level listener clears session state and navigates to `/login`.
+- The same app-level session termination handler is used for refresh-token failure (`dairyos:unauthorized`).
+- Committed on `feature/dairyos-frontend-foundation`. Local build, browser logout/login regression test and live API verification are still required; do not mark the fix verified until those pass.
+
+
+## Delivery Partners frontend — 31 December 2026
+
+A dedicated React Delivery Partners workspace has been added on `feature/dairyos-frontend-foundation`. It replaces the generic admin CRUD screen with a searchable, paginated partner roster, branch/status filters, account and operational status visibility, partner detail drawer, profile editing, branch transfer (OWNER/ADMIN only), delivery-area assignment, status updates and activation OTP resend. The create flow loads branches and branch-specific delivery areas from the backend and submits the documented create DTO. The UI uses live API data only; backend role, permission and branch checks remain authoritative. Build and end-to-end verification are still required after pulling the branch.
+
+
+## Delivery-partner roster sorting fix — 31 December 2026
+
+The admin Delivery Partners screen now requests sorting by `user.fullName` rather than `fullName`. A delivery partner's display name is stored on the associated `User` entity; `DeliveryPartner` has no `fullName` attribute. The previous root-entity sort generated invalid JPQL (`dp.fullName`) and caused the roster endpoint to fail after authentication had succeeded. The source change is committed; local API verification and a Maven/frontend build remain pending.
+
+
+## Delivery-partner search null-parameter regression fix — 31 December 2026
+
+The delivery-partner roster search now normalizes a missing or blank search term to an empty string and the JPQL predicate checks for an empty string instead of testing a nullable String parameter with `:search is null`. This keeps the parameter typed as text in PostgreSQL and prevents Hibernate/PostgreSQL from treating a null search bind as `bytea`, which caused `function lower(bytea) does not exist`. Search terms continue to match partner name, phone, email, vehicle number and license number. Run Maven tests and verify the authenticated list endpoint with no search term and with a non-empty search term before marking this regression verified.
+
+
+## Frontend audit — delivery-partner branch transfer and coverage — 31 December 2026
+
+Fixed a stale-branch state bug in the Delivery Partners drawer. After transferring a partner, the selected row previously retained the old branch ID and the delivery-area query could continue loading areas for the old branch. The transfer success handler now updates the selected partner's branch identity and clears its old area draft; the area query follows the refreshed detail branch. Partner roster status cards are also explicitly labeled as current-page counts so they are not mistaken for global totals. Frontend CI (lint and production build) and Maven CI both passed on commit `e77e7d5f18266a0afbc615cf276c0ed3ae5b9ca0`. Live browser verification of transfer and area reassignment remains pending.
+
+
+## Frontend authorization guard — admin portal role boundary — 31 December 2026
+
+The authenticated workspace route now verifies the signed-in user's role before rendering the DairyOS admin shell. Only OWNER, ADMIN and BRANCH_MANAGER roles can enter this portal; other authenticated account types receive an explicit access-restricted screen and can securely sign out. This prevents non-admin accounts from being shown admin navigation and pages that would otherwise fail against role-protected admin APIs. Browser verification with each account role remains pending.
+
+
+## Staff-list PostgreSQL null-search binding fix — 31 December 2026
+
+The staff admin list previously passed Java `null` for an absent/blank search term and used `:search is null` in JPQL. This has the same Hibernate/PostgreSQL null-parameter inference risk already corrected in the delivery-partner search: PostgreSQL may infer the null string parameter as `bytea` when used with `lower(concat(...))`, causing a database query failure. The staff service now normalizes an absent search term to an empty String, and the repository uses `:search = ''` as the no-search branch. Non-empty terms continue searching the linked user's name, phone and email. Run Maven tests and verify the authenticated staff list against PostgreSQL before marking this regression as verified.
+
+
+## Staff search PostgreSQL parameter typing — follow-up fix
+
+The first blank-string change did not eliminate PostgreSQL's `lower(bytea)` error because Hibernate still generated a concatenation expression around the bound search parameter. The staff search now lowercases the search text in Java and passes a complete `%term%` pattern as one non-null String parameter. JPQL compares each lowercased database field directly with `:searchPattern`; it no longer applies SQL `lower()` or concatenation to the bound parameter. Empty search uses an empty string and bypasses text matching. Rebuild/restart the backend after pulling this commit, then verify the staff list against PostgreSQL.
+
+
+## Delivery-partner search PostgreSQL parameter typing — follow-up fix — 31 December 2026
+
+The first blank-string workaround did not fully resolve PostgreSQL's `lower(bytea)` error: Hibernate still generated SQL concatenation and `lower()` around the bound search parameter. The delivery-partner list now normalizes the search term to lowercase in Java and passes one complete non-null `%term%` pattern. JPQL compares lowercased user/profile columns directly with `:searchPattern`, including email, vehicle number and license number. Empty search uses an empty string and bypasses text matching. Rebuild/restart the backend and verify the authenticated delivery-partner list against PostgreSQL; do not mark it verified until that request and the Maven suite pass.
+
+
+## Delivery-partner pagination and sorting query fix — 31 December 2026
+
+The delivery-partner list query no longer joins the many-to-many `areas` collection or uses `SELECT DISTINCT`. Area filtering is expressed as a correlated `EXISTS` subquery, preventing duplicate root rows while allowing PostgreSQL to sort the paginated results by the associated user's `fullName`. Run the Maven suite and verify list requests with and without an area filter against PostgreSQL before marking this regression verified.
+
+## Delivery-partner mobile number input normalization — 31 December 2026
+
+The Delivery Partners create form accepts a 10-digit Indian mobile number and common pasted variants with a `+91` country prefix or leading `0`. It strips formatting, normalizes the value to the backend's 10-digit representation, and validates that the normalized number begins with 6–9. The frontend submits only the normalized 10-digit value. Verify plain 10-digit, `+91`-prefixed and `0`-prefixed inputs against the backend, including rejection of invalid lengths and prefixes.
+
+## Delivery partner area assignment collection fix — 31 December 2026
+
+`DeliveryPartnerService.updateAreas` now mutates the managed Hibernate areas collection in place (`clear` then `addAll`) instead of replacing it with a potentially immutable `Set.of()` result. Empty area resolution returns a mutable set. This avoids Hibernate merge attempting to clear an immutable Java collection during repository save. Verify assigning one or more areas and clearing all assigned areas; confirm the join table and response are correct.

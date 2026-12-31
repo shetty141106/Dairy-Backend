@@ -107,9 +107,10 @@ public class DeliveryPartnerService {
                         "Delivery area does not belong to the selected branch");
             }
         }
-        String normalizedSearch = search == null || search.isBlank() ? null : search.trim();
+        String normalizedSearch = search == null ? "" : search.trim().toLowerCase(Locale.ROOT);
+        String searchPattern = normalizedSearch.isEmpty() ? "" : "%" + normalizedSearch + "%";
         Page<DeliveryPartnerResponse> result = deliveryPartnerRepository
-                .search(branchId, status, areaId, normalizedSearch, pageable)
+                .search(branchId, status, areaId, searchPattern, pageable)
                 .map(this::toResponse);
         return PageResponse.from(result);
     }
@@ -193,12 +194,14 @@ public class DeliveryPartnerService {
         DeliveryPartner partner = findPartner(userId);
         assertCanManage(actor, partner);
         assertTargetIsPartner(partner);
-        partner.setAreas(resolveAreas(areaIds, partner.getBranch()));
-        return toResponse(deliveryPartnerRepository.save(partner));
+        Set<DeliveryArea> resolvedAreas = resolveAreas(areaIds, partner.getBranch());
+        partner.getAreas().clear();
+        partner.getAreas().addAll(resolvedAreas);
+        return toResponse(partner);
     }
 
     private Set<DeliveryArea> resolveAreas(Set<Long> areaIds, Branch branch) {
-        if (areaIds == null || areaIds.isEmpty()) return Set.of();
+        if (areaIds == null || areaIds.isEmpty()) return new java.util.HashSet<>();
         Set<Long> uniqueIds = Set.copyOf(areaIds);
         Set<DeliveryArea> areas = deliveryAreaRepository.findAllById(uniqueIds).stream()
                 .collect(Collectors.toSet());
