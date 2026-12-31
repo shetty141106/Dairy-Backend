@@ -13,6 +13,9 @@ export const auth={
  verifyOtp:async(phone:string,otp:string,fullName:string)=>save((await api.post('/auth/customer/otp/verify',{phone,otp,fullName})).data),
  requestDeliveryOtp:(phone:string)=>api.post('/auth/delivery/otp/request',{phone}),
  verifyDeliveryOtp:async(phone:string,otp:string)=>save((await api.post('/auth/delivery/otp/verify',{phone,otp,deviceInfo:'Dairy Delivery App'})).data),
+ requestActivationOtp:(phone:string)=>api.post('/auth/activation/request-otp',{phone}),
+ verifyActivationOtp:async(phone:string,otp:string)=> (await api.post('/auth/activation/verify-otp',{phone,otp})).data as {activationToken:string;expiresInSeconds:number},
+ setActivationPassword:(activationToken:string,password:string)=>api.post('/auth/activation/set-password',{activationToken,password}),
  logout:async()=>{const t=await SecureStore.getItemAsync('refreshToken');try{if(t)await api.post('/auth/logout',{refreshToken:t});}finally{await clearSession();}},
  me:()=>api.get('/auth/me')
 };
