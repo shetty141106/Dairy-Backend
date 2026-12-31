@@ -330,3 +330,8 @@ Fixed a stale-branch state bug in the Delivery Partners drawer. After transferri
 ## Frontend authorization guard — admin portal role boundary — 31 December 2026
 
 The authenticated workspace route now verifies the signed-in user's role before rendering the DairyOS admin shell. Only OWNER, ADMIN and BRANCH_MANAGER roles can enter this portal; other authenticated account types receive an explicit access-restricted screen and can securely sign out. This prevents non-admin accounts from being shown admin navigation and pages that would otherwise fail against role-protected admin APIs. Browser verification with each account role remains pending.
+
+
+## Staff-list PostgreSQL null-search binding fix — 31 December 2026
+
+The staff admin list previously passed Java `null` for an absent/blank search term and used `:search is null` in JPQL. This has the same Hibernate/PostgreSQL null-parameter inference risk already corrected in the delivery-partner search: PostgreSQL may infer the null string parameter as `bytea` when used with `lower(concat(...))`, causing a database query failure. The staff service now normalizes an absent search term to an empty String, and the repository uses `:search = ''` as the no-search branch. Non-empty terms continue searching the linked user's name, phone and email. Run Maven tests and verify the authenticated staff list against PostgreSQL before marking this regression as verified.
