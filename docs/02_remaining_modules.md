@@ -734,3 +734,9 @@ UI improvements now provide branch, date and active-slot selectors; active/activ
 - Customer Orders screen now expands each order to show saved item-level charged prices, quantity, tax percentage, line totals, delivered quantity and the complete bill (subtotal, tax, delivery fee, discount and total), plus payment mode/status.
 - Existing `/customer/orders` API is customer-scoped; no admin or delivery-partner API is used for customer history.
 - Still required: `npm run typecheck` in `customer-app` and device verification against real customer orders, including cancellation visibility and price reconciliation.
+
+
+## Customer Orders compile follow-up — 1 January 2027
+
+- Fixed the duplicate `link` style property reported by TypeScript (`TS1117`) in `customer-app/app/(tabs)/orders.tsx` by keeping one definition.
+- Remaining verification: run `npm run typecheck` in `customer-app` and exercise order expansion and cancellation in Expo Go. The compile result and device behavior are still unverified.
