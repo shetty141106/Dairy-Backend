@@ -573,3 +573,12 @@ A source-level visual audit covered the React admin portal and the shared/naviga
 - Delivery partner app: retained its distinct dark-navy field-operations theme; its shared components and tab navigation already use that palette consistently.
 - Scope is presentation only; API routes, authentication, checkout rules, stock rules and delivery workflows were not intentionally changed.
 - **Verification pending:** run the admin production build and lint, both Expo TypeScript checks, and inspect all routes on desktop, narrow mobile and a physical Android device. This was a source review, not a browser screenshot or device visual QA; no build or device pass is claimed.
+
+
+## Delivery scheduling and readable admin details — 1 January 2027
+
+- Reworked the Delivery Runs admin screen to load active branches, branch delivery slots, service areas and delivery partners from their admin APIs. Scheduling now uses selectors and a date picker instead of requiring staff to type numeric database IDs.
+- Added readable branch/slot/area/partner labels, active + activated partner filtering for assignment, generation feedback, empty-state guidance and clearer run detail sections (pick list, stops, COD and actions).
+- Replaced generic admin record-detail JSON dumps with labeled, human-readable field/value rows, including readable nested arrays/objects.
+- The existing backend endpoints remain the source of truth for generation, assignment, dispatch and close. No backend service or endpoint contract was changed in this UI pass.
+- **Verification pending:** admin build/lint and live API workflow testing are still required. In particular, verify backend-generated run status, eligible scheduled orders, assignment permissions and branch/area partner eligibility against a running PostgreSQL database. No successful run generation or partner assignment is claimed yet.
