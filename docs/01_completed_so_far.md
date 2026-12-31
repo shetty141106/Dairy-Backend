@@ -676,3 +676,12 @@ A source-level visual audit covered the React admin portal and the shared/naviga
 - Rebuilt order cards with responsive metadata/status sections, clearer totals/payment state, explicit accessible pressable controls, and a larger bottom content inset so the floating tab bar does not cover the last order/actions.
 - Added safe numeric currency formatting and explicit loading, retry/error and empty states. No backend DTO, endpoint, authorization or order-state behavior was changed.
 - Verification pending: run `npm run typecheck` in `customer-app` and inspect the Orders tab with multiple orders, long addresses, expanded bills and the final card above the tab bar on Android. No local build or device verification is claimed.
+
+## Customer app — Home and Shop redesign
+
+- Rebuilt the customer Home screen with a branded hero, live catalogue categories, featured available products, cart quantity indicator, subscription shortcut and order shortcuts.
+- Rebuilt Shop as a searchable, category-filterable two-column catalogue using the existing `/customer/catalog/products` and `/customer/catalog/categories` APIs.
+- Added product photography from `imageUrls`, pack-size variant selection, availability-aware add-to-cart, price sorting and cart count. Existing SecureStore cart and checkout flow remain in use.
+- Updated the customer app status bar to dark icons for the light visual theme.
+- No backend API/schema or pricing logic changed. Product images fall back to a neutral dairy visual when no image URL is configured.
+- Verification still required locally: `npm run typecheck`, Expo launch, Android device layout/interaction checks, category/search/cart regression and real catalogue image validation. No build/device test is claimed from this commit.
