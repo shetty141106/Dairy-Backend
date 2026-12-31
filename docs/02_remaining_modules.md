@@ -505,3 +505,9 @@ Both mobile `.env.example` files now include the `/api/v1` context path because 
 ## Delivery OTP public security routes — 31 December 2026
 
 Confirmed and fixed the Spring Security authorization gap: `/api/v1/auth/delivery/otp/**` is now included in the existing public authentication matcher alongside customer OTP routes. This permits only the OTP request/verify HTTP routes to pass the URL authorization layer without an existing JWT; delivery account eligibility and OTP verification remain enforced by `AuthService`. All other routes continue to use the existing role rules and `.anyRequest().authenticated()`. Restart the backend and verify request + verify endpoints; run `./mvnw test` (or `mvnw.cmd test` on Windows).
+
+## Delivery-partner activation resend role verification
+
+- [ ] Verify activation OTP resend as OWNER and ADMIN; the action should be visible and succeed for an eligible pending account.
+- [ ] Verify the action is hidden for BRANCH_MANAGER and a direct request remains forbidden by backend authorization.
+- [ ] Confirm the mock activation OTP appears in the backend console; real SMS provider integration remains separate work.
