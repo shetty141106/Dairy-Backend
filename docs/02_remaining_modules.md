@@ -573,3 +573,10 @@ Remaining verification: run customer-app TypeScript and Android Expo export; tes
 The delivery app now has a run detail workflow and past-run history. A partner can view assigned run stops and pick list, start the run/stop, confirm delivery with customer OTP, mark a stop failed with configured failure reason ID and optional note, record COD cash, and attach proof metadata using an HTTPS URL. History uses a partner-scoped endpoint returning runs before today's Asia/Kolkata date.
 
 Remaining verification: run Maven tests, delivery-app TypeScript check and Android Expo export; test partner ownership, run/stop transitions, customer OTP, configured failure reason IDs, cash ledger, proof URL validation and past-run history. Photo upload/storage is not implemented by this URL-only proof form.
+
+
+## Delivery partner increment status — 31 December 2026
+
+Implemented on `feature/dairyos-mobile-apps`: active failure-reason lookup and selection; payment-mode metadata on stop DTOs; COD collection UI after a stop is delivered; corrected run lifecycle (only LOADED can start; stops are actionable only during IN_PROGRESS); and a partner dashboard for attendance, today's runs and stop progress. Existing admin run-close endpoint performs end-of-run reconciliation and rejects unresolved stops or missing COD collection.
+
+Outstanding: actual proof file upload/storage (the current API records a URL), partial delivery/returns, and backend/mobile integration tests plus physical Android acceptance. Keep run closing restricted to authorized branch admin. Do not add SMS gateway or online payment gateway; these are intentionally excluded from this product scope.
