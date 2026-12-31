@@ -552,3 +552,12 @@ Delivery run details now offer a maps navigation action using the stop address a
 - Added scripts/seed_delivery_test_data.sql, a repeat-safe fixture script that creates two active test delivery areas (pincodes 400001 and 400002) and three active delivery slots (morning, midday and evening) for every ACTIVE branch. Existing branches and customers are not rewritten. Use one of the test pincodes when creating a customer address.
 - Existing sample catalogue fixtures are in scripts/seed_sample_catalog.sql; this delivery fixture complements them. A customer account must already exist and belong to an active branch to complete the customer checkout test.
 - Verification pending: run npm run build in frontend, apply the delivery fixture to dairy_db, then verify slot CRUD as OWNER/ADMIN/BRANCH_MANAGER and customer delivery-options/address/checkout with a customer attached to the same branch. No local build, API or Android test is claimed from this change.
+
+
+## Repeat-safe development test-data bootstrap — 1 January 2027
+
+- Added \`scripts/seed_full_test_data.sql\` on \`feature/dairyos-mobile-apps\`.
+- The script runs the existing sample catalogue and delivery-area/slot fixtures, then tops up every ACTIVE product variant at every ACTIVE branch to at least 100 available units.
+- Stock additions create expiry batches for expiry-tracked products, update \`stock_balances\`, and append matching \`OPENING\` rows to \`inventory_transactions\`. Only the missing quantity is added; reruns do not repeatedly add another 100 units.
+- It does not create fake login accounts or fabricate orders, payments, subscriptions, delivery runs, invoices or attendance. Those records must be created through the corresponding app/API workflows so authentication, inventory reservation, ledger and lifecycle rules remain valid.
+- Verification is pending until the user runs the script against the local \`dairy_db\` and checks the final stock summary. This is development-only seed data, not production data.
