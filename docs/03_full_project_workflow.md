@@ -1,5 +1,16 @@
 # Dairy Management System — Full Project Workflow
 
+## Mobile implementation status — 31 December 2026
+
+The user reports the React admin panel complete. The customer and delivery apps are separate Expo Router projects on `feature/dairyos-mobile-apps`. Their current screens are static placeholders, not production workflows.
+
+Customer sequence: OTP registration/login → serviceable address → catalogue/cart → backend-priced idempotent order → tracking/history → recurring subscriptions and wallet/payment.
+
+Delivery sequence: authorized partner login → assigned runs/stops → map navigation → proof/OTP or failure outcome → cash reconciliation/history.
+
+Both clients must use backend ownership/role checks, secure token storage, and server-confirmed order/payment states. Real OTP, payment webhooks, push, maps and proof storage must be verified before release. No mobile build or end-to-end test is recorded.
+
+
 **Status:** Functional architecture and business workflow reference  
 **Status snapshot:** 31 December 2026 — updated after PR #11 merge
 
