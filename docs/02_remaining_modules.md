@@ -493,3 +493,9 @@ Customer and delivery Expo apps now include SecureStore token persistence, seria
 ### Mobile API URL configuration correction
 
 Both mobile `.env.example` files now include the `/api/v1` context path because the Axios client appends controller-relative paths such as `/customer/catalog/products` and `/customer/addresses`. For a physical Android device, replace the emulator host with the laptop's LAN IPv4 address while retaining port 8081 and `/api/v1`. The address screen is mounted directly under the pathless customer tabs group (there is no duplicate root-level address route).
+
+## Delivery-partner mobile OTP login — verification and production follow-up
+
+- Run backend Maven tests and add tests for active delivery partner success, wrong/expired OTP, attempt persistence, rate limiting, inactive accounts, customer/staff rejection and no account creation.
+- Run `npm run typecheck` in `delivery-app` and verify request/verify flow on a device.
+- Replace development mock OTP logging with the configured production SMS provider before release; never log raw OTPs in production.
