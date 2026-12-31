@@ -350,3 +350,7 @@ The first blank-string workaround did not fully resolve PostgreSQL's `lower(byte
 ## Delivery-partner pagination and sorting query fix — 31 December 2026
 
 The delivery-partner list query no longer joins the many-to-many `areas` collection or uses `SELECT DISTINCT`. Area filtering is expressed as a correlated `EXISTS` subquery, preventing duplicate root rows while allowing PostgreSQL to sort the paginated results by the associated user's `fullName`. Run the Maven suite and verify list requests with and without an area filter against PostgreSQL before marking this regression verified.
+
+## Delivery-partner mobile number input normalization — 31 December 2026
+
+The Delivery Partners create form accepts a 10-digit Indian mobile number and common pasted variants with a `+91` country prefix or leading `0`. It strips formatting, normalizes the value to the backend's 10-digit representation, and validates that the normalized number begins with 6–9. The frontend submits only the normalized 10-digit value. Verify plain 10-digit, `+91`-prefixed and `0`-prefixed inputs against the backend, including rejection of invalid lengths and prefixes.
