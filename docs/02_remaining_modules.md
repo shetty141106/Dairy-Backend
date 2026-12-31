@@ -476,3 +476,15 @@ The Delivery Partners create form accepts a 10-digit Indian mobile number and co
 
 ### Mobile integration — current increment
 Customer and delivery Expo apps now include SecureStore token persistence, serialized refresh-token rotation, role-aware login, customer OTP, live catalog/orders/subscriptions/profile/address/invoice reads, and delivery attendance/run/stop reads and actions. Mobile UI uses shared premium green cards, loading and retry states. Local API URL must be configured with the LAN IP. SDK 58 dependency alignment, order/subscription creation forms, address editing, wallet transaction detail, proof/cash/failure forms, delivery history and device testing remain open. Do not claim production readiness until typecheck and real-device end-to-end tests pass.
+
+
+## Customer mobile catalogue and address flow — implementation added, verification pending
+
+- [ ] Pull latest `feature/dairyos-mobile-apps` and run `npm run typecheck` in `customer-app`.
+- [ ] Start Expo and verify catalogue returns active products; test both populated and empty catalogue states and API error/retry state.
+- [ ] Verify variant pack size, unit, selling price, MRP and availability match the API response.
+- [ ] Verify address list, create, edit, set-default and delete using a CUSTOMER account; confirm server-side validation and that changes persist after app restart.
+- [ ] Test invalid pincode and required fields; confirm the backend rejects invalid input and the app displays the response.
+- [ ] Confirm the new Addresses tab is visible and opens the same address-management screen.
+- [ ] If the catalogue is empty with HTTP 200 and an empty list, seed/activate products in the admin portal; do not fabricate products in the mobile app.
+- [ ] Run these checks on a physical Android device with the backend reachable over LAN. Typecheck/build and real-device verification remain outstanding.
