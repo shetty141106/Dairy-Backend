@@ -500,3 +500,8 @@ Both mobile `.env.example` files now include the `/api/v1` context path because 
 - Run `npm run typecheck` in `delivery-app` and verify request/verify flow on a device.
 - Replace development mock OTP logging with the configured production SMS provider before release; never log raw OTPs in production.
 - Verify cold launch and authenticated launch routing on a physical Android device after pulling the delivery-app entry-route fix; run `npm run typecheck`.
+
+
+## Delivery OTP public security routes — 31 December 2026
+
+Confirmed and fixed the Spring Security authorization gap: `/api/v1/auth/delivery/otp/**` is now included in the existing public authentication matcher alongside customer OTP routes. This permits only the OTP request/verify HTTP routes to pass the URL authorization layer without an existing JWT; delivery account eligibility and OTP verification remain enforced by `AuthService`. All other routes continue to use the existing role rules and `.anyRequest().authenticated()`. Restart the backend and verify request + verify endpoints; run `./mvnw test` (or `mvnw.cmd test` on Windows).
