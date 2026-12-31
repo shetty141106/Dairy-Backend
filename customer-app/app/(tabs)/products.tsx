@@ -9,7 +9,7 @@ import {Alert} from 'react-native';
 type Variant={id:number;sku:string;packSize:string;unit:string;mrp:string|number; sellingPrice:string|number;isAvailable:boolean};
 type Product={id:number;name:string;description?:string;categoryName?:string;productType?:string;isSubscribable:boolean;variants:Variant[];imageUrls?:string[]};
 
-const palette={bg:'#f3f7f4',ink:'#143a2c',green:'#176b46',muted:'#60756a',white:'#fff',line:'#e0ebe4'};
+const palette={bg:'#071d18',ink:'#f1fff7',green:'#a7edc6',muted:'#b7cfc1',white:'rgba(255,255,255,0.10)',line:'rgba(255,255,255,0.16)'};
 export default function Products(){
  const add=async(product:Product,v:Variant)=>{try{await addCartItem({variantId:v.id,productId:product.id,productName:product.name,packSize:v.packSize,unit:v.unit,price:Number(v.sellingPrice)});Alert.alert('Added to cart',product.name+' • '+v.packSize+' added.');}catch(e){Alert.alert('Unable to add item',errorMessage(e));}};
  const [items,setItems]=React.useState<Product[]>([]);const [loading,setLoading]=React.useState(true);const [refreshing,setRefreshing]=React.useState(false);const [error,setError]=React.useState('');
