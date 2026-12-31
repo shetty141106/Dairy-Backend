@@ -760,3 +760,11 @@ The Branch Manager's **Deliveries** page now combines run operations with an ord
 5. Review the order status audit timeline with backend-recorded reasons and timestamps.
 
 The historical item prices are the amounts charged on that order. Product catalogue price-change history is a separate feature in Product management. Build and live API verification remain pending.
+
+
+## Delivery Partner order-level history and price workflow — 1 January 2027
+
+1. Partner opens **History** to see individual stops marked `DELIVERED` or `FAILED` across their past runs, with order number, run number, delivery date, order amount, payment mode and delivered timestamp/failure note.
+2. Partner selects a history row to open its run details. The stop displays the saved order item snapshots (name, quantity, charged unit price, tax percentage and line total), subtotal, tax, delivery fee, discount, payment status and final order total.
+3. The backend returns this summary only through the authenticated partner run endpoint after checking that the requested run belongs to the current partner. The mobile app does not use the broader Admin order endpoint.
+4. Verification remains pending: Maven tests, Delivery App TypeScript check, and live API/device tests for delivered/failed records, price reconciliation and cross-partner access.
