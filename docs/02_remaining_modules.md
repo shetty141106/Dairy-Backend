@@ -462,3 +462,54 @@ The Delivery Partners create form accepts a 10-digit Indian mobile number and co
 ## Delivery partner area assignment collection fix — 31 December 2026
 
 `DeliveryPartnerService.updateAreas` now mutates the managed Hibernate areas collection in place (`clear` then `addAll`) instead of replacing it with a potentially immutable `Set.of()` result. Empty area resolution returns a mutable set. This avoids Hibernate merge attempting to clear an immutable Java collection during repository save. Verify assigning one or more areas and clearing all assigned areas; confirm the join table and response are correct.
+
+## Essential remaining work — prioritized release checklist
+
+**Current baseline:** PR #13 is merged into `master` (merge commit `ef3414d3da9dd03f88e818c9cf7d90b4162c0cb7`). The React admin frontend exists and has API-backed screens, but end-to-end verification and several dedicated workflows remain. This list is the active prioritized backlog and supersedes older statements in this file that say PR #13 is still open or that all admin routes are placeholders.
+
+### P0 — Authentication and OTP completion
+1. Decide and document which user journeys require OTP: customer sign-in, staff/delivery-partner account activation, or both. Keep the admin portal's password login unless OTP for admins is explicitly required.
+2. Build the customer-facing OTP UI: enter phone → request OTP → show expiry/resend state → enter OTP → verify → persist session → load customer profile → redirect to customer experience. Backend endpoints already exist at `/api/v1/auth/customer/otp/request` and `/api/v1/auth/customer/otp/verify`; do not recreate them.
+3. Complete staff/delivery-partner activation UI: request/resend activation OTP, verify it, set credentials where required, and handle expired/locked/invalid OTP states. Confirm the exact existing backend activation contract before implementation.
+4. Integrate a real SMS provider (MSG91 or another selected provider) through configuration/secrets. Keep console OTP logging development-only; never log OTPs, tokens or provider secrets in production.
+5. Test login, `/auth/me`, access-token refresh/rotation, logout, expired/invalid tokens, 401 vs 403, role redirects and session cleanup. Verify CORS and token storage policy.
+
+### P1 — Finish and verify the admin web workflows
+1. Run frontend install, lint, TypeScript check and production build on current `master`.
+2. Test with real OWNER, ADMIN and BRANCH_MANAGER accounts; verify backend role, permission and branch enforcement.
+3. Complete dedicated mutation workflows not fully exposed by the generic admin pages:
+   - Products: variants, availability, pricing and price history.
+   - Customers: address create/edit/delete and customer status.
+   - Branch settings: delivery areas, slots, cut-off and failure reasons.
+   - Inventory: opening stock, adjustments, wastage, reservations, transfers, returns and expiry/shortage alerts.
+   - Delivery: pick lists, assign partner, dispatch, proof, close run and cash reconciliation.
+   - Staff/partners: role/status/branch updates, activation resend, pagination and filters.
+   - Procurement: receive/cancel purchases and supplier settlement.
+   - Finance: manual payments, refunds, ledger adjustments and invoice generation.
+4. Verify every list/create/edit/status/financial mutation with loading, empty, validation, conflict, 401, 403 and network-error handling. Add component/API tests.
+
+### P2 — Close backend business-logic and reliability gaps
+1. Orders: test idempotency (including concurrent retries and mismatched payloads), valid serviceability, customer ownership, branch authorization, cancellation and stock rollback.
+2. Inventory: PostgreSQL concurrency tests for reservations, transfers, returns and stock adjustments; verify no overselling and correct ledger/batch balances.
+3. Subscriptions: test effective-dated item changes, pause/skip/cut-off behavior, scheduler duplicate protection across instances, failed-job visibility and retry/recovery.
+4. Delivery: add item-level partial delivery/returns, define route sequencing and partner capacity rules, and test run/stop/inventory/cash reconciliation under retries and concurrency.
+5. Finance: select a payment gateway, implement payment initiation, signed webhook verification, idempotent webhook processing, refund limits, ledger consistency and settlement reconciliation.
+6. Reports: add required sales/customer/inventory/delivery/finance filters and exports; verify calculations and branch scoping.
+
+### P3 — Production readiness and release
+1. Replace mock SMS with production SMS; configure real object storage for delivery photos/signatures.
+2. Verify Flyway V15/V16 against representative PostgreSQL data; resolve existing-data conflicts before applying unique indexes.
+3. Run full Maven tests (` .\\mvnw.cmd test ` on Windows), frontend lint/typecheck/build, PostgreSQL integration tests and concurrency tests; confirm GitHub Actions is green on current `master`.
+4. Add security review, secret/environment configuration, rate limits, audit coverage, backups, monitoring, alerting and error tracking.
+5. Deploy backend, database and admin frontend; verify health checks, migrations, CORS, HTTPS, logs and rollback procedure.
+6. Run end-to-end acceptance tests for owner/admin/branch manager, customer OTP, staff activation, delivery partner activation, order-to-delivery, subscriptions and payment/refund.
+
+### Recommended execution order
+**OTP/authentication integration → admin workflow verification/completion → backend PostgreSQL and concurrency hardening → SMS/payment/media integrations → deployment and end-to-end acceptance.**
+
+### Explicitly not required right now
+- Do not rebuild modules that already exist.
+- Do not create a second copy of customer OTP or activation APIs; integrate with the existing contracts.
+- Do not build optional POS, crate/bottle tracking, advanced forecasting or multi-tenant SaaS until the core release is stable and those features are approved.
+- Do not call the product production-ready while OTP is console-only, payment/media integrations are missing, or end-to-end tests remain unverified.
+
