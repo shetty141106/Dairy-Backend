@@ -24,14 +24,14 @@ export function Login({role}:{role:string}){
   finally{setBusy(false);}
  };
  const requestOtp=async()=>{
-  if(!/^[6-9]\\d{9}$/.test(id))throw new Error('Enter a valid 10-digit phone number');
+  if(!/^[6-9]\d{9}$/.test(id))throw new Error('Enter a valid 10-digit phone number');
   if(role==='DELIVERY_PARTNER')await auth.requestDeliveryOtp(id);
   else await auth.requestOtp(id);
   setSent(true);
  };
  const verifyOtp=async()=>{
-  if(!/^[6-9]\\d{9}$/.test(id))throw new Error('Enter a valid 10-digit phone number');
-  if(!/^\\d{6}$/.test(otp))throw new Error('Enter a 6-digit OTP');
+  if(!/^[6-9]\d{9}$/.test(id))throw new Error('Enter a valid 10-digit phone number');
+  if(!/^\d{6}$/.test(otp))throw new Error('Enter a 6-digit OTP');
   if(role==='DELIVERY_PARTNER')await auth.verifyDeliveryOtp(id,otp);
   else await auth.verifyOtp(id,otp,name);
   await auth.me();
