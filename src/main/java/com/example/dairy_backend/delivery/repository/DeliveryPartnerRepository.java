@@ -23,16 +23,16 @@ public interface DeliveryPartnerRepository extends JpaRepository<DeliveryPartner
             where (:branchId is null or b.id = :branchId)
               and (:status is null or dp.status = :status)
               and (:areaId is null or a.id = :areaId)
-              and (:search = ''
-                   or lower(u.fullName) like lower(concat('%', :search, '%'))
-                   or lower(u.phone) like lower(concat('%', :search, '%'))
-                   or lower(coalesce(u.email, '')) like lower(concat('%', :search, '%'))
-                   or lower(coalesce(dp.vehicleNo, '')) like lower(concat('%', :search, '%'))
-                   or lower(coalesce(dp.licenseNo, '')) like lower(concat('%', :search, '%')))
+              and (:searchPattern = ''
+                   or lower(u.fullName) like :searchPattern
+                   or lower(u.phone) like :searchPattern
+                   or lower(coalesce(u.email, '')) like :searchPattern
+                   or lower(coalesce(dp.vehicleNo, '')) like :searchPattern
+                   or lower(coalesce(dp.licenseNo, '')) like :searchPattern)
             """)
     Page<DeliveryPartner> search(@Param("branchId") Long branchId,
                                  @Param("status") DeliveryPartnerStatus status,
                                  @Param("areaId") Long areaId,
-                                 @Param("search") String search,
+                                 @Param("searchPattern") String searchPattern,
                                  Pageable pageable);
 }
