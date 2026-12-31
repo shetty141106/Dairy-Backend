@@ -510,3 +510,12 @@ Verification pending: run backend tests and delivery-app typecheck/Android Expo 
 - Added permission-gated stock adjustment-in/out submission with required branch, variant, positive quantity and audit reason.
 - Uses existing inventory APIs; stock changes remain server-validated and ledger-backed. Opening stock, wastage and inter-branch transfer lifecycle are still available through backend APIs but do not yet have dedicated controls in this screen.
 - Verification pending: `npm run build` and live PostgreSQL-backed tests for branch scoping, all read views and stock adjustment permissions/validation.
+
+
+## Customer and delivery app visual refresh — 31 December 2026
+
+- Refreshed the shared mobile page, card, button, field and login presentation in both Expo apps with distinct premium dark glassmorphism themes (customer: deep botanical green/mint; delivery: midnight navy/electric mint).
+- Added layered ambient background glows, translucent bordered surfaces, stronger typography, rounded controls, pressed states and improved spacing.
+- Replaced both tab bars with compact icon-led translucent navigation and clearer active states.
+- Redesigned the customer landing dashboard and delivery shift dashboard while preserving their existing routes, API calls, attendance actions and navigation.
+- This is a visual implementation update only. Orders, catalogue, subscriptions, delivery run detail, history and profile retain their existing workflow logic; not every individual screen has yet been visually refactored. Run `npm run typecheck` in each app and verify on Android before treating the refresh as verified. No screenshot/device test is recorded.
