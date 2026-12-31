@@ -34,7 +34,7 @@ public class DeliveryPartnerController {
 
     @GetMapping("/runs/history")
     public List<DeliveryRunResponse> history(@AuthenticationPrincipal CurrentUser user) {
-        return deliveryService.listPartnerRunHistory(user.userId(), LocalDate.now(BUSINESS_ZONE));
+        return deliveryService.listPartnerRunHistory(user.userId(), LocalDate.now(BUSINESS_ZONE).plusDays(1));
     }
 
     @GetMapping("/runs/{id}")
