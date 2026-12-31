@@ -719,3 +719,9 @@ After pulling the Delivery Runs unused-import cleanup, run `npm run build` from 
 4. If no order qualifies, the API now returns a validation error with counts for branch/date matches, slot matches, scheduled orders, missing delivery areas and orders already in runs. The Admin page displays that message instead of showing an ambiguous successful empty state.
 5. To create eligible test data, use the customer app or Admin order workflow to place an order for the same branch/date/slot and an address assigned to an active delivery area. The development seed scripts create catalogue, stock, areas and slots; they intentionally do not create fake customer orders.
 6. Verification remains pending until a real local scheduled order is generated into a run and the resulting stops are checked.
+
+## Delivery partner assigned-run visibility (2027-01-01)
+- Added authenticated `GET /api/v1/delivery/runs/assigned`, scoped to the logged-in delivery partner and returning their `ASSIGNED`, `LOADED`, and `IN_PROGRESS` runs across delivery dates.
+- Delivery app Home and Runs screens now use this active-assignment endpoint instead of only querying today's date. This prevents a valid assignment from being hidden by a date/time-zone mismatch.
+- Existing `/runs/today` and `/runs/history` endpoints remain available. The app still requires the partner to sign in with the account that Admin assigned.
+- Verification: source changes committed; local Maven/Expo builds and live-device API verification remain pending.
