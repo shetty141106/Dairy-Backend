@@ -390,3 +390,10 @@ Session expiry and sign-out clear React Query's cache to prevent one user's cach
 Frontend CI run #45 passed ESLint and the production build for the latest frontend source. CI build success does not replace live integration testing: verify API payloads, CORS, permissions, token rotation, and mutation workflows against the running backend with each supported role.
 
 Status indicators in data-driven screens must reflect the actual query state; do not show green/live status while an API request is failing. Avoid unverified cryptographic-strength claims in login copy.
+
+
+Frontend authentication/logout regression — 31 December 2026
+
+When the user signs out, the frontend must attempt `POST /api/v1/auth/logout`, clear access and refresh tokens even if the network request fails, clear React Query's cached user data, clear the in-memory React `user` state, and navigate to `/login`. The app-level session termination event (`dairyos:logout`) centralizes the React-state reset and navigation. Refresh-token failure uses the same path through `dairyos:unauthorized`. Never leave a non-null in-memory user after clearing tokens: `/login` redirects authenticated users to `/`, while the protected route redirects tokenless users back to `/login`, which can otherwise create a redirect loop and blank screen.
+
+Verification sequence: pull the feature branch, run frontend lint/build, log in, open a protected page, sign out, confirm the login page renders, log in again, reload and confirm `/auth/me` restores the session, then verify the admin delivery-partner list. Treat a 401 as missing/invalid authentication and a 403 as authenticated-but-not-authorized. The current fix is committed but still requires local/browser and live API verification.
