@@ -426,7 +426,7 @@ Frontend authentication follow-up — 31 December 2026
 
 ## Frontend audit follow-up — delivery-partner branch transfer
 
-- [ ] Test transferring a partner from Branch A to Branch B and verify the drawer loads only Branch B's delivery areas.
+- [ ] Manually test transferring a partner from Branch A to Branch B and verify the drawer loads only Branch B's delivery areas. Frontend CI lint/build and Maven tests passed on commit `e77e7d5f18266a0afbc615cf276c0ed3ae5b9ca0`.
 - [ ] Assign a Branch B area and confirm the backend accepts it; verify old Branch A area assignments are cleared.
 - [ ] Verify status cards are understood as current-page counts, while the registered partner count is the server total.
 
