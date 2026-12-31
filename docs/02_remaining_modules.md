@@ -414,3 +414,11 @@ Frontend authentication follow-up — 31 December 2026
 - Verify search, branch/status filters and pagination still work with the nested `user.fullName` sort path.
 - Run `.\mvnw.cmd test` and the frontend lint/build; add a repository/service integration test for sorting delivery partners by the associated user's full name if test infrastructure permits.
 - Confirm the frontend no longer interprets this server-side query exception as a session-expiry event. The exception was a query failure after successful authentication, not an invalid JWT.
+
+
+## Delivery-partner search query regression — verification pending
+
+- [ ] Verify the roster endpoint with no search term; the search parameter must be sent as an empty string and the query must not produce PostgreSQL `lower(bytea)`.
+- [ ] Verify name, phone, email, vehicle-number and license-number searches with a non-empty term.
+- [ ] Verify branch/status/area filters and pagination together with both empty and non-empty search terms.
+- [ ] Run `.\mvnw.cmd test` and confirm the result before closing this item.
