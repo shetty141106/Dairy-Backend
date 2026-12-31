@@ -519,3 +519,7 @@ The app and backend must continue to distinguish activation OTP from login OTP. 
 ## Delivery-login OTP purpose and PostgreSQL constraint — 31 December 2026
 
 The delivery app's OTP login stores OTP requests with purpose `DELIVERY_LOGIN`. The PostgreSQL constraint on `otp_requests.purpose` must permit every value in the Java `OtpPurpose` enum. Flyway V17 updates the check constraint to allow LOGIN, DELIVERY_LOGIN, RESET and ACTIVATION. On deployment, ensure Flyway runs before testing delivery login; do not solve this by changing the delivery login purpose to generic LOGIN, because the separate purpose keeps activation/customer/delivery OTP flows isolated.
+
+## Delivery-partner mobile OTP confirmation — 31 December 2026
+
+For OTP-protected delivery stops, the partner starts the stop, the backend generates and sends a customer delivery OTP, and the partner enters that 4-digit OTP in the delivery app. The app submits it as `CompleteStopRequest.otp` to `POST /api/v1/delivery/stops/{id}/complete`. The backend validates the OTP and only then completes inventory/order/ledger reconciliation. The app change now supplies the required OTP field; live integration and device tests remain required. The development SMS sender still logs mock OTPs and must be replaced before production.
