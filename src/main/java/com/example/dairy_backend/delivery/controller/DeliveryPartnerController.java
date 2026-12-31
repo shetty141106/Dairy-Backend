@@ -27,6 +27,11 @@ public class DeliveryPartnerController {
         return deliveryService.listActiveFailureReasons();
     }
 
+    @GetMapping("/runs/assigned")
+    public List<DeliveryRunResponse> assignedRuns(@AuthenticationPrincipal CurrentUser user) {
+        return deliveryService.listPartnerActiveRuns(user.userId());
+    }
+
     @GetMapping("/runs/today")
     public List<DeliveryRunResponse> todayRuns(@AuthenticationPrincipal CurrentUser user) {
         return deliveryService.listPartnerRuns(user.userId(), LocalDate.now(BUSINESS_ZONE));
