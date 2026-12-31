@@ -240,3 +240,17 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 @media(max-width:1000px){.delivery-workspace .module-filters{grid-template-columns:1fr 1fr}.delivery-workspace .module-filters .sign-in-button{width:100%}}
 @media(max-width:760px){.delivery-workspace{padding-top:0}.delivery-workspace .module-heading{align-items:flex-start;flex-direction:column}.delivery-workspace .module-heading-actions{width:100%;justify-content:space-between}.delivery-workspace .module-filters{grid-template-columns:1fr;padding:15px}.delivery-workspace .module-toolbar{padding:18px 15px}.delivery-workspace .detail-drawer{padding:21px 16px}}
 @media(prefers-reduced-motion:reduce){.delivery-action-primary{transition:none}}
+
+
+.delivery-overview-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:20px 0}
+.delivery-overview-grid article{display:flex;align-items:center;gap:13px;min-height:104px;padding:16px;border:1px solid #a8d5b520;border-radius:13px;background:linear-gradient(145deg,#14231a,#0d1711)}
+.delivery-overview-icon{width:36px;height:36px;flex:0 0 36px;display:grid;place-items:center;border-radius:10px;color:#7debb0;background:#55e6a315;border:1px solid #55e6a326}
+.delivery-overview-icon.waiting{color:#e6c58c;background:#d7ad6912;border-color:#d7ad6926}
+.delivery-overview-icon.loaded{color:#8bc6ff;background:#5b9cfa12;border-color:#5b9cfa26}
+.delivery-overview-icon.active{color:#c4a6ff;background:#a78bfa12;border-color:#a78bfa26}
+.delivery-overview-grid article small,.delivery-overview-grid article strong,.delivery-overview-grid article em{display:block}
+.delivery-overview-grid article small{color:#82998b;font-size:8px;font-weight:850;letter-spacing:1px}
+.delivery-overview-grid article strong{margin-top:4px;color:#eff8f2;font:750 23px Manrope,sans-serif}
+.delivery-overview-grid article em{margin-top:2px;color:#758c7d;font-size:9px;font-style:normal}
+@media(max-width:1000px){.delivery-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.delivery-overview-grid{gap:8px}.delivery-overview-grid article{min-height:95px;padding:11px;gap:9px}.delivery-overview-icon{width:31px;height:31px;flex-basis:31px}}
