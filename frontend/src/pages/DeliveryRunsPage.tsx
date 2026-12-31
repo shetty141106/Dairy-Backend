@@ -51,8 +51,13 @@ export default function DeliveryRunsPage({user}:{user:User}) {
  const partnerName=(id:number|null)=>id===null?'Unassigned':partners.find(p=>p.userId===id)?.fullName||'Partner #'+id
  const eligibleForAssign=Boolean(run&&run.deliveryPartnerId===null&&['PLANNED','ASSIGNED'].includes(run.status))
  const noEligibleOrders=!runs.isLoading&&!runs.isError&&Boolean(branchId)&&!runs.data?.length
+ const runRows=runs.data||[]
+ const assignedRuns=runRows.filter(r=>r.status==='ASSIGNED').length
+ const loadedRuns=runRows.filter(r=>r.status==='LOADED').length
+ const activeRuns=runRows.filter(r=>r.status==='IN_PROGRESS').length
  return <div className="module-page">
   <div className="module-heading"><div><div className="eyebrow dashboard-eyebrow"><span className="pulse-dot"/> LAST-MILE OPERATIONS</div><h1>Delivery runs<span className="heading-period">.</span></h1><p>Schedule orders into delivery runs, assign an active partner, dispatch and reconcile COD.</p></div><div className="module-heading-actions"><div className="module-live"><span className="status-pulse"/> LIVE BACKEND</div><button className="outline-button" disabled={!branchId||runs.isFetching} onClick={()=>void runs.refetch()}><RefreshCw size={14}/> Refresh</button></div></div>
+  <div className="delivery-overview-grid"><article><span className="delivery-overview-icon"><Truck size={17}/></span><div><small>TOTAL RUNS</small><strong>{runRows.length}</strong><em>Selected date</em></div></article><article><span className="delivery-overview-icon waiting"><UserRound size={17}/></span><div><small>AWAITING DISPATCH</small><strong>{assignedRuns}</strong><em>Partner assigned</em></div></article><article><span className="delivery-overview-icon loaded"><PackageCheck size={17}/></span><div><small>DISPATCHED</small><strong>{loadedRuns}</strong><em>Ready for delivery</em></div></article><article><span className="delivery-overview-icon active"><Wallet size={17}/></span><div><small>IN PROGRESS</small><strong>{activeRuns}</strong><em>Partner on route</em></div></article></div>
   <section className="panel module-table-panel"><div className="module-toolbar"><div><span className="panel-kicker">DELIVERY SCHEDULER</span><h2>Build the daily delivery plan</h2></div></div>
    <div className="module-filters">
     <label>Branch<select className="module-date-filter" value={branchId} onChange={e=>{setBranchId(e.target.value);setSlotId('');setNotice('');setError('')}}><option value="">Select branch</option>{(branches.data||[]).filter(b=>b.status==='ACTIVE').map(b=><option key={b.id} value={b.id}>{b.name}{b.code?' · '+b.code:''}</option>)}</select></label>
