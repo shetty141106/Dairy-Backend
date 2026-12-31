@@ -320,3 +320,8 @@ The admin Delivery Partners screen now requests sorting by `user.fullName` rathe
 ## Delivery-partner search null-parameter regression fix — 31 December 2026
 
 The delivery-partner roster search now normalizes a missing or blank search term to an empty string and the JPQL predicate checks for an empty string instead of testing a nullable String parameter with `:search is null`. This keeps the parameter typed as text in PostgreSQL and prevents Hibernate/PostgreSQL from treating a null search bind as `bytea`, which caused `function lower(bytea) does not exist`. Search terms continue to match partner name, phone, email, vehicle number and license number. Run Maven tests and verify the authenticated list endpoint with no search term and with a non-empty search term before marking this regression verified.
+
+
+## Frontend audit — delivery-partner branch transfer and coverage — 31 December 2026
+
+Fixed a stale-branch state bug in the Delivery Partners drawer. After transferring a partner, the selected row previously retained the old branch ID and the delivery-area query could continue loading areas for the old branch. The transfer success handler now updates the selected partner's branch identity and clears its old area draft; the area query follows the refreshed detail branch. Partner roster status cards are also explicitly labeled as current-page counts so they are not mistaken for global totals. CI and live transfer/area reassignment verification remain pending.
