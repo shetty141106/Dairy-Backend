@@ -23,7 +23,7 @@ public interface StaffProfileRepository extends JpaRepository<StaffProfile, Long
                     select r.id from User u2 join u2.roles r
                     where u2.id = u.id and r.code = :roleCode
               ))
-              and (:search is null
+              and (:search = ''
                    or lower(u.fullName) like lower(concat('%', :search, '%'))
                    or lower(u.phone) like lower(concat('%', :search, '%'))
                    or lower(coalesce(u.email, '')) like lower(concat('%', :search, '%')))
