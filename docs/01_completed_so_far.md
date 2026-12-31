@@ -651,3 +651,9 @@ A source-level visual audit covered the React admin portal and the shared/naviga
 - Enhanced Customer App → Orders with an expandable full order bill: item name, quantity, saved charged unit price, tax percentage, line total, delivered quantity, subtotal, tax, delivery fee, discount, final total, payment mode and payment status.
 - Existing authenticated `GET /api/v1/customer/orders` remains the source; it returns only the logged-in customer's orders and the immutable order-item price snapshots. Existing customer cancellation behavior is retained.
 - Verification pending: run `npm run typecheck` in `customer-app`, then compare an order's displayed breakdown with its saved backend order response on a device. No build/API/device test is claimed.
+
+
+## Customer Orders TypeScript compile fix — 1 January 2027
+
+- Removed the duplicate `link` key from `StyleSheet.create` in `customer-app/app/(tabs)/orders.tsx`. The existing link style (mint text, bold weight and vertical padding) is retained; the redundant second definition was removed.
+- The reported `TS1117` duplicate-property error is addressed in source. Re-run `npm run typecheck` from `customer-app`; no successful local typecheck or device verification is claimed until that command completes.
