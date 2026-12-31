@@ -480,3 +480,4 @@ Both mobile `.env.example` files now include the `/api/v1` context path because 
 ## Delivery partner authentication update — 31 December 2026
 
 Delivery partners sign in to the mobile app with their registered phone number and OTP. The backend exposes dedicated `/api/v1/auth/delivery/otp/request` and `/api/v1/auth/delivery/otp/verify` endpoints, separate from customer OTP login. Only an existing ACTIVE DELIVERY user with the DELIVERY_PARTNER role may authenticate; public delivery-partner registration is not part of this flow. Successful verification returns the normal MOBILE token pair. The current SMS sender is a development mock, so production SMS integration and end-to-end verification remain required.
+The delivery app has an explicit root entry route: unauthenticated launches go to `/login`, while an existing local access token routes to the authenticated tab group. This client-side routing must still be validated alongside backend authorization on device.
