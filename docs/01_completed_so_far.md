@@ -297,3 +297,11 @@ The first local Maven compile reported two missing Spring Data repository method
 - Frontend CI run #45 passed ESLint and the TypeScript/Vite production build at frontend source commit `ac0d00a`. Later commits updated only project documentation; the frontend source in the passing run matches the current branch.
 
 - Replaced static “LIVE” indicators with actual loading/error/success states in the dashboard, Orders, Subscriptions and generic admin modules; removed an unverified “256-bit secure session” claim from the login screen.
+
+
+Frontend logout redirect-loop fix — 31 December 2026
+
+- Fixed a logout/session-state bug in `App.tsx`: sign-out now clears the in-memory authenticated user as well as the token storage, React Query cache and route state.
+- `AppShell` dispatches a centralized `dairyos:logout` event after attempting server logout; the app-level listener clears session state and navigates to `/login`.
+- The same app-level session termination handler is used for refresh-token failure (`dairyos:unauthorized`).
+- Committed on `feature/dairyos-frontend-foundation`. Local build, browser logout/login regression test and live API verification are still required; do not mark the fix verified until those pass.
