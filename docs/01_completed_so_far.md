@@ -519,3 +519,8 @@ Verification pending: run backend tests and delivery-app typecheck/Android Expo 
 - Replaced both tab bars with compact icon-led translucent navigation and clearer active states.
 - Redesigned the customer landing dashboard and delivery shift dashboard while preserving their existing routes, API calls, attendance actions and navigation.
 - Extended the glass palette to the customer catalogue and order history, and to delivery runs, run detail/stop actions and delivery history. All existing API calls, forms, validations and business actions were retained. Cart, checkout, subscriptions, addresses, billing and some profile surfaces still need a full visual pass. Run `npm run typecheck` in each app and verify on Android before treating the refresh as verified. No screenshot/device test is recorded.
+
+
+## Delivery profile and history update — 31 December 2026
+
+Delivery profile visual polish: added account card, registered phone display, sign-out confirmation and loading feedback. Delivery history backend now includes today and earlier runs.
