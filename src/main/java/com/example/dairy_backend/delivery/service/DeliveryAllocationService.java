@@ -549,7 +549,13 @@ public class DeliveryAllocationService {
                 s.getId(), s.getRun().getId(), s.getOrder().getId(), s.getOrder().getOrderNo(),
                 s.getSequenceNo(), s.getStatus(), s.getProofType(),
                 s.getOrder().getAddressSnapshot(), s.getOrder().getTotalAmount(),
-                s.getOrder().getPaymentMode().name(), s.getDeliveredAt(),
+                s.getOrder().getPaymentMode().name(), s.getOrder().getPaymentStatus().name(),
+                s.getOrder().getSubtotal(), s.getOrder().getTaxAmount(), s.getOrder().getDeliveryFee(),
+                s.getOrder().getDiscount(),
+                s.getOrder().getItems().stream().map(item -> new com.example.dairy_backend.order.dto.OrderDtos.OrderItemResponse(
+                        item.getId(), item.getVariant().getId(), item.getProductNameSnapshot(), item.getQuantity(),
+                        item.getUnitPrice(), item.getTaxPercent(), item.getLineTotal(), item.getDeliveredQty()
+                )).toList(), s.getDeliveredAt(),
                 s.getFailureReason() != null ? s.getFailureReason().getId() : null,
                 s.getFailureNote()
         );
