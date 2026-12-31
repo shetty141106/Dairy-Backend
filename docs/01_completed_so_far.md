@@ -543,3 +543,12 @@ Delivery run details now offer a maps navigation action using the stop address a
 - Address and slot choices now use explicit radio-style selected indicators, numeric ID comparisons and accessibility radio state; slot times are rendered as `HH:mm` even when the API returns seconds.
 - Checkout continues to require a saved address with a delivery area and an active slot; no branch or slot is fabricated on the client.
 - **Verification pending:** run `npm run typecheck` in `customer-app`, restart the Expo app, and verify the authenticated `/customer/addresses` and `/customer/delivery-options` responses plus selecting an address and slot on device. If no slots are returned, configure an ACTIVE delivery slot for the customer's branch in Admin.
+
+
+## Admin delivery-slot management and PostgreSQL test fixtures — 1 January 2027
+
+- Added a dedicated Admin Delivery slots navigation item and /delivery-slots route, backed by the existing authenticated branch and delivery-slot APIs.
+- The screen selects an authorized branch, lists active and inactive slots, creates and edits delivery windows, and deactivates active slots. It exposes start/end times, order cutoff time and cutoff days before; backend authorization and validation remain authoritative.
+- Added scripts/seed_delivery_test_data.sql, a repeat-safe fixture script that creates two active test delivery areas (pincodes 400001 and 400002) and three active delivery slots (morning, midday and evening) for every ACTIVE branch. Existing branches and customers are not rewritten. Use one of the test pincodes when creating a customer address.
+- Existing sample catalogue fixtures are in scripts/seed_sample_catalog.sql; this delivery fixture complements them. A customer account must already exist and belong to an active branch to complete the customer checkout test.
+- Verification pending: run npm run build in frontend, apply the delivery fixture to dairy_db, then verify slot CRUD as OWNER/ADMIN/BRANCH_MANAGER and customer delivery-options/address/checkout with a customer attached to the same branch. No local build, API or Android test is claimed from this change.
