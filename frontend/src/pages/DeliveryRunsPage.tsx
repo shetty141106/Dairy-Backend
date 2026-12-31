@@ -12,6 +12,9 @@ type PageData<T> = { content?:T[]; totalElements?:number }
 type Stop = { id:number; orderId:number; orderNo:string; sequenceNo:number; status:string; proofType:string|null; addressSnapshot:string; orderTotal:number; paymentMode:string; deliveredAt:string|null; failureReasonId:number|null; failureNote:string|null }
 type Run = { id:number; runNo:string; branchId:number; deliveryAreaId:number|null; deliveryDate:string; slotId:number; deliveryPartnerId:number|null; status:string; cashExpected:number; cashDeposited:number|null; cashVariance:number|null; stops:Stop[] }
 type Pick = { variantId:number; sku:string; productName:string; totalQty:number }
+type OrderItem = { id:number; productNameSnapshot:string; quantity:number; unitPrice:number; taxPercent:number; lineTotal:number; deliveredQty:number }
+type Order = { id:number; orderNo:string; customerId:number; branchId:number; deliveryDate:string; status:string; paymentStatus:string; paymentMode:string; subtotal:number; taxAmount:number; deliveryFee:number; discount:number; totalAmount:number; addressSnapshot:string; items:OrderItem[] }
+type OrderHistory = { id:number; fromStatus:string|null; toStatus:string; reason:string|null; changedAt:string }
 const money=(v:number|null|undefined)=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'}).format(v||0)
 const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
 const errorText=(e:unknown)=>(e as {response?:{data?:{message?:string;detail?:string}}})?.response?.data?.message||(e as {response?:{data?:{detail?:string}}})?.response?.data?.detail||(e instanceof Error?e.message:'The request failed. Check the backend response and try again.')
@@ -25,6 +28,9 @@ export default function DeliveryRunsPage({user}:{user:User}) {
  const [partnerId,setPartnerId]=useState('')
  const [cash,setCash]=useState('')
  const [selectedId,setSelectedId]=useState<number|null>(null)
+ const [selectedOrderId,setSelectedOrderId]=useState<number|null>(null)
+ const [orderFilter,setOrderFilter]=useState('ALL')
+ const [orderSearch,setOrderSearch]=useState('')
  const [error,setError]=useState('')
  const [notice,setNotice]=useState('')
  const normalizedRoles=user.roles?.map(r=>r.replace(/^ROLE_/,''))||[]
@@ -39,6 +45,9 @@ export default function DeliveryRunsPage({user}:{user:User}) {
  const runs=useQuery({queryKey:['admin-delivery-runs',branchId,date],enabled:Boolean(branchId&&date),queryFn:async()=>await adminApi.deliveries.listRuns(Number(branchId),date) as Run[]})
  const detail=useQuery({queryKey:['admin-delivery-run',selectedId],enabled:selectedId!==null,queryFn:async()=>await adminApi.deliveries.getRun(selectedId!) as Run})
  const pick=useQuery({queryKey:['admin-delivery-pick-list',selectedId],enabled:selectedId!==null,queryFn:async()=>await adminApi.deliveries.pickList(selectedId!) as Pick[]})
+ const orders=useQuery({queryKey:['delivery-operations-orders',branchId],enabled:Boolean(branchId),queryFn:async()=>await adminApi.orders.list({branchId:Number(branchId)}) as Order[]})
+ const selectedOrder=useQuery({queryKey:['delivery-operations-order',selectedOrderId],enabled:selectedOrderId!==null,queryFn:async()=>await adminApi.orders.get(selectedOrderId!) as Order})
+ const orderHistory=useQuery({queryKey:['delivery-operations-order-history',selectedOrderId],enabled:selectedOrderId!==null,queryFn:async()=>await adminApi.orders.history(selectedOrderId!) as OrderHistory[]})
  const refresh=()=>{void client.invalidateQueries({queryKey:['admin-delivery-runs',branchId,date]});void client.invalidateQueries({queryKey:['admin-delivery-run',selectedId]});void client.invalidateQueries({queryKey:['admin-delivery-pick-list',selectedId]})}
  const generate=useMutation({mutationFn:()=>adminApi.deliveries.generateRuns({branchId:Number(branchId),deliveryDate:date,slotId:Number(slotId)}),onSuccess:()=>{setError('');setNotice('Run generation request completed. Refreshing the schedule. If no runs appear, check that scheduled orders exist for this branch, date and slot.');refresh()},onError:e=>setError(errorText(e))})
  const assign=useMutation({mutationFn:()=>adminApi.deliveries.assignPartner(selectedId!,Number(partnerId)),onSuccess:()=>{setError('');setNotice('Delivery partner assigned successfully.');setPartnerId('');refresh()},onError:e=>setError(errorText(e))})
@@ -55,7 +64,14 @@ export default function DeliveryRunsPage({user}:{user:User}) {
  const assignedRuns=runRows.filter(r=>r.status==='ASSIGNED').length
  const loadedRuns=runRows.filter(r=>r.status==='LOADED').length
  const activeRuns=runRows.filter(r=>r.status==='IN_PROGRESS').length
- return <div className="module-page">
+ const allOrders=orders.data||[]
+ const deliveryOrders=allOrders.filter(o=>['SCHEDULED','ASSIGNED','OUT_FOR_DELIVERY','DELIVERED','FAILED','RETURNED'].includes(o.status))
+ const deliveredCount=deliveryOrders.filter(o=>o.status==='DELIVERED').length
+ const failedCount=deliveryOrders.filter(o=>o.status==='FAILED').length
+ const orderRows=deliveryOrders.filter(o=>(orderFilter==='ALL'||o.status===orderFilter)&&[o.orderNo,String(o.id),String(o.customerId)].some(v=>v.toLowerCase().includes(orderSearch.toLowerCase())))
+ const orderDetail=selectedOrder.data
+ const orderMoney=(v:number|null|undefined)=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'}).format(v||0)
+ return <div className="module-page delivery-workspace">
   <div className="module-heading"><div><div className="eyebrow dashboard-eyebrow"><span className="pulse-dot"/> LAST-MILE OPERATIONS</div><h1>Delivery runs<span className="heading-period">.</span></h1><p>Schedule orders into delivery runs, assign an active partner, dispatch and reconcile COD.</p></div><div className="module-heading-actions"><div className="module-live"><span className="status-pulse"/> LIVE BACKEND</div><button className="outline-button" disabled={!branchId||runs.isFetching} onClick={()=>void runs.refetch()}><RefreshCw size={14}/> Refresh</button></div></div>
   <div className="delivery-overview-grid"><article><span className="delivery-overview-icon"><Truck size={17}/></span><div><small>TOTAL RUNS</small><strong>{runRows.length}</strong><em>Selected date</em></div></article><article><span className="delivery-overview-icon waiting"><UserRound size={17}/></span><div><small>AWAITING DISPATCH</small><strong>{assignedRuns}</strong><em>Partner assigned</em></div></article><article><span className="delivery-overview-icon loaded"><PackageCheck size={17}/></span><div><small>DISPATCHED</small><strong>{loadedRuns}</strong><em>Ready for delivery</em></div></article><article><span className="delivery-overview-icon active"><Wallet size={17}/></span><div><small>IN PROGRESS</small><strong>{activeRuns}</strong><em>Partner on route</em></div></article></div>
   <section className="panel module-table-panel"><div className="module-toolbar"><div><span className="panel-kicker">DELIVERY SCHEDULER</span><h2>Build the daily delivery plan</h2></div></div>
@@ -72,6 +88,35 @@ export default function DeliveryRunsPage({user}:{user:User}) {
    {runs.isLoading?<div className="module-loading"><LoaderCircle className="spin"/> Loading delivery schedule…</div>:runs.isError?<div className="module-error"><CircleAlert/><span>{errorText(runs.error)}</span><button className="outline-button" onClick={()=>void runs.refetch()}>Retry</button></div>:!branchId?<div className="module-empty"><Truck size={22}/><strong>Select a branch</strong><span>Choose the branch to view its delivery schedule.</span></div>:noEligibleOrders?<div className="module-empty"><Truck size={22}/><strong>No delivery runs for this date</strong><span>Choose an active slot and generate runs. Orders must already be scheduled for the selected branch, date and slot.</span></div>:<div className="table-scroll"><table className="data-table"><thead><tr><th>RUN</th><th>AREA</th><th>SLOT</th><th>DELIVERY PARTNER</th><th>STOPS</th><th>STATUS</th><th>COD EXPECTED</th><th/></tr></thead><tbody>{(runs.data||[]).map(r=><tr key={r.id}><td><strong>{r.runNo}</strong><small>#{r.id}</small></td><td>{areaName(r.deliveryAreaId)}</td><td>{slotName(r.slotId)}</td><td>{partnerName(r.deliveryPartnerId)}</td><td>{r.stops?.length??0}</td><td><span className={'status-pill '+r.status.toLowerCase()}>{r.status.replaceAll('_',' ')}</span></td><td>{money(r.cashExpected)}</td><td><button className="row-action" onClick={()=>{setError('');setNotice('');setSelectedId(r.id);setCash('');setPartnerId('')}}>Manage</button></td></tr>)}</tbody></table></div>}
    <div className="table-footer"><span>{runs.data?.length??0} runs · {partners.length} active delivery partners</span><span>Orders are grouped by their delivery area and selected slot.</span></div>
   </section>
+  <section className="panel module-table-panel delivery-orders-panel">
+   <div className="module-toolbar"><div><span className="panel-kicker">ORDER FULFILMENT REGISTER</span><h2>Delivered orders & delivery history</h2><p className="scope-note">Order-level totals and item prices are read from the saved order snapshot; catalogue price changes do not rewrite past orders.</p></div></div>
+   <div className="delivery-order-metrics">
+    <article><small>ALL ORDERS</small><strong>{deliveryOrders.length}</strong></article>
+    <article><small>DELIVERED</small><strong>{deliveredCount}</strong></article>
+    <article><small>FAILED</small><strong>{failedCount}</strong></article>
+    <article><small>IN PROGRESS</small><strong>{deliveryOrders.filter(o=>['SCHEDULED','ASSIGNED','OUT_FOR_DELIVERY'].includes(o.status)).length}</strong></article>
+   </div>
+   <div className="delivery-order-toolbar">
+    <div className="delivery-order-search"><input value={orderSearch} onChange={e=>setOrderSearch(e.target.value)} placeholder="Search order number or customer ID…"/></div>
+    <select className="module-date-filter" value={orderFilter} onChange={e=>setOrderFilter(e.target.value)} aria-label="Filter delivery orders">
+     {['ALL','SCHEDULED','ASSIGNED','OUT_FOR_DELIVERY','DELIVERED','FAILED','RETURNED'].map(s=><option key={s} value={s}>{s==='ALL'?'All delivery statuses':s.replaceAll('_',' ')}</option>)}
+    </select>
+   </div>
+   {orders.isLoading?<div className="module-loading"><LoaderCircle className="spin"/> Loading delivery orders…</div>:orders.isError?<div className="module-error"><CircleAlert/><span>{errorText(orders.error)}</span><button className="outline-button" onClick={()=>void orders.refetch()}>Retry</button></div>:orderRows.length===0?<div className="module-empty"><PackageCheck size={22}/><strong>No matching delivery orders</strong><span>Try another status filter or date/branch above.</span></div>:<div className="table-scroll"><table className="data-table"><thead><tr><th>ORDER</th><th>CUSTOMER</th><th>DELIVERY DATE</th><th>PAYMENT</th><th>ORDER TOTAL</th><th>STATUS</th><th/></tr></thead><tbody>{orderRows.map(o=><tr key={o.id}><td><strong>{o.orderNo}</strong><small>#{o.id}</small></td><td>Customer #{o.customerId}</td><td>{o.deliveryDate}</td><td>{o.paymentMode}<small>{o.paymentStatus}</small></td><td><strong>{money(o.totalAmount)}</strong></td><td><span className={'status-pill '+o.status.toLowerCase()}>{o.status.replaceAll('_',' ')}</span></td><td><button className="row-action" onClick={()=>setSelectedOrderId(o.id)}>Order details</button></td></tr>)}</tbody></table></div>}
+   <div className="table-footer"><span>{orderRows.length} of {deliveryOrders.length} delivery orders</span><span>Includes order status history and saved line-item prices.</span></div>
+  </section>
+  {selectedOrderId!==null&&<div className="drawer-backdrop" onClick={()=>setSelectedOrderId(null)}><aside className="detail-drawer" onClick={e=>e.stopPropagation()}>
+   <div className="drawer-header"><div><span className="panel-kicker">DELIVERY ORDER</span><h2>{orderDetail?.orderNo||'Loading order…'}</h2></div><button className="icon-button" onClick={()=>setSelectedOrderId(null)}><X size={19}/></button></div>
+   {selectedOrder.isLoading?<div className="module-loading"><LoaderCircle className="spin"/> Loading order details…</div>:selectedOrder.isError?<div className="module-error">{errorText(selectedOrder.error)}</div>:orderDetail&&<>
+    <div className="drawer-status-row"><span className={'status-pill '+orderDetail.status.toLowerCase()}>{orderDetail.status.replaceAll('_',' ')}</span><strong>{orderMoney(orderDetail.totalAmount)}</strong></div>
+    <div className="detail-grid"><div><small>CUSTOMER</small><strong>#{orderDetail.customerId}</strong></div><div><small>DELIVERY DATE</small><strong>{orderDetail.deliveryDate}</strong></div><div><small>PAYMENT MODE</small><strong>{orderDetail.paymentMode}</strong></div><div><small>PAYMENT STATUS</small><strong>{orderDetail.paymentStatus}</strong></div></div>
+    <div className="drawer-section"><span className="panel-kicker">DELIVERY ADDRESS</span><p className="address-snapshot">{orderDetail.addressSnapshot||'Address unavailable'}</p></div>
+    <div className="drawer-section"><span className="panel-kicker">ITEMS & CHARGED PRICES</span><div className="delivery-price-table"><div className="delivery-price-head"><span>ITEM</span><span>QTY × UNIT PRICE</span><span>LINE TOTAL</span></div>{orderDetail.items?.map(item=><div className="delivery-price-row" key={item.id}><div><strong>{item.productNameSnapshot}</strong><small>Tax {item.taxPercent}% · Delivered {item.deliveredQty}/{item.quantity}</small></div><span>{item.quantity} × {orderMoney(item.unitPrice)}</span><strong>{orderMoney(item.lineTotal)}</strong></div>)}</div>
+     <div className="drawer-total"><span>Subtotal</span><strong>{orderMoney(orderDetail.subtotal)}</strong></div><div className="drawer-total"><span>Tax</span><strong>{orderMoney(orderDetail.taxAmount)}</strong></div><div className="drawer-total"><span>Delivery fee</span><strong>{orderMoney(orderDetail.deliveryFee)}</strong></div><div className="drawer-total"><span>Discount</span><strong>−{orderMoney(orderDetail.discount)}</strong></div><div className="drawer-total grand"><span>Final order total</span><strong>{orderMoney(orderDetail.totalAmount)}</strong></div>
+    </div>
+    <div className="drawer-section"><span className="panel-kicker">ORDER STATUS & DELIVERY HISTORY</span>{orderHistory.isLoading?<div className="history-empty">Loading history…</div>:orderHistory.isError?<div className="history-empty">{errorText(orderHistory.error)}</div>:orderHistory.data?.length?<div className="history-list">{orderHistory.data.map(h=><div className="history-item" key={h.id}><span className="history-node"/><div><strong>{h.toStatus.replaceAll('_',' ')}</strong><small>{h.reason||'Status updated'} · {new Date(h.changedAt).toLocaleString('en-IN')}</small></div></div>)}</div>:<div className="history-empty">No status history recorded.</div>}</div>
+   </>}
+  </aside></div>}
   {selectedId!==null&&<div className="drawer-backdrop" onClick={()=>setSelectedId(null)}><aside className="detail-drawer" onClick={e=>e.stopPropagation()}><div className="drawer-header"><div><span className="panel-kicker">DELIVERY RUN</span><h2>{run?.runNo||'Loading run…'}</h2></div><button className="icon-button" onClick={()=>setSelectedId(null)}><X size={19}/></button></div>
    {detail.isLoading?<div className="module-loading"><LoaderCircle className="spin"/> Loading run…</div>:detail.isError?<div className="module-error">{errorText(detail.error)}</div>:run&&<>
     <div className="drawer-status-row"><span className={'status-pill '+run.status.toLowerCase()}>{run.status.replaceAll('_',' ')}</span><strong>{money(run.cashExpected)}</strong></div>
