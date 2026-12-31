@@ -617,3 +617,8 @@ The screen is committed on `feature/dairyos-mobile-apps`. Frontend build and liv
 5. A user with `STOCK_ADJUST` can record an inbound or outbound adjustment using branch ID, variant ID, positive quantity and mandatory reason. The backend enforces branch access and records the stock movement.
 
 The UI is committed on `feature/dairyos-mobile-apps`; frontend build and API acceptance are pending. Opening stock, wastage and transfer lifecycle still need dedicated UI workflows.
+
+
+## Mobile visual design system update — 31 December 2026
+
+The customer and delivery Expo apps now share a glass-inspired visual language but retain distinct identities. Customer uses a deep botanical-green and mint palette; Delivery uses midnight navy with electric-mint accents. Shared page shells use layered ambient glow, translucent surfaces, subtle borders, rounded inputs and buttons, high-contrast typography and pressed states. Both tab bars use compact icon-led active states. Customer home presents the fresh-dairy proposition and shortcuts to shopping, cart, subscriptions, orders and account; Delivery home presents shift attendance, live run metrics and assigned-run shortcuts. The refresh preserves the existing Expo Router paths, auth flow and API behavior. Other module screens have not all been refactored yet. TypeScript checks, Expo exports and Android visual/accessibility testing are required before calling the redesign verified.
