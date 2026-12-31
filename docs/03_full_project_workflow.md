@@ -801,3 +801,13 @@ The customer Orders screen had two `link` properties in its `StyleSheet.create` 
 - Rebuilt order cards with responsive metadata/status sections, clearer totals/payment state, explicit accessible pressable controls, and a larger bottom content inset so the floating tab bar does not cover the last order/actions.
 - Added safe numeric currency formatting and explicit loading, retry/error and empty states. No backend DTO, endpoint, authorization or order-state behavior was changed.
 - Verification pending: run `npm run typecheck` in `customer-app` and inspect the Orders tab with multiple orders, long addresses, expanded bills and the final card above the tab bar on Android. No local build or device verification is claimed.
+
+## Customer app — Home and Shop experience
+
+1. Customer opens Home and sees the DairyOS identity, product discovery, category shortcuts and a live selection of available catalogue items.
+2. Home loads active categories from `GET /api/v1/customer/catalog/categories` and products from `GET /api/v1/customer/catalog/products`; category selection deep-links to Shop.
+3. Shop searches product names, filters by category, sorts by available variant price and presents product imagery and selectable pack sizes.
+4. Adding a variant writes to the existing secure local cart; the cart count is refreshed when the screen regains focus. Checkout remains on the existing backend-priced order flow, which validates current price, stock and delivery eligibility.
+5. Product/category imagery is sourced from the catalogue `imageUrls` / `imageUrl` fields. Missing images use a local UI fallback; no product price or catalogue entry is hardcoded.
+
+The UI implementation does not itself verify catalogue completeness, image hosting, typecheck or device behavior. Those checks remain in `02_remaining_modules.md`.
