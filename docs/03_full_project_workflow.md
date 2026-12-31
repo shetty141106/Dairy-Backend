@@ -69,7 +69,7 @@ Every protected request must validate authentication, role/permission and data o
 3. Configure delivery areas, delivery slots, cut-off rules and operating days.
 4. Create roles/permissions and invite staff and delivery partners.
 5. Staff and delivery-partner accounts are created inactive.
-6. The invited person completes OTP-based activation and sets a password.
+6. Staff complete OTP-based activation and password setup; delivery partners complete activation by OTP alone and then use OTP for sign-in.
 7. Owner/admin creates product categories, products, variants, units, prices and tax settings.
 8. Record opening stock or receive an initial purchase so the branch has inventory.
 
