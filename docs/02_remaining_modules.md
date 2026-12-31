@@ -594,3 +594,9 @@ Remaining verification: run `npm install` and `npm run build` in `frontend/`; ve
 - Additional report endpoints, date filters and CSV exports beyond current summary/alerts.
 - Full frontend API/role verification and physical Android customer/delivery acceptance.
 - Production deployment/security/monitoring/backups. SMS and online payment gateway integrations remain intentionally out of scope for this build.
+
+## Admin inventory operations screen — implementation added, verification pending
+
+The Inventory route now has live stock balances, inventory transactions, active reservations, low-stock alerts and expiry alerts, with branch and optional variant filters. Users with `STOCK_ADJUST` (or OWNER/ADMIN) can submit stock-in/stock-out adjustments with a mandatory reason.
+
+Still to add to the admin inventory UI: opening-stock entry, wastage form with batch selection, inter-branch transfer create/dispatch/receive/cancel workflow, and product/variant pickers instead of numeric IDs. Verify all current views and permissions with a live backend after `npm run build`.
