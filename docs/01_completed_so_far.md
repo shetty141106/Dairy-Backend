@@ -636,3 +636,11 @@ A source-level visual audit covered the React admin portal and the shared/naviga
 - Added an order detail drawer showing saved item name, quantity, charged unit price, line total, tax percentage, delivered quantity, subtotal, tax, delivery fee, discount and final total. These are historical order price snapshots, not the current catalogue price.
 - Added the order status audit timeline using the existing order history endpoint. Delivery run scheduling, assignment, dispatch and COD reconciliation remain in the existing workflow.
 - Verification pending: pull branch, run frontend typecheck/build, and test with a branch manager against real order records. No live API/build test is claimed.
+
+
+## Delivery Partner order-level history and price details — 1 January 2027
+
+- Extended the authenticated delivery stop response with payment status, saved order subtotal/tax/delivery fee/discount and item snapshots (product name, quantity, charged unit price, tax percentage, line total and delivered quantity). Data is returned only through the partner's own run/stop scope; the mobile app does not call the admin order API.
+- Delivery Run Details now shows each stop's order items and full charged-price breakdown, including payment status and final total.
+- Delivery History now lists individual delivered/failed orders with run/date, order amount, payment mode, delivered timestamp or failure note, and a shortcut to the order breakdown.
+- Verification pending: run Maven tests and Delivery App TypeScript check, then verify assigned-partner authorization and order price snapshots against live PostgreSQL records. No build/device/API test is claimed.
