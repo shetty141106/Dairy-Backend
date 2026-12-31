@@ -94,10 +94,11 @@ public class StaffService {
         Long branchId = branchAccessService.resolveBranchId(actor, requestedBranchId);
         String normalizedRole = roleCode == null || roleCode.isBlank()
                 ? null : roleCode.trim().toUpperCase(Locale.ROOT);
-        String normalizedSearch = search == null ? "" : search.trim();
+        String normalizedSearch = search == null ? "" : search.trim().toLowerCase(Locale.ROOT);
+        String searchPattern = normalizedSearch.isEmpty() ? "" : "%" + normalizedSearch + "%";
 
         Page<StaffResponse> result = staffProfileRepository
-                .search(branchId, status, normalizedRole, normalizedSearch, pageable)
+                .search(branchId, status, normalizedRole, searchPattern, pageable)
                 .map(this::toResponse);
         return PageResponse.from(result);
     }
