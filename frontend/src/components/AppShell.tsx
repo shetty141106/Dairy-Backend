@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Activity, Boxes, LayoutDashboard, LogOut, Menu, Milk, Search, Settings2, ShoppingBasket, Truck, Users, X, Wallet, UserCog, Handshake, ClipboardList, Package } from 'lucide-react'
 import { motion } from 'framer-motion'
 import type { User } from '../lib/auth'
@@ -16,7 +16,6 @@ export default function AppShell({ user }: { user: User }) {
   const queryClient = useQueryClient()
   const [mobileOpen, setMobileOpen] = useState(false)
   const [search, setSearch] = useState('')
-  const navigate = useNavigate()
   const location = useLocation()
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -40,9 +39,9 @@ export default function AppShell({ user }: { user: User }) {
     .filter(group => group.items.length > 0)
   const currentPage = navGroups.flatMap(group => group.items).find(item => item.path === location.pathname)?.label || 'Workspace'
   async function signOut() {
-    try { await logout() } catch { /* logout clears local tokens even if the network request fails */ }
+    try { await logout() } catch { /* local credentials are cleared even if the server logout fails */ }
     queryClient.clear()
-    navigate('/login', { replace: true })
+    window.dispatchEvent(new Event('dairyos:logout'))
   }
   const roles = user.roles?.map(role => role.replace('ROLE_', '').replaceAll('_', ' ')).join(' · ') || 'TEAM MEMBER'
   return (
