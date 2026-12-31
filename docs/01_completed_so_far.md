@@ -394,3 +394,8 @@ Both mobile `.env.example` files now include the `/api/v1` context path because 
 - Delivery Expo app now requests and verifies OTP rather than asking for a password.
 - SMS remains the existing development mock (OTP logged by backend); real SMS provider integration and backend/mobile tests are still pending. Do not treat this as production-ready until verified.
 - Added a delivery-app root entry route (`app/index.tsx`) so cold launches route to the login screen when no access token exists, or the tabs when a session exists.
+
+
+## Delivery OTP public security routes — 31 December 2026
+
+Confirmed and fixed the Spring Security authorization gap: `/api/v1/auth/delivery/otp/**` is now included in the existing public authentication matcher alongside customer OTP routes. This permits only the OTP request/verify HTTP routes to pass the URL authorization layer without an existing JWT; delivery account eligibility and OTP verification remain enforced by `AuthService`. All other routes continue to use the existing role rules and `.anyRequest().authenticated()`. Restart the backend and verify request + verify endpoints; run `./mvnw test` (or `mvnw.cmd test` on Windows).
