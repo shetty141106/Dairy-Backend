@@ -709,3 +709,13 @@ After pulling the Delivery Runs unused-import cleanup, run `npm run build` from 
 3. Sign out and sign in again: JWT permissions are embedded at login, so an existing access token will not gain the new permission automatically.
 4. Retry `POST /api/v1/admin/delivery-runs/generate`. The endpoint continues to enforce the admin role, delivery permission and branch-access checks.
 5. Verify with an authenticated `/api/v1/auth/me` request and an end-to-end generation test. Migration/API verification is pending; do not assume the fix is active until these steps pass.
+
+
+## Delivery-run generation troubleshooting and behavior — 1 January 2027
+
+1. Admin selects an authorized branch, delivery date and a slot belonging to that branch.
+2. Backend loads orders for the selected branch/date, narrows them to the selected slot and `SCHEDULED` status, excludes orders without a delivery-area assignment, and excludes orders already attached to a delivery stop.
+3. Eligible orders are grouped by delivery area and persisted as `PLANNED` runs with scheduled stops.
+4. If no order qualifies, the API now returns a validation error with counts for branch/date matches, slot matches, scheduled orders, missing delivery areas and orders already in runs. The Admin page displays that message instead of showing an ambiguous successful empty state.
+5. To create eligible test data, use the customer app or Admin order workflow to place an order for the same branch/date/slot and an address assigned to an active delivery area. The development seed scripts create catalogue, stock, areas and slots; they intentionally do not create fake customer orders.
+6. Verification remains pending until a real local scheduled order is generated into a run and the resulting stops are checked.
