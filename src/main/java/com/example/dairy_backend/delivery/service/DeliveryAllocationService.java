@@ -361,6 +361,9 @@ public class DeliveryAllocationService {
 
         FailureReason reason = reasonRepo.findById(req.failureReasonId())
                 .orElseThrow(() -> new ResourceNotFoundException("Failure reason not found"));
+        if (reason.getStatus() != ActiveStatus.ACTIVE) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR, "Selected failure reason is inactive");
+        }
 
         stop.setStatus(DeliveryStopStatus.FAILED);
         stop.setFailureReason(reason);
@@ -396,6 +399,10 @@ public class DeliveryAllocationService {
         if (req.amount().compareTo(order.getTotalAmount()) != 0) {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR,
                     "Collected cash must equal the COD order total");
+        }
+        if (ledgerService.hasDeliveryCashCollection(stopId)) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR,
+                    "COD cash has already been recorded for this delivery stop");
         }
         return ledgerService.recordPayment(new com.example.dairy_backend.billing.dto.BillingDtos.ManualPaymentRequest(
                 order.getCustomer().getUserId(), order.getId(), null,
