@@ -422,3 +422,10 @@ Frontend authentication follow-up — 31 December 2026
 - [ ] Verify name, phone, email, vehicle-number and license-number searches with a non-empty term.
 - [ ] Verify branch/status/area filters and pagination together with both empty and non-empty search terms.
 - [ ] Run `.\mvnw.cmd test` and confirm the result before closing this item.
+
+
+## Frontend audit follow-up — delivery-partner branch transfer
+
+- [ ] Test transferring a partner from Branch A to Branch B and verify the drawer loads only Branch B's delivery areas.
+- [ ] Assign a Branch B area and confirm the backend accepts it; verify old Branch A area assignments are cleared.
+- [ ] Verify status cards are understood as current-page counts, while the registered partner count is the server total.
