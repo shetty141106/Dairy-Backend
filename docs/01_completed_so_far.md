@@ -627,3 +627,12 @@ A source-level visual audit covered the React admin portal and the shared/naviga
 - Verification pending: apply Flyway V18 if needed, sign out/in as Branch Manager, run `npm run build` in `frontend`, then test assign → dispatch → Delivery App visibility with a real run. No local build or live API/device verification is claimed.
 
 - Added a four-card daily operations overview for total runs, awaiting dispatch, dispatched runs and runs currently in progress; counts are derived from the selected branch/date API response.
+
+
+## Delivery operations order register and history — 1 January 2027
+
+- Extended the Branch Manager/Owner/Admin Deliveries workspace with a branch-scoped order fulfilment register sourced from the existing admin order APIs.
+- Added order status summaries and filters for scheduled, assigned, out-for-delivery, delivered, failed and returned orders, with search by order number/customer ID.
+- Added an order detail drawer showing saved item name, quantity, charged unit price, line total, tax percentage, delivered quantity, subtotal, tax, delivery fee, discount and final total. These are historical order price snapshots, not the current catalogue price.
+- Added the order status audit timeline using the existing order history endpoint. Delivery run scheduling, assignment, dispatch and COD reconciliation remain in the existing workflow.
+- Verification pending: pull branch, run frontend typecheck/build, and test with a branch manager against real order records. No live API/build test is claimed.
