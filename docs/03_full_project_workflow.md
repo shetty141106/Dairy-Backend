@@ -768,3 +768,12 @@ The historical item prices are the amounts charged on that order. Product catalo
 2. Partner selects a history row to open its run details. The stop displays the saved order item snapshots (name, quantity, charged unit price, tax percentage and line total), subtotal, tax, delivery fee, discount, payment status and final order total.
 3. The backend returns this summary only through the authenticated partner run endpoint after checking that the requested run belongs to the current partner. The mobile app does not use the broader Admin order endpoint.
 4. Verification remains pending: Maven tests, Delivery App TypeScript check, and live API/device tests for delivered/failed records, price reconciliation and cross-partner access.
+
+
+## Customer order history and billing workflow — 1 January 2027
+
+1. Customer opens **Orders** to view their own order list, delivery date, current status, payment mode/status and total amount.
+2. Customer expands **View full bill & order details** to inspect each saved item name, quantity, charged unit price, tax percentage, line total and delivered quantity.
+3. The bill summary displays subtotal, tax, delivery fee, discount and final total. These are the historical values saved when the order was placed, not today's catalogue price.
+4. Customer can cancel an order while its status is `SCHEDULED`, subject to the existing backend delivery-slot cutoff validation.
+5. The screen uses the authenticated customer orders endpoint, which scopes results to the logged-in customer. Typecheck and live-device verification remain pending.
