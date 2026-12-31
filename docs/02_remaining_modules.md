@@ -559,3 +559,10 @@ Remaining verification: run `npm run typecheck` and Expo bundle in `customer-app
 The billing screen now reads the authenticated customer's wallet summary, ledger transactions and invoices from the existing customer endpoints. It displays outstanding dues, wallet credit, signed account balance, transaction descriptions/amounts/dates, invoice totals/due dates and invoice line items. The screen is read-only; no customer-initiated payment, wallet top-up or payment gateway was introduced.
 
 Remaining: run customer-app typecheck and Expo bundle; verify all three endpoints, response rendering, empty/error states and physical-device behavior with a CUSTOMER account.
+
+
+## Customer mobile subscription management — implementation added, verification pending
+
+The customer Subscriptions tab now supports creating and managing recurring plans through the existing customer API. It loads subscriptions, addresses, delivery slots and the live catalogue; creates DAILY, ALTERNATE_DAYS or selected WEEKDAYS subscriptions with date range and initial variant quantity; and exposes pause/resume, skip-date, effective-dated item change and cancel actions. The form filters to serviceable saved addresses and available variants of products marked subscribable. Server-side eligibility and validation remain authoritative.
+
+Remaining verification: run customer-app TypeScript and Android Expo export; test all schedule types and subscription lifecycle actions against a running PostgreSQL-backed API using a CUSTOMER account. Test invalid dates, non-serviceable addresses, unavailable/non-subscribable variants, duplicate skips, item effective dates and cancellation. Do not add SMS/payment gateway behavior to this screen.
