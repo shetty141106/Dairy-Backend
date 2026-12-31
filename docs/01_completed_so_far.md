@@ -358,3 +358,26 @@ The Delivery Partners create form accepts a 10-digit Indian mobile number and co
 ## Delivery partner area assignment collection fix — 31 December 2026
 
 `DeliveryPartnerService.updateAreas` now mutates the managed Hibernate areas collection in place (`clear` then `addAll`) instead of replacing it with a potentially immutable `Set.of()` result. Empty area resolution returns a mutable set. This avoids Hibernate merge attempting to clear an immutable Java collection during repository save. Verify assigning one or more areas and clearing all assigned areas; confirm the join table and response are correct.
+
+## Latest consolidated status — 31 December 2026
+
+This section supersedes older status notes in this document where they describe PR #13 as open or the frontend as only a scaffold.
+
+### Repository and PR status
+- PRs #1–#13 are merged into `master`; PR #13 (DairyOS React admin frontend foundation and workflows) merged as `ef3414d3da9dd03f88e818c9cf7d90b4162c0cb7`.
+- The admin frontend is under `frontend/`. The PR being merged does not mean the product is fully verified or production-ready.
+- The current frontend has a password-based admin login (email/phone + password), session/current-user lookup, refresh-token rotation and logout integration.
+- Admin screens have API-backed workflows for dashboard, orders, subscriptions and the listed management areas; some complex mutations still need dedicated UI and live verification. See `02_remaining_modules.md`.
+
+### OTP status — important distinction
+- Backend customer OTP request and verification endpoints exist: `POST /api/v1/auth/customer/otp/request` and `POST /api/v1/auth/customer/otp/verify`.
+- Staff/delivery-partner account activation has an OTP foundation and resend capability.
+- The configured SMS sender is a development mock that logs OTPs to the backend console. This is not real SMS delivery and must not be used in production.
+- The current admin login screen is password-based; it does not present an OTP challenge. The customer OTP backend endpoints are not yet a complete customer-facing OTP experience in the admin frontend.
+- Do not claim end-to-end OTP authentication is complete until the intended customer/activation frontend flow is integrated and tested, and a real SMS provider is configured for production.
+
+### Verification boundary
+- Previous frontend CI run #45 passed lint and production build for the source at that time. Re-run/confirm CI on the current merged `master` before release.
+- Local browser/API tests are still required for authentication, refresh/logout, roles, all admin mutations and the recent delivery-partner fixes.
+- Re-run `.\\mvnw.cmd test` on current `master`, verify Flyway migrations against PostgreSQL, and run integration/concurrency tests. Do not infer current test success from earlier commits.
+
