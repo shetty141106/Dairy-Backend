@@ -596,3 +596,10 @@ A source-level visual audit covered the React admin portal and the shared/naviga
 - Added Flyway migration `V18__grant_delivery_manage_to_branch_manager.sql` to grant `DELIVERY_MANAGE` to the existing `BRANCH_MANAGER` role. This aligns the role-level access allowed by `DeliveryAdminController` with its method-level authority requirement for delivery-run generation and other delivery management actions.
 - The migration is repeat-safe and does not grant delivery management to unrelated roles or bypass backend authorization.
 - Verification pending: restart the backend so Flyway applies V18, sign out and sign in again to obtain a JWT with refreshed role permissions, then retry delivery-run generation. Confirm `/api/v1/auth/me` through an authenticated API request. No local migration or end-to-end test is claimed.
+
+
+## Delivery-run generation diagnostics — 1 January 2027
+
+- Updated `DeliveryAllocationService.generateRuns` to stop returning an empty list as if generation succeeded when no orders qualify. It now reports counts for branch/date matches, selected-slot matches, SCHEDULED orders, missing delivery-area assignments and orders already attached to a run.
+- Run generation still requires at least one eligible order; it does not fabricate orders or silently assign an address to a delivery area. Customer/admin order creation and address serviceability remain the source of truth.
+- Verification pending: pull the commit, restart the backend, generate a run for a branch/date/slot containing a valid SCHEDULED order, and confirm the response creates runs. No local DB/API test is claimed.
