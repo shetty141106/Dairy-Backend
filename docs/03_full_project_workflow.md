@@ -777,3 +777,8 @@ The historical item prices are the amounts charged on that order. Product catalo
 3. The bill summary displays subtotal, tax, delivery fee, discount and final total. These are the historical values saved when the order was placed, not today's catalogue price.
 4. Customer can cancel an order while its status is `SCHEDULED`, subject to the existing backend delivery-slot cutoff validation.
 5. The screen uses the authenticated customer orders endpoint, which scopes results to the logged-in customer. Typecheck and live-device verification remain pending.
+
+
+## Customer Orders TypeScript fix — 1 January 2027
+
+The customer Orders screen had two `link` properties in its `StyleSheet.create` object, which caused TypeScript `TS1117`. The redundant definition has been removed and the original padded mint link style retained. Pull the latest branch and run `npm run typecheck` from `customer-app`; verify the order list, full bill expansion and scheduled-order cancellation on device. Source correction is committed, but local compile/device acceptance remains pending.
