@@ -439,3 +439,13 @@ Implemented on `feature/dairyos-mobile-apps`:
 - Reworked order history to display item lines, totals, payment state and delivery status, and to cancel SCHEDULED orders with a refresh after success.
 
 **Verification is pending:** run `npm install` and `npm run typecheck` in `customer-app`; run `.\\mvnw.cmd test`; start PostgreSQL/backend and verify delivery options, address area/pincode validation, cart persistence, successful order creation, duplicate retry idempotency, stock-shortage rejection, cutoff rejection, order history and cancellation on an Android device. This is not yet a production-ready customer app. Online payment initiation/webhooks, subscription creation and management forms, wallet transaction UI, richer profile editing, and complete device/E2E verification remain outstanding. The checkout intentionally does not pretend to collect online payments; it uses the customer's configured billing mode.
+
+
+## Customer mobile profile editing — 31 December 2026
+
+Implemented on `feature/dairyos-mobile-apps`:
+- Replaced the read-only customer profile card with a profile screen that loads the authenticated customer's details from `GET /api/v1/customer/me`.
+- Added edit/save/discard interactions for full name and optional email using the existing `PUT /api/v1/customer/me` contract. Phone number remains read-only because the self-service update DTO does not allow changing it.
+- Added client-side required-name and optional-email validation, save/loading states, API error display, refresh, address/wallet navigation and sign-out.
+
+Verification remains pending: run customer-app TypeScript typecheck and Expo bundle; verify profile read/update, invalid email rejection, persistence after app restart, and read-only phone behavior with a CUSTOMER account on Android.
