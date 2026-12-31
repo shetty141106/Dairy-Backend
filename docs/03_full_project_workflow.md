@@ -490,3 +490,16 @@ Confirmed and fixed the Spring Security authorization gap: `/api/v1/auth/deliver
 ## Delivery-partner activation resend authorization alignment — 31 December 2026
 
 The backend intentionally restricts `POST /api/v1/admin/accounts/{id}/activation/resend` to OWNER and ADMIN via `@PreAuthorize`; BRANCH_MANAGER is not authorized for this account-level operation. The Delivery Partners UI now shows the Resend activation OTP action only to OWNER/ADMIN, matching the backend policy. This is a presentation guard only; backend authorization remains authoritative. Verify with OWNER/ADMIN (button visible and request succeeds) and BRANCH_MANAGER (button hidden; direct API request remains forbidden).
+
+
+## Delivery partner first-time activation flow — 31 December 2026
+
+1. Admin creates a delivery partner; account is PENDING/INACTIVE and has no password.
+2. Partner opens Delivery app and chooses **Activate account (first-time setup)**.
+3. Partner enters the registered 10-digit phone number. The app calls `POST /api/v1/auth/activation/request-otp` with `{ phone }`.
+4. Backend finds the account by phone, verifies it is `UserType.DELIVERY` and passes the existing activation eligibility checks, then creates an ACTIVATION-purpose OTP with expiry, attempt and request limits.
+5. Partner enters the OTP; app calls `POST /api/v1/auth/activation/verify-otp` with `{ phone, otp }` and receives a short-lived activation token.
+6. Partner chooses a password; app calls `POST /api/v1/auth/activation/set-password` with `{ activationToken, password }`. Backend marks the account ACTIVE/ACTIVATED.
+7. Partner returns to normal login and uses the registered phone number with the delivery login OTP endpoints. Those endpoints remain restricted to ACTIVE delivery partners.
+
+Security: activation endpoints are public at the HTTP layer because the user has no session yet; service-level phone lookup, DELIVERY type, pending/inactive/no-password state, OTP hashing, expiry, attempt limits, request limits and one-time activation token checks protect the operation. The mock SMS sender logs the OTP locally; production SMS integration and full API/device tests remain outstanding.
