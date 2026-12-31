@@ -22,13 +22,8 @@ public class AccountActivationController {
     }
 
     @PostMapping("/verify-otp")
-    public ActivationTokenResponse verifyOtp(@Valid @RequestBody VerifyActivationOtpRequest request) {
-        return activationService.verifyOtp(request.phone(), request.otp());
-    }
-
-    @PostMapping("/set-password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void setPassword(@Valid @RequestBody SetActivationPasswordRequest request) {
-        activationService.setPassword(request.activationToken(), request.password());
+    public void verifyOtp(@Valid @RequestBody VerifyActivationOtpRequest request) {
+        activationService.verifyOtp(request.phone(), request.otp());
     }
 }
