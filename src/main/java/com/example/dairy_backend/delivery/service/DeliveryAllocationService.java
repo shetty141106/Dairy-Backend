@@ -84,13 +84,39 @@ public class DeliveryAllocationService {
                     return null;
                 });
 
-        List<Order> eligible = orderRepo
-                .findByBranchIdAndDeliveryDateAndSlotIdAndStatus(
-                        req.branchId(), req.deliveryDate(), req.slotId(), OrderStatus.SCHEDULED)
-                .stream()
-                .filter(o -> !stopRepo.existsByOrderId(o.getId()))
+        // Load the selected branch/date once and explain every exclusion when no
+        // order can be scheduled. Returning an empty list silently looked like a
+        // successful generation to the Admin UI and hid checkout/serviceability issues.
+        List<Order> branchDateOrders = orderRepo.findByBranchIdAndDeliveryDate(
+                req.branchId(), req.deliveryDate());
+        List<Order> slotOrders = branchDateOrders.stream()
+                .filter(o -> o.getSlot().getId().equals(req.slotId()))
+                .toList();
+        List<Order> scheduledOrders = slotOrders.stream()
+                .filter(o -> o.getStatus() == OrderStatus.SCHEDULED)
+                .toList();
+        List<Order> ordersWithArea = scheduledOrders.stream()
                 .filter(o -> o.getAddress().getDeliveryArea() != null)
                 .toList();
+        List<Order> eligible = ordersWithArea.stream()
+                .filter(o -> !stopRepo.existsByOrderId(o.getId()))
+                .toList();
+
+        if (eligible.isEmpty()) {
+            long alreadyInRun = ordersWithArea.stream()
+                    .filter(o -> stopRepo.existsByOrderId(o.getId()))
+                    .count();
+            long missingArea = scheduledOrders.size() - ordersWithArea.size();
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR,
+                    "No delivery runs generated. Matching orders for this branch/date: "
+                            + branchDateOrders.size()
+                            + "; matching slot: " + slotOrders.size()
+                            + "; SCHEDULED: " + scheduledOrders.size()
+                            + "; missing delivery area: " + missingArea
+                            + "; already included in a run: " + alreadyInRun
+                            + ". Place an order for this exact branch, date and slot, "
+                            + "and make sure its saved address has an active delivery area.");
+        }
 
         Map<Long, List<Order>> byArea = eligible.stream()
                 .collect(Collectors.groupingBy(o -> o.getAddress().getDeliveryArea().getId()));
