@@ -720,3 +720,10 @@ UI improvements now provide branch, date and active-slot selectors; active/activ
 - Order details display the immutable charged-price snapshot per line item plus subtotal, tax, delivery fee, discount and total. Historical prices are read from the order item snapshot; current product price history remains in Product management.
 - Order status changes and timestamps are shown from the existing order-history audit endpoint.
 - Remaining verification: frontend typecheck/build, branch-manager authorization, empty/error states and end-to-end comparison with actual order records. This UI addition does not create a new delivery API or fabricate delivery events.
+
+
+## Delivery Partner order history and price breakdown — verification pending
+
+- Delivery Partner app source now renders individual delivered/failed order records from its assigned-run history, including amount, payment mode, delivery timestamp/failure note, and order detail navigation.
+- Partner run detail response is extended with immutable order item price snapshots and subtotal/tax/delivery fee/discount/payment status; this is scoped to the logged-in partner's own run.
+- Still required: run `.\\mvnw.cmd test` at repository root, `npm run typecheck` in `delivery-app`, and verify a partner cannot retrieve another partner's order data. Confirm amounts match saved order records. Do not use the admin order endpoint from the mobile partner app.
