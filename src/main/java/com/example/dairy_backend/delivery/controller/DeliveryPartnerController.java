@@ -27,7 +27,7 @@ public class DeliveryPartnerController {
         return deliveryService.listActiveFailureReasons();
     }
 
-    @GetMapping("/runs/assigned")
+    @GetMapping("/runs/assigned/list")
     public List<DeliveryRunResponse> assignedRuns(@AuthenticationPrincipal CurrentUser user) {
         return deliveryService.listPartnerActiveRuns(user.userId());
     }
