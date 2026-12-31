@@ -632,3 +632,8 @@ Delivery partner profile: load authenticated account, display name and registere
 ## Unified validation workflow
 
 On pull requests and feature-branch pushes, GitHub Actions runs Maven tests, admin frontend build, and customer/delivery TypeScript checks plus Android Expo exports. The export API URL is a placeholder and is not a live backend connection. After CI passes, start PostgreSQL/backend, configure each mobile app with the laptop LAN API URL, and execute authenticated customer and delivery workflows on a device. Current package manifests declare Expo SDK 54; reconcile with the installed Expo Go version before device testing.
+
+
+## Navigation and initial-stock workflow
+
+Delivery partner selects Navigate to customer on a stop; the app opens a maps directions URL containing the stop address. Admin selects Initial stock in Inventory, enters branch, variant, positive quantity and mandatory audit reason; the existing adjustment endpoint records an ADJUSTMENT_IN with an Opening stock reason. This does not enforce one-time opening balances or replace a dedicated opening-stock operation.
