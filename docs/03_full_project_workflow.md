@@ -422,3 +422,8 @@ When a delivery partner is transferred to another branch, the frontend must upda
 ## Admin portal role boundary — 31 December 2026
 
 The frontend root protected route now checks the authenticated user's normalized role list and permits only OWNER, ADMIN and BRANCH_MANAGER into the DairyOS admin workspace. Other authenticated account types see a restricted-access screen with a sign-out action rather than a dashboard that would generate predictable 403 responses from admin endpoints. Backend authorization remains the security boundary; this frontend guard improves portal routing and user experience and does not replace server-side checks.
+
+
+## Staff list query regression fix — 31 December 2026
+
+For `GET /api/v1/admin/staff`, a missing `search` query parameter is normalized to `""` in `StaffService`. `StaffProfileRepository.search` uses `:search = ''` to bypass text matching when the term is empty. This avoids the PostgreSQL/Hibernate null-string binding problem seen in the delivery-partner search. Validate with the full Maven suite and an authenticated PostgreSQL-backed request; do not treat the change as verified until both pass.
