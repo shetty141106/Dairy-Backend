@@ -11,11 +11,17 @@ export function Line({children}:{children:React.ReactNode}){return <Text style={
 export function Live({title,path,render}:{title:string;path:string;render?:(x:any)=>React.ReactNode}){const [data,setData]=React.useState<any>();const [loading,setLoading]=React.useState(false);const [error,setError]=React.useState('');const load=React.useCallback(async()=>{setLoading(true);setError('');try{setData((await api.get(path)).data);}catch(e){setError(errorMessage(e));}finally{setLoading(false);}},[path]);useFocusEffect(React.useCallback(()=>{void load();},[load]));return <Page title={title}>{loading&&data===undefined?<ActivityIndicator/>:null}{error?<Card><Line>{error}</Line><Button title="Try again" onPress={()=>void load()}/></Card>:null}{data!==undefined?(render?render(data):<Card><Line>{typeof data==='object'?JSON.stringify(data,null,2):String(data)}</Line></Card>):null}{!error&&Array.isArray(data)&&data.length===0?<Card><Line>No records yet.</Line></Card>:null}<Button title="Refresh" onPress={()=>void load()}/></Page>;}
 export function Login({role}:{role:string}){
  const isOtpLogin=role==='CUSTOMER'||role==='DELIVERY_PARTNER';
+ const isDelivery=role==='DELIVERY_PARTNER';
  const [id,setId]=React.useState('');
  const [pw,setPw]=React.useState('');
  const [otp,setOtp]=React.useState('');
  const [name,setName]=React.useState('');
  const [sent,setSent]=React.useState(false);
+ const [activationMode,setActivationMode]=React.useState(false);
+ const [activationSent,setActivationSent]=React.useState(false);
+ const [activationToken,setActivationToken]=React.useState('');
+ const [newPassword,setNewPassword]=React.useState('');
+ const [activationComplete,setActivationComplete]=React.useState(false);
  const [err,setErr]=React.useState('');
  const [busy,setBusy]=React.useState(false);
  const run=async(fn:()=>Promise<any>)=>{
@@ -23,30 +29,70 @@ export function Login({role}:{role:string}){
   try{await fn();}catch(e){setErr(errorMessage(e));}
   finally{setBusy(false);}
  };
+ const validPhone=()=>{if(!/^[6-9]\d{9}$/.test(id))throw new Error('Enter a valid 10-digit registered mobile number');};
  const requestOtp=async()=>{
-  if(!/^[6-9]\d{9}$/.test(id))throw new Error('Enter a valid 10-digit phone number');
-  if(role==='DELIVERY_PARTNER')await auth.requestDeliveryOtp(id);
+  validPhone();
+  if(isDelivery)await auth.requestDeliveryOtp(id);
   else await auth.requestOtp(id);
   setSent(true);
  };
  const verifyOtp=async()=>{
-  if(!/^[6-9]\d{9}$/.test(id))throw new Error('Enter a valid 10-digit phone number');
+  validPhone();
   if(!/^\d{6}$/.test(otp))throw new Error('Enter a 6-digit OTP');
-  if(role==='DELIVERY_PARTNER')await auth.verifyDeliveryOtp(id,otp);
+  if(isDelivery)await auth.verifyDeliveryOtp(id,otp);
   else await auth.verifyOtp(id,otp,name);
   await auth.me();
   router.replace('/(tabs)');
  };
+ const requestActivationOtp=async()=>{
+  validPhone();
+  await auth.requestActivationOtp(id);
+  setActivationSent(true);
+ };
+ const verifyActivationOtp=async()=>{
+  validPhone();
+  if(!/^\d{6}$/.test(otp))throw new Error('Enter the 6-digit activation OTP');
+  const result=await auth.verifyActivationOtp(id,otp);
+  setActivationToken(result.activationToken);
+ };
+ const completeActivation=async()=>{
+  if(newPassword.length<8)throw new Error('Password must contain at least 8 characters');
+  await auth.setActivationPassword(activationToken,newPassword);
+  setActivationComplete(true);
+  setActivationMode(false);
+  setActivationSent(false);
+  setActivationToken('');
+  setOtp('');
+  setNewPassword('');
+  setSent(false);
+ };
+ const switchActivation=()=>{
+  setActivationMode(v=>!v);setActivationSent(false);setActivationToken('');
+  setOtp('');setErr('');setActivationComplete(false);
+ };
  return (
-  <Page title="Welcome back">
+  <Page title={activationMode?'Activate account':'Welcome back'}>
    <Card>
-    <Line>{role==='DELIVERY_PARTNER'?'Delivery partner sign in with your registered mobile number':'Sign in to continue'}</Line>
-    <Field value={id} onChangeText={setId} placeholder="10-digit mobile number"/>
-    {isOtpLogin?(
+    <Line>{activationMode?'Activate your delivery partner account using the registered mobile number':isDelivery?'Delivery partner sign in with your registered mobile number':'Sign in to continue'}</Line>
+    {activationComplete?<Line>Your account is active. You can now sign in using your registered mobile number and login OTP.</Line>:null}
+    <Field value={id} onChangeText={setId} placeholder="10-digit registered mobile number"/>
+    {activationMode?(
+     <>
+      {!activationToken?<>{activationSent?<Field value={otp} onChangeText={setOtp} placeholder="6-digit activation OTP"/>:null}
+       <Button title={activationSent?'Verify activation OTP':'Send activation OTP'} onPress={()=>void run(activationSent?verifyActivationOtp:requestActivationOtp)}/>
+      </>:<>
+       <Line>OTP verified. Create a password to activate your account.</Line>
+       <Field value={newPassword} onChangeText={setNewPassword} placeholder="Create password (min. 8 characters)" secureTextEntry/>
+       <Button title="Activate account" onPress={()=>void run(completeActivation)}/>
+      </>}
+      <Button title="Back to sign in" onPress={switchActivation}/>
+     </>
+    ):isOtpLogin?(
      <>
       {role==='CUSTOMER'&&!sent?<Field value={name} onChangeText={setName} placeholder="Full name (new customers)"/>:null}
       {sent?<Field value={otp} onChangeText={setOtp} placeholder="6-digit OTP"/>:null}
       <Button title={sent?'Verify OTP':'Send OTP'} onPress={()=>void run(sent?verifyOtp:requestOtp)}/>
+      {isDelivery?<Button title="Activate account (first-time setup)" onPress={switchActivation}/>:null}
      </>
     ):(
      <>
