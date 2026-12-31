@@ -15,6 +15,7 @@ const message=(e:unknown)=>{const d=(e as {response?:{data?:{message?:string;det
 const label=(s?:string)=>(s||'UNKNOWN').replaceAll('_',' ')
 const tone=(s?:string)=>(s||'unknown').toLowerCase().replaceAll('_','-')
 const initials=(s:string)=>s.split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase()
+const normalizeIndianMobile=(value:string)=>{let digits=value.replace(/\D/g,'');if(digits.length===12&&digits.startsWith('91'))digits=digits.slice(2);else if(digits.length===11&&digits.startsWith('0'))digits=digits.slice(1);return digits}
 
 export default function DeliveryPartnersPage({user}:{user:User}) {
  const qc=useQueryClient(), roles=user.roles?.map(x=>x.replace(/^ROLE_/,''))||[], canTransfer=roles.some(x=>x==='OWNER'||x==='ADMIN')
@@ -29,7 +30,7 @@ export default function DeliveryPartnersPage({user}:{user:User}) {
  const rows=list.data?.content||[], total=list.data?.totalElements??rows.length, pages=list.data?.totalPages??1
  const metrics=useMemo(()=>({active:rows.filter(x=>x.partnerStatus==='ACTIVE'&&x.accountStatus==='ACTIVE').length,pending:rows.filter(x=>x.accountStatus!=='ACTIVE').length,leave:rows.filter(x=>x.partnerStatus==='ON_LEAVE').length,inactive:rows.filter(x=>x.partnerStatus==='INACTIVE').length}),[rows])
  const refresh=()=>{void qc.invalidateQueries({queryKey:['delivery-partners']});if(selected)void qc.invalidateQueries({queryKey:['partner-detail',selected.userId]})}
- const create=useMutation({mutationFn:async()=>(await api.post('/api/v1/admin/delivery-partners',{fullName:form.fullName.trim(),phone:form.phone.trim(),email:form.email.trim()||null,branchId:Number(form.branchId),vehicleNo:form.vehicleNo.trim()||null,licenseNo:form.licenseNo.trim()||null,areaIds:form.areaIds})).data,onSuccess:()=>{setCreateOpen(false);setForm(blank);setError('');setNotice('Partner created. Account activation has been initiated.');refresh()},onError:e=>setError(message(e))})
+ const create=useMutation({mutationFn:async()=>(await api.post('/api/v1/admin/delivery-partners',{fullName:form.fullName.trim(),phone:normalizeIndianMobile(form.phone),email:form.email.trim()||null,branchId:Number(form.branchId),vehicleNo:form.vehicleNo.trim()||null,licenseNo:form.licenseNo.trim()||null,areaIds:form.areaIds})).data,onSuccess:()=>{setCreateOpen(false);setForm(blank);setError('');setNotice('Partner created. Account activation has been initiated.');refresh()},onError:e=>setError(message(e))})
  const update=useMutation({mutationFn:async()=>(await api.put('/api/v1/admin/delivery-partners/'+selected!.userId,{fullName:form.fullName.trim(),email:form.email.trim()||null,vehicleNo:form.vehicleNo.trim()||null,licenseNo:form.licenseNo.trim()||null})).data,onSuccess:()=>{setEditing(false);setNotice('Partner profile updated.');refresh()},onError:e=>setError(message(e))})
  const changeStatus=useMutation({mutationFn:async(s:string)=>(await api.patch('/api/v1/admin/delivery-partners/'+selected!.userId+'/status',{status:s})).data,onSuccess:()=>{setNotice('Operational status updated.');refresh()},onError:e=>setNotice(message(e))})
  const saveAreas=useMutation({mutationFn:async(ids:number[])=>(await api.put('/api/v1/admin/delivery-partners/'+selected!.userId+'/areas',{areaIds:ids})).data,onSuccess:()=>{setNotice('Delivery coverage saved.');refresh()},onError:e=>setNotice(message(e))})
@@ -39,7 +40,7 @@ export default function DeliveryPartnersPage({user}:{user:User}) {
  const openDetail=(p:Partner)=>{setSelected(p);setEditing(false);setNotice('')}
  const startEdit=(p:Partner)=>{setForm({fullName:p.fullName,phone:p.phone,email:p.email||'',branchId:String(p.branchId),vehicleNo:p.vehicleNo||'',licenseNo:p.licenseNo||'',areaIds:p.areas?.map(a=>a.id)||[]});setError('');setEditing(true)}
  const change=(key:keyof FormState,value:string|number[])=>setForm(v=>({...v,[key]:value}))
- const submitCreate=()=>{if(!form.fullName.trim())return setError('Full name is required.');if(!/^[6-9]\d{9}$/.test(form.phone))return setError('Enter a valid 10-digit Indian mobile number.');if(!form.branchId)return setError('Select a branch.');create.mutate()}
+ const submitCreate=()=>{if(!form.fullName.trim())return setError('Full name is required.');const phone=normalizeIndianMobile(form.phone);if(!/^[6-9]\d{9}$/.test(phone))return setError('Enter a valid Indian mobile number (10 digits, or +91/0 prefix).');if(!form.branchId)return setError('Select a branch.');create.mutate()}
  const submitUpdate=()=>{if(!form.fullName.trim())return setError('Full name is required.');update.mutate()}
 
  return <main className="partners-page">
@@ -80,7 +81,7 @@ export default function DeliveryPartnersPage({user}:{user:User}) {
 function PartnerFields({form,change,branches,areas,areasLoading,includePhone=false,includeAreas=false}:{form:FormState;change:(key:keyof FormState,value:string|number[])=>void;branches:Branch[];areas:Area[];areasLoading:boolean;includePhone?:boolean;includeAreas?:boolean}) {
  return <div className="partners-form">
   <label>Full name<input value={form.fullName} onChange={e=>change('fullName',e.target.value)} placeholder="e.g. Rahul Sharma"/></label>
-  {includePhone&&<label>Mobile number<input value={form.phone} maxLength={10} inputMode="numeric" onChange={e=>change('phone',e.target.value.replace(/\D/g,'').slice(0,10))} placeholder="10-digit mobile number"/></label>}
+  {includePhone&&<label>Mobile number<input value={form.phone} maxLength={12} inputMode="numeric" onChange={e=>change('phone',e.target.value.replace(/\D/g,'').slice(0,12))} placeholder="10-digit mobile number"/></label>}
   <label>Email address <i>OPTIONAL</i><input type="email" value={form.email} onChange={e=>change('email',e.target.value)} placeholder="name@example.com"/></label>
   {includePhone&&<label>Assigned branch<select value={form.branchId} onChange={e=>{change('branchId',e.target.value);change('areaIds',[])}}><option value="">Choose a branch</option>{branches.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></label>}
   <div className="partners-form-row"><label>Vehicle number <i>OPTIONAL</i><input value={form.vehicleNo} onChange={e=>change('vehicleNo',e.target.value.toUpperCase())} placeholder="MH 01 AB 1234"/></label><label>License number <i>OPTIONAL</i><input value={form.licenseNo} onChange={e=>change('licenseNo',e.target.value.toUpperCase())} placeholder="Driving license"/></label></div>
