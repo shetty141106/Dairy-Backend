@@ -172,6 +172,13 @@ public class DeliveryAllocationService {
     }
 
     @Transactional(readOnly = true)
+    public List<DeliveryRunResponse> listPartnerActiveRuns(Long partnerId) {
+        return runRepo.findByDeliveryPartnerIdAndStatusInOrderByDeliveryDateAsc(partnerId,
+                        List.of(DeliveryRunStatus.ASSIGNED, DeliveryRunStatus.LOADED, DeliveryRunStatus.IN_PROGRESS))
+                .stream().map(this::toRunResponse).toList();
+    }
+
+    @Transactional(readOnly = true)
     public List<DeliveryRunResponse> listPartnerRuns(Long partnerId, LocalDate date) {
         return runRepo.findByDeliveryPartnerIdAndDeliveryDate(partnerId, date).stream()
                 .map(this::toRunResponse).toList();
