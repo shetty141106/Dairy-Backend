@@ -4,7 +4,7 @@ import {useFocusEffect} from 'expo-router';
 import {api,errorMessage} from '../../lib/api';
 
 type Order={id:number;orderNo:string;deliveryDate:string;status:string;paymentStatus:string;paymentMode:string;subtotal:number|string;taxAmount:number|string;deliveryFee:number|string;totalAmount:number|string;addressSnapshot:string;items:{id:number;productNameSnapshot:string;quantity:number|string;unitPrice:number|string;lineTotal:number|string;deliveredQty:number|string}[]};
-const c={bg:'#f3f7f4',ink:'#143a2c',green:'#176b46',muted:'#60756a',white:'#fff',line:'#dce8e0'};
+const c={bg:'#071d18',ink:'#f1fff7',green:'#a7edc6',muted:'#b7cfc1',white:'rgba(255,255,255,0.10)',line:'rgba(255,255,255,0.16)'};
 export default function Orders(){
  const [items,setItems]=React.useState<Order[]>([]);const [loading,setLoading]=React.useState(true);const [refreshing,setRefreshing]=React.useState(false);const [error,setError]=React.useState('');
  const load=React.useCallback(async()=>{setError('');try{const r=await api.get('/customer/orders');if(!Array.isArray(r.data))throw new Error('Unexpected orders response.');setItems(r.data);}catch(e){setError(errorMessage(e));}finally{setLoading(false);setRefreshing(false);}},[]);
