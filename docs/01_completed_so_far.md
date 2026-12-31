@@ -582,3 +582,5 @@ A source-level visual audit covered the React admin portal and the shared/naviga
 - Replaced generic admin record-detail JSON dumps with labeled, human-readable field/value rows, including readable nested arrays/objects.
 - The existing backend endpoints remain the source of truth for generation, assignment, dispatch and close. No backend service or endpoint contract was changed in this UI pass.
 - **Verification pending:** admin build/lint and live API workflow testing are still required. In particular, verify backend-generated run status, eligible scheduled orders, assignment permissions and branch/area partner eligibility against a running PostgreSQL database. No successful run generation or partner assignment is claimed yet.
+
+- Confirmed the backend creates new runs in `PLANNED` state and permits partner assignment from `PLANNED` or `ASSIGNED`; corrected the admin action visibility so a newly generated, unassigned run immediately offers partner assignment.
