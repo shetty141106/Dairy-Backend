@@ -324,7 +324,7 @@ The delivery-partner roster search now normalizes a missing or blank search term
 
 ## Frontend audit — delivery-partner branch transfer and coverage — 31 December 2026
 
-Fixed a stale-branch state bug in the Delivery Partners drawer. After transferring a partner, the selected row previously retained the old branch ID and the delivery-area query could continue loading areas for the old branch. The transfer success handler now updates the selected partner's branch identity and clears its old area draft; the area query follows the refreshed detail branch. Partner roster status cards are also explicitly labeled as current-page counts so they are not mistaken for global totals. CI and live transfer/area reassignment verification remain pending.
+Fixed a stale-branch state bug in the Delivery Partners drawer. After transferring a partner, the selected row previously retained the old branch ID and the delivery-area query could continue loading areas for the old branch. The transfer success handler now updates the selected partner's branch identity and clears its old area draft; the area query follows the refreshed detail branch. Partner roster status cards are also explicitly labeled as current-page counts so they are not mistaken for global totals. Frontend CI (lint and production build) and Maven CI both passed on commit `e77e7d5f18266a0afbc615cf276c0ed3ae5b9ca0`. Live browser verification of transfer and area reassignment remains pending.
 
 
 ## Frontend authorization guard — admin portal role boundary — 31 December 2026
