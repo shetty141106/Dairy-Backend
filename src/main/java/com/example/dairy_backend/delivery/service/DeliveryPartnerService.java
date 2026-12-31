@@ -107,9 +107,10 @@ public class DeliveryPartnerService {
                         "Delivery area does not belong to the selected branch");
             }
         }
-        String normalizedSearch = search == null ? "" : search.trim();
+        String normalizedSearch = search == null ? "" : search.trim().toLowerCase(Locale.ROOT);
+        String searchPattern = normalizedSearch.isEmpty() ? "" : "%" + normalizedSearch + "%";
         Page<DeliveryPartnerResponse> result = deliveryPartnerRepository
-                .search(branchId, status, areaId, normalizedSearch, pageable)
+                .search(branchId, status, areaId, searchPattern, pageable)
                 .map(this::toResponse);
         return PageResponse.from(result);
     }
