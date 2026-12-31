@@ -460,3 +460,16 @@ Implemented on `feature/dairyos-mobile-apps`:
 - This is a read-only customer billing view. It does not add wallet top-up, payment collection or an online payment gateway.
 
 Verification pending: TypeScript typecheck, Expo bundle, and live CUSTOMER API/device checks for wallet summary, transactions, invoice detail rendering, empty states and API failures.
+
+
+## Customer mobile subscription management — implementation added, verification pending
+
+Implemented on `feature/dairyos-mobile-apps` in `customer-app/app/(tabs)/subscriptions.tsx`:
+- Replaced the read-only subscription list with an API-backed creation and management workflow.
+- Loads the signed-in customer's subscriptions, saved addresses, active delivery slots and catalogue together; offers only active/serviceable saved addresses and available variants from products marked subscribable.
+- Creates subscriptions using the backend `CreateSubscriptionRequest` contract: address, slot, DAILY / ALTERNATE_DAYS / WEEKDAYS schedule, weekday selection, start/end dates and initial variant quantity.
+- Adds pause with optional end date, resume, skip-date with optional reason, effective-dated item quantity/variant changes, and cancellation using the existing customer endpoints.
+- Adds date/quantity validation, confirmation for cancellation, loading/retry/empty states and refresh after mutations. The backend remains authoritative for ownership, serviceability, cutoffs, item eligibility and schedule validation.
+- No SMS gateway or online payment gateway was introduced.
+
+Verification pending: run `npm run typecheck` and `npx expo export --platform android` in `customer-app`; test create, DAILY/ALTERNATE_DAYS/WEEKDAYS schedules, pause/resume, skip, effective-dated item changes, cancel, API validation failures and refresh on a physical Android device. Confirm date handling against Asia/Kolkata business time.
