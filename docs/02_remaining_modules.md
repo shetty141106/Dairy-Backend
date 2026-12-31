@@ -400,3 +400,9 @@ Frontend authentication follow-up — 31 December 2026
 - [ ] Verify access-token expiry triggers one refresh rotation and retries protected requests; verify refresh failure ends the session cleanly.
 - [ ] Re-test `GET /api/v1/admin/delivery-partners` after login and distinguish 401 authentication failure from 403 role/permission denial.
 - [ ] Add automated tests for logout, unauthorized-event handling and login-route redirects.
+
+
+## Frontend polish remaining — 31 December 2026
+
+- Dedicated Delivery Partners management screen is implemented on `feature/dairyos-frontend-foundation`; verify list filters/pagination, creation + activation OTP, profile edits, branch transfer, area assignment and status transitions against a running backend.
+- Run frontend lint/typecheck/build and manually verify login/logout, 401 handling, responsive navigation and all admin workflows. Do not mark frontend production-ready until these checks pass.
