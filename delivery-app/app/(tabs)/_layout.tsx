@@ -1,37 +1,4 @@
 import {Tabs} from 'expo-router';
-
-export default function TabsLayout(){
-  return (
-    <Tabs
-      screenOptions={{
-        headerShown:false,
-        tabBarActiveTintColor:'#176b46',
-        tabBarInactiveTintColor:'#789086',
-        tabBarStyle:{
-          backgroundColor:'#ffffff',
-          borderTopColor:'#e0ebe4',
-          height:64,
-          paddingTop:7,
-          paddingBottom:7,
-          paddingHorizontal:4,
-          elevation:10,
-        },
-        tabBarItemStyle:{
-          flex:1,
-          minWidth:0,
-          paddingHorizontal:2,
-        },
-        tabBarLabelStyle:{
-          fontSize:11,
-          fontWeight:'600',
-          includeFontPadding:false,
-        },
-      }}
-    >
-      <Tabs.Screen name="index" options={{title:'Home'}}/>
-      <Tabs.Screen name="runs" options={{title:'Runs'}}/>
-      <Tabs.Screen name="history" options={{title:'History'}}/>
-      <Tabs.Screen name="profile" options={{title:'Profile'}}/>
-    </Tabs>
-  );
-}
+import {Text,View} from 'react-native';
+const items:any={index:['⌂','Home'],runs:['↗','Runs'],history:['◷','History'],profile:['◎','Profile']};
+export default function TabsLayout(){return <Tabs screenOptions={({route})=>({headerShown:false,tabBarActiveTintColor:'#baf5dc',tabBarInactiveTintColor:'#8498b2',tabBarStyle:{position:'absolute',backgroundColor:'rgba(8,23,42,0.96)',borderTopColor:'rgba(255,255,255,0.12)',borderTopWidth:1,height:76,paddingTop:9,paddingBottom:12,paddingHorizontal:7,elevation:20},tabBarItemStyle:{flex:1,minWidth:0},tabBarLabelStyle:{fontSize:10,fontWeight:'800',marginTop:2},tabBarIcon:({focused})=><View style={{width:36,height:30,borderRadius:11,alignItems:'center',justifyContent:'center',backgroundColor:focused?'rgba(167,243,208,0.15)':'transparent'}}><Text style={{fontSize:19,color:focused?'#a7f3d0':'#8498b2'}}>{items[route.name]?.[0]||'•'}</Text></View>})}><Tabs.Screen name="index" options={{title:'Home'}}/><Tabs.Screen name="runs" options={{title:'Runs'}}/><Tabs.Screen name="history" options={{title:'History'}}/><Tabs.Screen name="profile" options={{title:'Profile'}}/></Tabs>;}
