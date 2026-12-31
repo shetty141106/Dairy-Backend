@@ -792,3 +792,12 @@ The customer Orders screen had two `link` properties in its `StyleSheet.create` 
 - Updated cart, subscriptions and address palettes and the customer tab bar to match the same visual direction. Profile and billing inherit the shared Page/Card components.
 - Effects use React Native translucent surfaces, borders, elevation and decorative views; no new dependency or API contract is introduced. This is glass-inspired styling, not a platform blur filter.
 - Verification pending: run `npm run typecheck` in `customer-app`, then inspect every route on a physical Android device for text contrast, safe-area/tab overlap, scroll behavior and visual consistency. No successful build or device acceptance is claimed.
+
+
+## Customer Orders screen layout repair — 1 January 2027
+
+- Reworked `customer-app/app/(tabs)/orders.tsx` presentation while retaining the authenticated `/customer/orders` request, pull-to-refresh, expandable item/bill breakdown and scheduled-order cancellation action.
+- Delivery address snapshots are serialized JSON from the backend; the screen now parses known address fields into readable address lines and falls back to the original text if the snapshot is not JSON.
+- Rebuilt order cards with responsive metadata/status sections, clearer totals/payment state, explicit accessible pressable controls, and a larger bottom content inset so the floating tab bar does not cover the last order/actions.
+- Added safe numeric currency formatting and explicit loading, retry/error and empty states. No backend DTO, endpoint, authorization or order-state behavior was changed.
+- Verification pending: run `npm run typecheck` in `customer-app` and inspect the Orders tab with multiple orders, long addresses, expanded bills and the final card above the tab bar on Android. No local build or device verification is claimed.
