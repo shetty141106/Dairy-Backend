@@ -7,7 +7,8 @@ import {CartItem,readCart,changeCartQuantity,clearCart} from '../lib/cart';
 type Address={id:number;label:string;line1:string;line2?:string;landmark?:string;city:string;pincode:string;deliveryAreaId:number|null;isDefault:boolean};
 type Slot={id:number;name:string;startTime:string;endTime:string;cutoffTime:string;cutoffDaysBefore:number};
 const c={bg:'#f3f7f4',ink:'#143a2c',green:'#176b46',muted:'#60756a',white:'#fff',line:'#dce8e0'};
-const dateAfter=(days:number)=>{const d=new Date();d.setDate(d.getDate()+days);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');};\nconst earliestForSlot=(slot:Slot)=>{const now=new Date();const currentTime=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');const cutoff=String(slot.cutoffTime||'00:00').slice(0,5);const days=slot.cutoffDaysBefore>0&&currentTime>cutoff?slot.cutoffDaysBefore+1:1;return dateAfter(days);};
+const dateAfter=(days:number)=>{const d=new Date();d.setDate(d.getDate()+days);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');};
+const earliestForSlot=(slot:Slot)=>{const now=new Date();const currentTime=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');const cutoff=String(slot.cutoffTime||'00:00').slice(0,5);const days=slot.cutoffDaysBefore>0&&currentTime>cutoff?slot.cutoffDaysBefore+1:1;return dateAfter(days);};
 export default function Cart(){
  const [items,setItems]=React.useState<CartItem[]>([]);
  const [addresses,setAddresses]=React.useState<Address[]>([]);
@@ -29,7 +30,8 @@ export default function Cart(){
    setAddressId(current=>current&&addressList.some(a=>a.id===current)?current:(addressList.find(a=>a.isDefault)?.id??addressList[0]?.id??null));
    const slotList:Slot[]=Array.isArray(options.data?.slots)?options.data.slots:[];
    setSlots(slotList);
-   setSlotId(current=>current&&slotList.some(s=>s.id===current)?current:(slotList[0]?.id??null));\n   const preferred=slotList.find(s=>s.id===slotId)||slotList[0];if(preferred){const min=earliestForSlot(preferred);setDeliveryDate(current=>current<min?min:current);}
+   setSlotId(current=>current&&slotList.some(s=>s.id===current)?current:(slotList[0]?.id??null));
+   const preferred=slotList.find(s=>s.id===slotId)||slotList[0];if(preferred){const min=earliestForSlot(preferred);setDeliveryDate(current=>current<min?min:current);}
   }catch(e){setError(errorMessage(e));}
   finally{setLoading(false);}
  },[]);
@@ -42,7 +44,7 @@ export default function Cart(){
   if(!selectedAddress){Alert.alert('Delivery address required','Add a delivery address first.');return;}
   if(!selectedAddress.deliveryAreaId){Alert.alert('Delivery area required','Edit this address and select the correct delivery area before ordering.');return;}
   if(!slotId){Alert.alert('Delivery slot unavailable','There are no active delivery slots for your branch. Contact the dairy admin.');return;}
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(deliveryDate)||deliveryDate<tomorrow()){Alert.alert('Invalid delivery date','Choose a date from tomorrow onwards in YYYY-MM-DD format.');return;}
+  const selectedSlot=slots.find(s=>s.id===slotId);const minimumDate=selectedSlot?earliestForSlot(selectedSlot):dateAfter(1);if(!/^\d{4}-\d{2}-\d{2}$/.test(deliveryDate)||deliveryDate<minimumDate){Alert.alert('Invalid delivery date','This slot requires delivery on or after '+minimumDate+'. Please choose a later date.');return;}
   setBusy(true);
   const key=idempotencyKey||('cust-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12));
   setIdempotencyKey(key);
