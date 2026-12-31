@@ -759,3 +759,11 @@ UI improvements now provide branch, date and active-slot selectors; active/activ
 - Rebuilt order cards with responsive metadata/status sections, clearer totals/payment state, explicit accessible pressable controls, and a larger bottom content inset so the floating tab bar does not cover the last order/actions.
 - Added safe numeric currency formatting and explicit loading, retry/error and empty states. No backend DTO, endpoint, authorization or order-state behavior was changed.
 - Verification pending: run `npm run typecheck` in `customer-app` and inspect the Orders tab with multiple orders, long addresses, expanded bills and the final card above the tab bar on Android. No local build or device verification is claimed.
+
+## Customer mobile UI — remaining validation
+
+- Run `npm run typecheck` in `customer-app` and resolve any compiler issues.
+- Verify Home and Shop on a physical Android device at narrow and large screen widths, including bottom-tab safe area and scrolling.
+- Verify the category API returns active categories with stable IDs and that category images/product `imageUrls` are publicly reachable; add catalogue images in admin where missing.
+- Validate search, category selection from Home deep links, sorting, multi-pack variant selection, unavailable products, repeated add-to-cart, cart persistence and checkout.
+- Confirm the catalogue endpoint's availability semantics and that all shown variants are eligible for customer purchase.
