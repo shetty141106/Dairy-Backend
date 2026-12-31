@@ -625,3 +625,5 @@ A source-level visual audit covered the React admin portal and the shared/naviga
 - Corrected the lifecycle action visibility: **Load & dispatch run** now appears for `ASSIGNED` runs, matching `DeliveryAllocationService.dispatchRun`, which requires `ASSIGNED` and transitions the run to `LOADED`. `LOADED` runs display a confirmation instead of incorrectly showing a second dispatch action.
 - Assignment remains available for unassigned `PLANNED`/`ASSIGNED` runs; COD close/reconciliation remains available for `IN_PROGRESS` runs. Branch Manager role normalization is explicit, while backend permission and branch-scope checks remain authoritative.
 - Verification pending: apply Flyway V18 if needed, sign out/in as Branch Manager, run `npm run build` in `frontend`, then test assign → dispatch → Delivery App visibility with a real run. No local build or live API/device verification is claimed.
+
+- Added a four-card daily operations overview for total runs, awaiting dispatch, dispatched runs and runs currently in progress; counts are derived from the selected branch/date API response.
