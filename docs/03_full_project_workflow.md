@@ -427,3 +427,8 @@ The frontend root protected route now checks the authenticated user's normalized
 ## Staff list query regression fix — 31 December 2026
 
 For `GET /api/v1/admin/staff`, a missing `search` query parameter is normalized to `""` in `StaffService`. `StaffProfileRepository.search` uses `:search = ''` to bypass text matching when the term is empty. This avoids the PostgreSQL/Hibernate null-string binding problem seen in the delivery-partner search. Validate with the full Maven suite and an authenticated PostgreSQL-backed request; do not treat the change as verified until both pass.
+
+
+## Staff search PostgreSQL parameter typing — follow-up fix
+
+The first blank-string change did not eliminate PostgreSQL's `lower(bytea)` error because Hibernate still generated a concatenation expression around the bound search parameter. The staff search now lowercases the search text in Java and passes a complete `%term%` pattern as one non-null String parameter. JPQL compares each lowercased database field directly with `:searchPattern`; it no longer applies SQL `lower()` or concatenation to the bound parameter. Empty search uses an empty string and bypasses text matching. Rebuild/restart the backend after pulling this commit, then verify the staff list against PostgreSQL.
