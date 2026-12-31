@@ -476,3 +476,7 @@ Implementation is committed on `feature/dairyos-mobile-apps`. Run TypeScript typ
 ### Mobile API URL configuration correction
 
 Both mobile `.env.example` files now include the `/api/v1` context path because the Axios client appends controller-relative paths such as `/customer/catalog/products` and `/customer/addresses`. For a physical Android device, replace the emulator host with the laptop's LAN IPv4 address while retaining port 8081 and `/api/v1`. The address screen is mounted directly under the pathless customer tabs group (there is no duplicate root-level address route).
+
+## Delivery partner authentication update — 31 December 2026
+
+Delivery partners sign in to the mobile app with their registered phone number and OTP. The backend exposes dedicated `/api/v1/auth/delivery/otp/request` and `/api/v1/auth/delivery/otp/verify` endpoints, separate from customer OTP login. Only an existing ACTIVE DELIVERY user with the DELIVERY_PARTNER role may authenticate; public delivery-partner registration is not part of this flow. Successful verification returns the normal MOBILE token pair. The current SMS sender is a development mock, so production SMS integration and end-to-end verification remain required.
