@@ -403,3 +403,8 @@ Confirmed and fixed the Spring Security authorization gap: `/api/v1/auth/deliver
 ## Delivery-partner activation resend authorization alignment — 31 December 2026
 
 The backend intentionally restricts `POST /api/v1/admin/accounts/{id}/activation/resend` to OWNER and ADMIN via `@PreAuthorize`; BRANCH_MANAGER is not authorized for this account-level operation. The Delivery Partners UI now shows the Resend activation OTP action only to OWNER/ADMIN, matching the backend policy. This is a presentation guard only; backend authorization remains authoritative. Verify with OWNER/ADMIN (button visible and request succeeds) and BRANCH_MANAGER (button hidden; direct API request remains forbidden).
+
+
+## Delivery partner self-service account activation — 31 December 2026
+
+The delivery app now has a first-time activation path separate from login. The public `POST /api/v1/auth/activation/request-otp` endpoint accepts the registered phone number, looks up the account, and permits only pending/inactive DELIVERY accounts through the existing activation eligibility checks. The partner verifies the activation OTP using `/verify-otp`, then sets a password using `/set-password`; successful password setup changes the account to ACTIVE/ACTIVATED. The existing `POST /api/v1/auth/delivery/otp/request` and `/verify` remain login-only and still require an active delivery partner. Activation OTP delivery remains a development mock printed in the backend console; real SMS integration and end-to-end tests are outstanding.
