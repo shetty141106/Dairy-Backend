@@ -570,3 +570,16 @@ Implementation committed on `feature/dairyos-mobile-apps`; TypeScript, Expo bund
 6. The screen does not invent pricing or promise stock; backend validation and scheduled order generation remain authoritative. No online payment gateway or SMS integration is used by this workflow.
 
 Implementation committed on `feature/dairyos-mobile-apps`; run TypeScript check, Android Expo export and live API/device acceptance tests before marking verified.
+
+
+## Delivery partner run execution and history workflow
+
+1. The partner opens a run and the app loads GET /api/v1/delivery/runs/{id} and GET /api/v1/delivery/runs/{id}/pick-list. Both endpoints enforce that the authenticated partner owns the run.
+2. The partner starts a PLANNED/ASSIGNED run through POST /api/v1/delivery/runs/{id}/start, then starts each stop through POST /api/v1/delivery/stops/{id}/start.
+3. For a successful handoff, the partner enters the customer OTP and submits POST /api/v1/delivery/stops/{id}/complete. The server validates OTP and state transition.
+4. For a failed handoff, the partner submits a configured failureReasonId and optional note through POST /api/v1/delivery/stops/{id}/fail.
+5. For COD, the partner records the received amount through POST /api/v1/delivery/stops/{id}/collect-cash; backend ledger and ownership checks remain authoritative.
+6. Where an HTTPS proof URL already exists, the app can record PHOTO proof metadata through POST /api/v1/delivery/stops/{id}/proof. This is not a file upload; object-storage integration remains outstanding.
+7. History calls GET /api/v1/delivery/runs/history, which returns only runs assigned to the authenticated partner with delivery dates before today's Asia/Kolkata business date.
+
+Implementation committed on feature/dairyos-mobile-apps; backend tests, mobile typecheck, Android export and live device/API acceptance remain pending. No SMS or online payment gateway is included.
