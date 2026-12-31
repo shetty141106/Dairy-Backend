@@ -584,3 +584,8 @@ A source-level visual audit covered the React admin portal and the shared/naviga
 - **Verification pending:** admin build/lint and live API workflow testing are still required. In particular, verify backend-generated run status, eligible scheduled orders, assignment permissions and branch/area partner eligibility against a running PostgreSQL database. No successful run generation or partner assignment is claimed yet.
 
 - Confirmed the backend creates new runs in `PLANNED` state and permits partner assignment from `PLANNED` or `ASSIGNED`; corrected the admin action visibility so a newly generated, unassigned run immediately offers partner assignment.
+
+## Admin frontend TypeScript build cleanup — 1 January 2027
+
+- Removed three unused imports (`useMemo`, `MapPin`, `Clock3`) from `frontend/src/pages/DeliveryRunsPage.tsx`, which TypeScript reported under `noUnusedLocals` during `npm run build`.
+- Source fix committed; rerun `npm run build` from `frontend/` to verify the complete TypeScript and Vite production build. No successful build is claimed yet.
