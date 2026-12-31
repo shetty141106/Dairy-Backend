@@ -6,6 +6,7 @@ import com.example.dairy_backend.auth.service.AccountActivationService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -22,8 +23,14 @@ public class AccountActivationController {
     }
 
     @PostMapping("/verify-otp")
+    public ResponseEntity<?> verifyOtp(@Valid @RequestBody VerifyActivationOtpRequest request) {
+        var activation = activationService.verifyOtp(request.phone(), request.otp());
+        return activation == null ? ResponseEntity.noContent().build() : ResponseEntity.ok(activation);
+    }
+
+    @PostMapping("/set-password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void verifyOtp(@Valid @RequestBody VerifyActivationOtpRequest request) {
-        activationService.verifyOtp(request.phone(), request.otp());
+    public void setPassword(@Valid @RequestBody SetActivationPasswordRequest request) {
+        activationService.setPassword(request.activationToken(), request.password());
     }
 }
