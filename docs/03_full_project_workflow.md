@@ -407,3 +407,8 @@ The Delivery Partners route now uses a dedicated management screen rather than t
 ## Delivery-partner list sorting contract — 31 December 2026
 
 The delivery-partner list is paginated from the `DeliveryPartner` root entity, while the displayed `fullName` belongs to its associated `User`. Therefore the frontend sort key must use the nested JPA property path `user.fullName` (for example, `sort=user.fullName,asc`); `sort=fullName,asc` incorrectly targets a nonexistent `DeliveryPartner.fullName` property. When adding sortable columns backed by related entities, use the actual nested entity property path and verify the generated query with an authenticated API request.
+
+
+## Delivery-partner search PostgreSQL null-binding fix — 31 December 2026
+
+The delivery-partner admin search previously passed Java `null` for an absent/blank search term and used `:search is null` in JPQL. With the current Hibernate/PostgreSQL parameter binding this could bind the null as `bytea`, causing PostgreSQL's `lower(bytea)` function error. The service now passes an empty String for an absent term, and the repository query uses `:search = ''` as its no-search branch. Non-empty terms still search the associated user's name and phone plus the partner's email, vehicle number and license number. Verification remains pending until Maven tests and authenticated API checks pass.
