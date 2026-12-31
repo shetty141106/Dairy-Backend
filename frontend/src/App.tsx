@@ -9,6 +9,7 @@ import SubscriptionsPage from './pages/SubscriptionsPage'
 import AdminModulePage from './pages/AdminModulePage'
 import DeliveryPartnersPage from './pages/DeliveryPartnersPage'
 import DeliveryRunsPage from './pages/DeliveryRunsPage'
+import InventoryPage from './pages/InventoryPage'
 import AppShell from './components/AppShell'
 import ProtectedRoute from './components/ProtectedRoute'
 import { getCurrentUser, login, type User } from './lib/auth'
@@ -60,7 +61,7 @@ export default function App() {
           <Route index element={<DashboardPage userName={user?.fullName || 'there'} />} />
           <Route path="orders" element={<OrdersPage user={user || { id: 0, fullName: "Workspace", roles: [], permissions: [] }} />} />
           <Route path="subscriptions" element={<SubscriptionsPage user={user || { id: 0, fullName: "Workspace", roles: [], permissions: [] }} />} />
-          <Route path="inventory" element={<AdminModulePage module="inventory" user={user || { id: 0, fullName: "Workspace", roles: [], permissions: [] }} />} />
+          <Route path="inventory" element={<InventoryPage user={user || { id: 0, fullName: "Workspace", roles: [], permissions: [] }} />} />
           <Route path="products" element={<AdminModulePage module="products" user={user || { id: 0, fullName: "Workspace", roles: [], permissions: [] }} />} />
           <Route path="categories" element={<AdminModulePage module="categories" user={user || { id: 0, fullName: "Workspace", roles: [], permissions: [] }} />} />
           <Route path="customers" element={<AdminModulePage module="customers" user={user || { id: 0, fullName: "Workspace", roles: [], permissions: [] }} />} />
