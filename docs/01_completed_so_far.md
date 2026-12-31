@@ -399,3 +399,7 @@ Both mobile `.env.example` files now include the `/api/v1` context path because 
 ## Delivery OTP public security routes — 31 December 2026
 
 Confirmed and fixed the Spring Security authorization gap: `/api/v1/auth/delivery/otp/**` is now included in the existing public authentication matcher alongside customer OTP routes. This permits only the OTP request/verify HTTP routes to pass the URL authorization layer without an existing JWT; delivery account eligibility and OTP verification remain enforced by `AuthService`. All other routes continue to use the existing role rules and `.anyRequest().authenticated()`. Restart the backend and verify request + verify endpoints; run `./mvnw test` (or `mvnw.cmd test` on Windows).
+
+## Delivery-partner activation resend authorization alignment — 31 December 2026
+
+The backend intentionally restricts `POST /api/v1/admin/accounts/{id}/activation/resend` to OWNER and ADMIN via `@PreAuthorize`; BRANCH_MANAGER is not authorized for this account-level operation. The Delivery Partners UI now shows the Resend activation OTP action only to OWNER/ADMIN, matching the backend policy. This is a presentation guard only; backend authorization remains authoritative. Verify with OWNER/ADMIN (button visible and request succeeds) and BRANCH_MANAGER (button hidden; direct API request remains forbidden).
