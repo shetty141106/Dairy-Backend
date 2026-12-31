@@ -709,3 +709,5 @@ UI improvements now provide branch, date and active-slot selectors; active/activ
 - The admin Deliveries workspace has clearer operations styling and run detail actions. Branch Managers use the existing Deliveries navigation entry within their authorized branch scope.
 - Fixed the dispatch-stage bug: the Branch Manager sees **Load & dispatch run** while the run is `ASSIGNED`. Successful backend dispatch changes it to `LOADED`; the page then confirms that the partner can start it. COD reconciliation remains available for `IN_PROGRESS` runs.
 - Still required: apply Flyway V18, refresh the Branch Manager login, run the admin production build, and verify the workflow against PostgreSQL and the Delivery App. Source changes do not establish a successful runtime test.
+
+- The Delivery workspace now includes summary counts for total, assigned/awaiting-dispatch, loaded/dispatched and in-progress runs. These are UI summaries only; live API/build verification remains pending.
