@@ -547,3 +547,14 @@ Implemented on `feature/dairyos-mobile-apps`:
 5. The profile screen links to address management and wallet/invoices and provides sign-out.
 
 Implementation is committed on `feature/dairyos-mobile-apps`; TypeScript, Expo bundle and real-device/API verification are still required. This workflow does not include SMS or online payment gateway integration.
+
+
+## Customer billing and ledger viewing workflow
+
+1. Customer opens Profile → Wallet & invoices.
+2. The app concurrently requests `GET /api/v1/customer/wallet`, `GET /api/v1/customer/transactions` and `GET /api/v1/customer/invoices` using the authenticated session.
+3. Wallet balance follows backend ledger semantics: positive balance is outstanding dues; negative balance represents wallet credit. The screen separately displays outstanding dues and wallet credit.
+4. Ledger entries show entry type, description, signed amount and timestamp. Invoices show invoice number, status, billing period, total, due date and available line items.
+5. The view is read-only. Payments and wallet top-ups remain recorded through existing authorized business workflows; no online payment gateway is part of this implementation.
+
+Implementation committed on `feature/dairyos-mobile-apps`; TypeScript, Expo bundle, live API and Android device verification remain pending.
