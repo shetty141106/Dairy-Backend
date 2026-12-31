@@ -44,6 +44,19 @@ public class AccountActivationService {
     private final SecureRandom random = new SecureRandom();
 
     @Transactional
+    public void requestDeliveryPartnerActivationOtp(String phone) {
+        String normalizedPhone = phone.trim();
+        User user = userRepository.findByPhone(normalizedPhone)
+                .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_OTP,
+                        "No pending delivery partner account found for this number"));
+        if (user.getUserType() != UserType.DELIVERY) {
+            throw new BusinessException(ErrorCode.INVALID_STATE_TRANSITION,
+                    "This activation flow is only for delivery partner accounts");
+        }
+        sendActivationOtp(user);
+    }
+
+    @Transactional
     public void sendActivationOtp(User user) {
         ensureEligibleForActivation(user);
         String phone = user.getPhone();
