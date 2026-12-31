@@ -609,3 +609,11 @@ A source-level visual audit covered the React admin portal and the shared/naviga
 - Delivery app Home and Runs screens now use this active-assignment endpoint instead of only querying today's date. This prevents a valid assignment from being hidden by a date/time-zone mismatch.
 - Existing `/runs/today` and `/runs/history` endpoints remain available. The app still requires the partner to sign in with the account that Admin assigned.
 - Verification: source changes committed; local Maven/Expo builds and live-device API verification remain pending.
+
+
+## Delivery assigned-runs route conflict fix — 1 January 2027
+
+- The Delivery Partner app previously called `GET /api/v1/delivery/runs/assigned`. The running Spring MVC instance resolved the single-segment `assigned` suffix as the `{id}` path variable on `/runs/{id}`, then failed converting the string `assigned` to `Long`.
+- Changed the authenticated assigned-runs endpoint to `GET /api/v1/delivery/runs/assigned/list`, which cannot collide with the one-segment numeric run-detail route.
+- Updated both Delivery App Home and Runs screens to call the new endpoint. The endpoint continues to scope results to the authenticated delivery partner and returns ASSIGNED, LOADED and IN_PROGRESS runs.
+- Verification pending: pull the branch, restart Spring Boot and Expo with cache cleared, sign in as the assigned partner, and verify the endpoint returns 200 with the expected runs. No local build or device test is claimed.
