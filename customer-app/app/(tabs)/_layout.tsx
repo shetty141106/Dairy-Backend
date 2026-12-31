@@ -1,39 +1,4 @@
 import {Tabs} from 'expo-router';
-
-export default function TabsLayout(){
-  return (
-    <Tabs
-      screenOptions={{
-        headerShown:false,
-        tabBarActiveTintColor:'#176b46',
-        tabBarInactiveTintColor:'#789086',
-        tabBarStyle:{
-          backgroundColor:'#ffffff',
-          borderTopColor:'#e0ebe4',
-          height:64,
-          paddingTop:7,
-          paddingBottom:7,
-          paddingHorizontal:2,
-          elevation:10,
-        },
-        tabBarItemStyle:{
-          flex:1,
-          minWidth:0,
-          paddingHorizontal:0,
-        },
-        tabBarLabelStyle:{
-          fontSize:10,
-          fontWeight:'600',
-          includeFontPadding:false,
-        },
-      }}
-    >
-      <Tabs.Screen name="index" options={{title:'Home'}}/>
-      <Tabs.Screen name="products" options={{title:'Products'}}/>
-      <Tabs.Screen name="orders" options={{title:'Orders'}}/>
-      <Tabs.Screen name="subscriptions" options={{title:'Subs'}}/>
-      <Tabs.Screen name="addresses" options={{href:null}}/>
-      <Tabs.Screen name="profile" options={{title:'Profile'}}/>
-    </Tabs>
-  );
-}
+import {Text,View} from 'react-native';
+const items:any={index:['⌂','Home'],products:['◈','Shop'],orders:['▤','Orders'],subscriptions:['◷','Plans'],profile:['◎','Profile']};
+export default function TabsLayout(){return <Tabs screenOptions={({route})=>({headerShown:false,tabBarActiveTintColor:'#baf2d2',tabBarInactiveTintColor:'#8da99a',tabBarStyle:{position:'absolute',backgroundColor:'rgba(9,37,28,0.94)',borderTopColor:'rgba(255,255,255,0.12)',borderTopWidth:1,height:76,paddingTop:9,paddingBottom:12,paddingHorizontal:5,elevation:18},tabBarItemStyle:{flex:1,minWidth:0},tabBarLabelStyle:{fontSize:10,fontWeight:'800',marginTop:2},tabBarIcon:({focused})=><View style={{width:34,height:30,borderRadius:11,alignItems:'center',justifyContent:'center',backgroundColor:focused?'rgba(167,237,198,0.18)':'transparent'}}><Text style={{fontSize:19,color:focused?'#baf2d2':'#8da99a'}}>{items[route.name]?.[0]||'•'}</Text></View>})}><Tabs.Screen name="index" options={{title:'Home'}}/><Tabs.Screen name="products" options={{title:'Shop'}}/><Tabs.Screen name="orders" options={{title:'Orders'}}/><Tabs.Screen name="subscriptions" options={{title:'Plans'}}/><Tabs.Screen name="addresses" options={{href:null}}/><Tabs.Screen name="profile" options={{title:'Profile'}}/></Tabs>;}
