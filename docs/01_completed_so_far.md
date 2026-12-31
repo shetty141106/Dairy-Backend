@@ -1,5 +1,14 @@
 # Dairy Management System — Completed Work
 
+## Mobile applications — foundation added (31 December 2026)
+
+- User reported the admin panel complete; this is not a claim of independent verification.
+- Added separate Expo Router/TypeScript scaffolds in `customer-app/` and `delivery-app/`.
+- Added tab navigation, static dashboard/module placeholders, TanStack Query provider, Axios client, SecureStore token lookup/clear and environment examples.
+- No live mobile feature integration, login, refresh, real OTP, payments, maps, notifications, delivery proof or device testing has been completed in this scaffold.
+- Dependency installation, lockfiles, TypeScript checks and device builds remain unverified.
+
+
 **Repository:** `shetty141106/Dairy-Backend`  
 **Status snapshot:** 31 December 2026 — updated after PR #11 merge  
 
