@@ -499,3 +499,4 @@ Both mobile `.env.example` files now include the `/api/v1` context path because 
 - Run backend Maven tests and add tests for active delivery partner success, wrong/expired OTP, attempt persistence, rate limiting, inactive accounts, customer/staff rejection and no account creation.
 - Run `npm run typecheck` in `delivery-app` and verify request/verify flow on a device.
 - Replace development mock OTP logging with the configured production SMS provider before release; never log raw OTPs in production.
+- Verify cold launch and authenticated launch routing on a physical Android device after pulling the delivery-app entry-route fix; run `npm run typecheck`.
