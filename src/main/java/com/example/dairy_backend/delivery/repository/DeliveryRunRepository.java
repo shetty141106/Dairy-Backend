@@ -18,5 +18,6 @@ public interface DeliveryRunRepository extends JpaRepository<DeliveryRun, Long> 
     Optional<DeliveryRun> findForUpdate(@Param("id") Long id);
     List<DeliveryRun> findByBranchIdAndDeliveryDate(Long branchId, LocalDate deliveryDate);
     List<DeliveryRun> findByDeliveryPartnerIdAndDeliveryDate(Long partnerId, LocalDate deliveryDate);
+    List<DeliveryRun> findByDeliveryPartnerIdAndDeliveryDateBeforeOrderByDeliveryDateDesc(Long partnerId, LocalDate beforeDate);
     boolean existsByDeliveryPartnerIdAndStatusIn(Long partnerId, Collection<DeliveryRunStatus> statuses);
 }
