@@ -45,6 +45,8 @@ public final class DeliveryDtos {
 
     public record CloseRunRequest(@NotNull BigDecimal cashDeposited) {}
 
+    public record FailureReasonOption(Long id, String code, String label, boolean requiresPhoto, boolean rescheduleAllowed) {}
+
     public record PickListItem(
             Long variantId,
             String sku,
@@ -62,6 +64,7 @@ public final class DeliveryDtos {
             ProofType proofType,
             String addressSnapshot,
             BigDecimal orderTotal,
+            String paymentMode,
             Instant deliveredAt,
             Long failureReasonId,
             String failureNote
