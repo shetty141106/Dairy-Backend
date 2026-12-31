@@ -702,3 +702,10 @@ UI improvements now provide branch, date and active-slot selectors; active/activ
 - Changed the authenticated assigned-runs endpoint to `GET /api/v1/delivery/runs/assigned/list`, which cannot collide with the one-segment numeric run-detail route.
 - Updated both Delivery App Home and Runs screens to call the new endpoint. The endpoint continues to scope results to the authenticated delivery partner and returns ASSIGNED, LOADED and IN_PROGRESS runs.
 - Verification pending: pull the branch, restart Spring Boot and Expo with cache cleared, sign in as the assigned partner, and verify the endpoint returns 200 with the expected runs. No local build or device test is claimed.
+
+
+## Delivery workspace and dispatch UI follow-up — 1 January 2027
+
+- The admin Deliveries workspace has clearer operations styling and run detail actions. Branch Managers use the existing Deliveries navigation entry within their authorized branch scope.
+- Fixed the dispatch-stage bug: the Branch Manager sees **Load & dispatch run** while the run is `ASSIGNED`. Successful backend dispatch changes it to `LOADED`; the page then confirms that the partner can start it. COD reconciliation remains available for `IN_PROGRESS` runs.
+- Still required: apply Flyway V18, refresh the Branch Manager login, run the admin production build, and verify the workflow against PostgreSQL and the Delivery App. Source changes do not establish a successful runtime test.
