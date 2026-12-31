@@ -733,3 +733,15 @@ After pulling the Delivery Runs unused-import cleanup, run `npm run build` from 
 - Changed the authenticated assigned-runs endpoint to `GET /api/v1/delivery/runs/assigned/list`, which cannot collide with the one-segment numeric run-detail route.
 - Updated both Delivery App Home and Runs screens to call the new endpoint. The endpoint continues to scope results to the authenticated delivery partner and returns ASSIGNED, LOADED and IN_PROGRESS runs.
 - Verification pending: pull the branch, restart Spring Boot and Expo with cache cleared, sign in as the assigned partner, and verify the endpoint returns 200 with the expected runs. No local build or device test is claimed.
+
+
+## Branch Manager delivery workspace and dispatch workflow — 1 January 2027
+
+1. Branch Manager opens **Deliveries** from the left navigation. The page uses the authenticated branch scope.
+2. Select the branch, date and active slot, then generate runs from eligible scheduled orders.
+3. Open a `PLANNED` run and assign an active, activated partner from the same branch. Backend assignment changes it to `ASSIGNED`.
+4. Open the `ASSIGNED` run and choose **Load & dispatch run**. The existing dispatch endpoint performs inventory dispatch checks and changes the run to `LOADED`.
+5. The Delivery Partner app can then start the `LOADED` run. After execution, the Branch Manager can close an `IN_PROGRESS` run and record deposited COD for backend reconciliation.
+6. If delivery actions are unavailable, verify Flyway V18 has applied and sign in again so the JWT includes `DELIVERY_MANAGE`. Backend permission and branch ownership checks remain authoritative.
+
+The Deliveries screen received responsive styling refinements and a clearer dispatch-ready state. Build and real PostgreSQL/mobile workflow verification remain pending.
