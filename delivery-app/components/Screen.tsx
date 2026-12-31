@@ -19,8 +19,6 @@ export function Login({role}:{role:string}){
  const [sent,setSent]=React.useState(false);
  const [activationMode,setActivationMode]=React.useState(false);
  const [activationSent,setActivationSent]=React.useState(false);
- const [activationToken,setActivationToken]=React.useState('');
- const [newPassword,setNewPassword]=React.useState('');
  const [activationComplete,setActivationComplete]=React.useState(false);
  const [err,setErr]=React.useState('');
  const [busy,setBusy]=React.useState(false);
@@ -52,22 +50,15 @@ export function Login({role}:{role:string}){
  const verifyActivationOtp=async()=>{
   validPhone();
   if(!/^\d{6}$/.test(otp))throw new Error('Enter the 6-digit activation OTP');
-  const result=await auth.verifyActivationOtp(id,otp);
-  setActivationToken(result.activationToken);
- };
- const completeActivation=async()=>{
-  if(newPassword.length<8)throw new Error('Password must contain at least 8 characters');
-  await auth.setActivationPassword(activationToken,newPassword);
+  await auth.verifyActivationOtp(id,otp);
   setActivationComplete(true);
   setActivationMode(false);
   setActivationSent(false);
-  setActivationToken('');
   setOtp('');
-  setNewPassword('');
   setSent(false);
  };
  const switchActivation=()=>{
-  setActivationMode(v=>!v);setActivationSent(false);setActivationToken('');
+  setActivationMode(v=>!v);setActivationSent(false);
   setOtp('');setErr('');setActivationComplete(false);
  };
  return (
@@ -78,13 +69,8 @@ export function Login({role}:{role:string}){
     <Field value={id} onChangeText={setId} placeholder="10-digit registered mobile number"/>
     {activationMode?(
      <>
-      {!activationToken?<>{activationSent?<Field value={otp} onChangeText={setOtp} placeholder="6-digit activation OTP"/>:null}
-       <Button title={activationSent?'Verify activation OTP':'Send activation OTP'} onPress={()=>void run(activationSent?verifyActivationOtp:requestActivationOtp)}/>
-      </>:<>
-       <Line>OTP verified. Create a password to activate your account.</Line>
-       <Field value={newPassword} onChangeText={setNewPassword} placeholder="Create password (min. 8 characters)" secureTextEntry/>
-       <Button title="Activate account" onPress={()=>void run(completeActivation)}/>
-      </>}
+      {activationSent?<Field value={otp} onChangeText={setOtp} placeholder="6-digit activation OTP"/>:null}
+      <Button title={activationSent?'Verify and activate account':'Send activation OTP'} onPress={()=>void run(activationSent?verifyActivationOtp:requestActivationOtp)}/>
       <Button title="Back to sign in" onPress={switchActivation}/>
      </>
     ):isOtpLogin?(
