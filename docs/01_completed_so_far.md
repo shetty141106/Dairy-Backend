@@ -589,3 +589,10 @@ A source-level visual audit covered the React admin portal and the shared/naviga
 
 - Removed three unused imports (`useMemo`, `MapPin`, `Clock3`) from `frontend/src/pages/DeliveryRunsPage.tsx`, which TypeScript reported under `noUnusedLocals` during `npm run build`.
 - Source fix committed; rerun `npm run build` from `frontend/` to verify the complete TypeScript and Vite production build. No successful build is claimed yet.
+
+
+## Delivery authorization correction — 1 January 2027
+
+- Added Flyway migration `V18__grant_delivery_manage_to_branch_manager.sql` to grant `DELIVERY_MANAGE` to the existing `BRANCH_MANAGER` role. This aligns the role-level access allowed by `DeliveryAdminController` with its method-level authority requirement for delivery-run generation and other delivery management actions.
+- The migration is repeat-safe and does not grant delivery management to unrelated roles or bypass backend authorization.
+- Verification pending: restart the backend so Flyway applies V18, sign out and sign in again to obtain a JWT with refreshed role permissions, then retry delivery-run generation. Confirm `/api/v1/auth/me` through an authenticated API request. No local migration or end-to-end test is claimed.
