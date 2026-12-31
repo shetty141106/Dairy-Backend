@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CircleAlert, ClipboardList, LoaderCircle, RefreshCw, Truck, Wallet, X } from 'lucide-react'
+import { CircleAlert, LoaderCircle, RefreshCw, Truck, Wallet, X } from 'lucide-react'
 import { adminApi } from '../lib/adminApi'
 import type { User } from '../lib/auth'
 
