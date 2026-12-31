@@ -61,6 +61,7 @@ public class SecurityConfig {
                                 "/api/v1/auth/login",
                                 "/api/v1/auth/activation/**",
                                 "/api/v1/auth/customer/otp/**",
+                                "/api/v1/auth/delivery/otp/**",
                                 "/api/v1/auth/refresh",
                                 "/actuator/health",
                                 "/swagger-ui/**",
