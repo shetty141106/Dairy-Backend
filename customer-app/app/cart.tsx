@@ -7,14 +7,14 @@ import {CartItem,readCart,changeCartQuantity,clearCart} from '../lib/cart';
 type Address={id:number;label:string;line1:string;line2?:string;landmark?:string;city:string;pincode:string;deliveryAreaId:number|null;isDefault:boolean};
 type Slot={id:number;name:string;startTime:string;endTime:string;cutoffTime:string;cutoffDaysBefore:number};
 const c={bg:'#f3f7f4',ink:'#143a2c',green:'#176b46',muted:'#60756a',white:'#fff',line:'#dce8e0'};
-const tomorrow=()=>{const d=new Date();d.setDate(d.getDate()+1);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');};
+const dateAfter=(days:number)=>{const d=new Date();d.setDate(d.getDate()+days);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');};\nconst earliestForSlot=(slot:Slot)=>{const now=new Date();const currentTime=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');const cutoff=String(slot.cutoffTime||'00:00').slice(0,5);const days=slot.cutoffDaysBefore>0&&currentTime>cutoff?slot.cutoffDaysBefore+1:1;return dateAfter(days);};
 export default function Cart(){
  const [items,setItems]=React.useState<CartItem[]>([]);
  const [addresses,setAddresses]=React.useState<Address[]>([]);
  const [slots,setSlots]=React.useState<Slot[]>([]);
  const [addressId,setAddressId]=React.useState<number|null>(null);
  const [slotId,setSlotId]=React.useState<number|null>(null);
- const [deliveryDate,setDeliveryDate]=React.useState(tomorrow());
+ const [deliveryDate,setDeliveryDate]=React.useState(dateAfter(1));
  const [loading,setLoading]=React.useState(true);
  const [busy,setBusy]=React.useState(false);
  const [error,setError]=React.useState('');
@@ -29,7 +29,7 @@ export default function Cart(){
    setAddressId(current=>current&&addressList.some(a=>a.id===current)?current:(addressList.find(a=>a.isDefault)?.id??addressList[0]?.id??null));
    const slotList:Slot[]=Array.isArray(options.data?.slots)?options.data.slots:[];
    setSlots(slotList);
-   setSlotId(current=>current&&slotList.some(s=>s.id===current)?current:(slotList[0]?.id??null));
+   setSlotId(current=>current&&slotList.some(s=>s.id===current)?current:(slotList[0]?.id??null));\n   const preferred=slotList.find(s=>s.id===slotId)||slotList[0];if(preferred){const min=earliestForSlot(preferred);setDeliveryDate(current=>current<min?min:current);}
   }catch(e){setError(errorMessage(e));}
   finally{setLoading(false);}
  },[]);
@@ -67,7 +67,7 @@ export default function Cart(){
     <Action label={addresses.length?'Manage addresses':'Add delivery address'} onPress={()=>router.push('/(tabs)/addresses')}/>
     <Text style={s.label}>Delivery date (YYYY-MM-DD)</Text><TextInput value={deliveryDate} onChangeText={value=>{setDeliveryDate(value);setIdempotencyKey('');}} placeholder="YYYY-MM-DD" style={s.input}/>
     <Text style={s.label}>Delivery slot</Text>
-    {slots.map(slot=><Pressable key={slot.id} onPress={()=>{setSlotId(slot.id);setIdempotencyKey('');}} style={[s.option,slotId===slot.id&&s.selected]}><Text style={s.optionTitle}>{slot.name}</Text><Text style={s.sub}>{slot.startTime} – {slot.endTime}</Text></Pressable>)}
+    {slots.map(slot=><Pressable key={slot.id} onPress={()=>{setSlotId(slot.id);setIdempotencyKey('');const min=earliestForSlot(slot);setDeliveryDate(current=>current<min?min:current);}} style={[s.option,slotId===slot.id&&s.selected]}><Text style={s.optionTitle}>{slot.name}</Text><Text style={s.sub}>{slot.startTime} – {slot.endTime}</Text></Pressable>)}
     {!slots.length?<Text style={s.warning}>No active delivery slots configured for your branch.</Text>:null}
    </View>
    <View style={s.totalCard}><Text style={s.sub}>Estimated item total (taxes/fees are confirmed by the server)</Text><Text style={s.total}>₹{total.toFixed(2)}</Text><Text style={s.sub}>Payment mode follows your account billing setting. No online payment is collected in this checkout.</Text><Pressable disabled={busy||loading} onPress={()=>void placeOrder()} style={[s.checkout,(busy||loading)&&{opacity:.6}]}>{busy?<ActivityIndicator color="#fff"/>:<Text style={s.checkoutText}>Place order</Text>}</Pressable></View>
