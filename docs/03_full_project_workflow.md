@@ -655,3 +655,18 @@ Delivery partner selects Navigate to customer on a stop; the app opens a maps di
 - Added scripts/seed_delivery_test_data.sql, a repeat-safe fixture script that creates two active test delivery areas (pincodes 400001 and 400002) and three active delivery slots (morning, midday and evening) for every ACTIVE branch. Existing branches and customers are not rewritten. Use one of the test pincodes when creating a customer address.
 - Existing sample catalogue fixtures are in scripts/seed_sample_catalog.sql; this delivery fixture complements them. A customer account must already exist and belong to an active branch to complete the customer checkout test.
 - Verification pending: run npm run build in frontend, apply the delivery fixture to dairy_db, then verify slot CRUD as OWNER/ADMIN/BRANCH_MANAGER and customer delivery-options/address/checkout with a customer attached to the same branch. No local build, API or Android test is claimed from this change.
+
+
+## Full development test-data setup — 1 January 2027
+
+From the repository root, run:
+
+\`\`\`powershell
+& "C:\Program Files\PostgreSQL\19\bin\psql.exe" -U postgres -d dairy_db -f "scripts\seed_full_test_data.sql"
+\`\`\`
+
+The script includes the sample catalogue and delivery fixtures, then raises available stock to at least 100 units for every active variant at every active branch. It creates expiry batches for expiry-tracked products and matching OPENING inventory transactions. It is repeat-safe and development-only.
+
+For customer checkout, sign in with an existing real customer account assigned to an active branch, save an address with pincode \`400001\` or \`400002\`, select a delivery slot from that same branch, and order an available variant. The script deliberately does not create users/passwords/OTP sessions or synthetic orders, payments, subscriptions, delivery runs, invoices or attendance; use the application workflows to generate those records and preserve their business invariants.
+
+After execution, inspect the final stock summary printed by the script. Do not consider the test data verified until the SQL completes successfully and the customer checkout is tested locally.
