@@ -16,6 +16,7 @@ export default function DeliverySlotsPage({ user }: { user: User }) {
   const [branchId, setBranchId] = useState('')
   const [search, setSearch] = useState('')
   const [editing, setEditing] = useState<Slot | null>(null)
+  const [showForm, setShowForm] = useState(false)
   const [form, setForm] = useState<SlotForm>(emptyForm)
   const [formError, setFormError] = useState('')
   const [notice, setNotice] = useState('')
@@ -29,7 +30,7 @@ export default function DeliverySlotsPage({ user }: { user: User }) {
     mutationFn: (body: SlotForm) => editing
       ? adminApi.branches.updateSlot(editing.id, { ...body, branchId: Number(branchId) })
       : adminApi.branches.createSlot({ ...body, branchId: Number(branchId) }),
-    onSuccess: () => { setEditing(null); setForm(emptyForm); setFormError(''); setNotice(editing ? 'Delivery slot updated.' : 'Delivery slot created.'); void invalidate() },
+    onSuccess: () => { setEditing(null); setShowForm(false); setForm(emptyForm); setFormError(''); setNotice(editing ? 'Delivery slot updated.' : 'Delivery slot created.'); void invalidate() },
     onError: e => setFormError(message(e)),
   })
   const deactivate = useMutation({
@@ -41,9 +42,10 @@ export default function DeliverySlotsPage({ user }: { user: User }) {
   const activeCount = (slots.data || []).filter(s => s.status === 'ACTIVE').length
   const canManage = user.roles?.some(r => ['OWNER', 'ROLE_OWNER', 'ADMIN', 'ROLE_ADMIN', 'BRANCH_MANAGER', 'ROLE_BRANCH_MANAGER'].includes(r)) ?? false
 
-  function openCreate() { setEditing(null); setForm(emptyForm); setFormError(''); setNotice('') }
+  function openCreate() { setEditing(null); setShowForm(true); setForm(emptyForm); setFormError(''); setNotice('') }
   function openEdit(slot: Slot) {
     setEditing(slot)
+    setShowForm(true)
     setForm({ name: slot.name, startTime: time(slot.startTime), endTime: time(slot.endTime), cutoffTime: time(slot.cutoffTime), cutoffDaysBefore: slot.cutoffDaysBefore })
     setFormError('')
     setNotice('')
@@ -75,7 +77,7 @@ export default function DeliverySlotsPage({ user }: { user: User }) {
       {notice && <div className="delivery-slots-notice">{notice}</div>}
       <div className="table-footer"><span>{rows.length} slots shown</span><span>Only ACTIVE slots are returned by customer delivery options.</span></div>
     </section>
-    {(editing !== null || formError || save.isPending) && <div className="drawer-backdrop" onClick={() => { if (!save.isPending) { setEditing(null); setFormError('') } }}><aside className="detail-drawer delivery-slot-drawer" onClick={e => e.stopPropagation()}><div className="drawer-header"><div><span className="panel-kicker">{editing ? 'EDIT DELIVERY WINDOW' : 'NEW DELIVERY WINDOW'}</span><h2>{editing ? 'Update slot' : 'Create slot'}</h2></div><button className="icon-button" onClick={() => { setEditing(null); setFormError('') }}><X size={18}/></button></div>
+    {showForm && <div className="drawer-backdrop" onClick={() => { if (!save.isPending) { setEditing(null); setShowForm(false); setFormError('') } }}><aside className="detail-drawer delivery-slot-drawer" onClick={e => e.stopPropagation()}><div className="drawer-header"><div><span className="panel-kicker">{editing ? 'EDIT DELIVERY WINDOW' : 'NEW DELIVERY WINDOW'}</span><h2>{editing ? 'Update slot' : 'Create slot'}</h2></div><button className="icon-button" onClick={() => { setEditing(null); setFormError('') }}><X size={18}/></button></div>
       <div className="delivery-slot-form"><label>Slot name<input value={form.name} placeholder="Morning delivery" onChange={e => setForm(v => ({...v,name:e.target.value}))}/></label><div className="delivery-slot-form-row"><label>Start time<input type="time" value={form.startTime} onChange={e => setForm(v => ({...v,startTime:e.target.value}))}/></label><label>End time<input type="time" value={form.endTime} onChange={e => setForm(v => ({...v,endTime:e.target.value}))}/></label></div><div className="delivery-slot-form-row"><label>Order cutoff time<input type="time" value={form.cutoffTime} onChange={e => setForm(v => ({...v,cutoffTime:e.target.value}))}/></label><label>Cutoff days before<select value={form.cutoffDaysBefore} onChange={e => setForm(v => ({...v,cutoffDaysBefore:Number(e.target.value)}))}><option value={0}>Same day (0)</option><option value={1}>One day before (1)</option></select></label></div><p>Customers can select this window only when its status is ACTIVE. Cutoff rules are validated again by the backend at checkout.</p></div>
       {formError && <div className="partners-form-error">{formError}</div>}<div className="delivery-slot-drawer-actions"><button className="outline-button" disabled={save.isPending} onClick={() => { setEditing(null); setFormError('') }}>Cancel</button><button className="sign-in-button" disabled={save.isPending} onClick={submit}>{save.isPending ? <LoaderCircle className="spin" size={14}/> : <Plus size={14}/>} SAVE SLOT</button></div></aside></div>}
   </div>
