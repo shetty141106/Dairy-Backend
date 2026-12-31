@@ -473,3 +473,14 @@ Implemented on `feature/dairyos-mobile-apps` in `customer-app/app/(tabs)/subscri
 - No SMS gateway or online payment gateway was introduced.
 
 Verification pending: run `npm run typecheck` and `npx expo export --platform android` in `customer-app`; test create, DAILY/ALTERNATE_DAYS/WEEKDAYS schedules, pause/resume, skip, effective-dated item changes, cancel, API validation failures and refresh on a physical Android device. Confirm date handling against Asia/Kolkata business time.
+
+
+## Delivery partner mobile run execution and history — implementation added, verification pending
+
+Implemented on feature/dairyos-mobile-apps:
+- Added partner-owned past-run history through GET /api/v1/delivery/runs/history, scoped to the authenticated delivery partner and dates before the current Asia/Kolkata business date.
+- Added a run detail screen loading the partner-owned run and pick list, showing ordered stops, address snapshots, order totals and cash expectations.
+- Added run start, stop start, OTP-based delivery completion, failure recording with configured failure-reason ID and optional note, cash collection and PHOTO proof metadata recording using an existing HTTPS URL.
+- Backend ownership, OTP and state-transition checks remain authoritative. The proof form records a URL; it does not upload a file or claim object-storage integration.
+
+Verification pending: run backend tests and delivery-app typecheck/Android Expo export; verify history date scoping, partner ownership, state transitions, OTP validation, failure reason IDs, COD collection, proof metadata and stop outcomes on Android. No SMS or online payment gateway was added.
