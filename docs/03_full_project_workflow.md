@@ -536,3 +536,14 @@ Implemented on `feature/dairyos-mobile-apps`:
 - Reworked order history to display item lines, totals, payment state and delivery status, and to cancel SCHEDULED orders with a refresh after success.
 
 **Verification is pending:** run `npm install` and `npm run typecheck` in `customer-app`; run `.\\mvnw.cmd test`; start PostgreSQL/backend and verify delivery options, address area/pincode validation, cart persistence, successful order creation, duplicate retry idempotency, stock-shortage rejection, cutoff rejection, order history and cancellation on an Android device. This is not yet a production-ready customer app. Online payment initiation/webhooks, subscription creation and management forms, wallet transaction UI, richer profile editing, and complete device/E2E verification remain outstanding. The checkout intentionally does not pretend to collect online payments; it uses the customer's configured billing mode.
+
+
+## Customer profile workflow
+
+1. The signed-in customer opens Profile; the app calls `GET /api/v1/customer/me` using the stored access token.
+2. The customer can edit full name and optional email. Phone number is displayed read-only because the backend self-profile update request does not permit phone changes.
+3. The app validates the required name and email format, then sends `PUT /api/v1/customer/me` with `{ fullName, email }`.
+4. On success, the response replaces the displayed profile; on failure, the app displays the API error and retains the edit form. Discard restores the last loaded/saved values.
+5. The profile screen links to address management and wallet/invoices and provides sign-out.
+
+Implementation is committed on `feature/dairyos-mobile-apps`; TypeScript, Expo bundle and real-device/API verification are still required. This workflow does not include SMS or online payment gateway integration.
