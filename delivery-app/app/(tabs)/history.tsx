@@ -1,12 +1,7 @@
-import {Card,Line,Page} from '../../components/Screen';
-
-export default function PageScreen(){
-  return (
-    <Page title="History">
-      <Card>
-        <Line>Review completed and failed deliveries.</Line>
-        <Line>Delivery history integration is pending.</Line>
-      </Card>
-    </Page>
-  );
-}
+import React from 'react';
+import {ActivityIndicator,RefreshControl,ScrollView,StyleSheet,Text,View} from 'react-native';
+import {useFocusEffect,router} from 'expo-router';
+import {api,errorMessage} from '../../lib/api';
+const green='#176b46',ink='#143a2c',muted='#60756a';
+export default function History(){const [runs,setRuns]=React.useState<any[]>([]);const [loading,setLoading]=React.useState(true);const [error,setError]=React.useState('');const [refreshing,setRefreshing]=React.useState(false);const load=React.useCallback(async()=>{setError('');try{const r=await api.get('/delivery/runs/history');setRuns(Array.isArray(r.data)?r.data:[]);}catch(e){setError(errorMessage(e));}finally{setLoading(false);setRefreshing(false);}},[]);useFocusEffect(React.useCallback(()=>{void load();},[load]));return <ScrollView style={s.page} contentContainerStyle={s.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={()=>{setRefreshing(true);void load();}}/>}><Text style={s.kicker}>YOUR COMPLETED WORK</Text><Text style={s.title}>Delivery history</Text><Text style={s.muted}>Previous assigned runs and their delivery outcomes.</Text>{loading?<ActivityIndicator color={green}/>:null}{error?<Text style={s.error}>{error}</Text>:null}{!loading&&!error&&!runs.length?<View style={s.card}><Text style={s.heading}>No previous runs</Text><Text style={s.muted}>Completed and past runs will appear here.</Text></View>:null}{runs.map(run=><View key={run.id} style={s.card}><View style={s.row}><Text style={s.heading}>{run.runNo}</Text><Text style={s.pill}>{run.status}</Text></View><Text style={s.muted}>{run.deliveryDate} • {run.stops?.length||0} stops</Text><Text style={s.text}>Delivered: {run.stops?.filter((x:any)=>x.status==='DELIVERED').length||0} • Failed: {run.stops?.filter((x:any)=>x.status==='FAILED').length||0}</Text><Text style={s.text}>Cash expected ₹{Number(run.cashExpected||0).toFixed(2)} • deposited ₹{Number(run.cashDeposited||0).toFixed(2)}</Text><Text onPress={()=>router.push({pathname:'/run',params:{id:String(run.id)}})} style={s.link}>View run details →</Text></View>)}</ScrollView>;}
+const s=StyleSheet.create({page:{flex:1,backgroundColor:'#f3f7f4'},content:{padding:22,paddingTop:58,paddingBottom:40,gap:14},kicker:{fontSize:11,fontWeight:'800',letterSpacing:2,color:green},title:{fontSize:30,fontWeight:'800',color:ink},muted:{fontSize:13,color:muted,lineHeight:19},card:{backgroundColor:'#fff',borderRadius:18,padding:17,gap:9,borderWidth:1,borderColor:'#dce8e0'},row:{flexDirection:'row',justifyContent:'space-between',alignItems:'center'},heading:{fontSize:17,fontWeight:'800',color:ink},pill:{fontSize:10,fontWeight:'800',color:green,backgroundColor:'#e2f3e8',padding:7,borderRadius:8,overflow:'hidden'},text:{fontSize:13,color:ink},link:{fontSize:13,color:green,fontWeight:'800',paddingTop:4},error:{color:'#a33',fontWeight:'700'}});
