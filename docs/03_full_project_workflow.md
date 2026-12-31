@@ -509,7 +509,7 @@ Security: activation endpoints are public at the HTTP layer because the user has
 - Admin creates a DELIVERY_PARTNER account in PENDING/INACTIVE state.
 - Partner enters the registered phone number in the Delivery app and requests an activation OTP.
 - Backend sends/logs an ACTIVATION-purpose OTP with expiry, failed-attempt and request-rate limits.
-- Successful activation OTP verification immediately changes the account to ACTIVE/ACTIVATED. No password, activation token or password-setting endpoint is used.
+- Successful activation OTP verification immediately changes the account to ACTIVE/ACTIVATED. No password or activation token is used for the delivery-partner path. The existing activation-token/password-setting path remains available for STAFF accounts.
 - Partner signs in with a separate DELIVERY_LOGIN OTP. Only ACTIVE delivery users with the DELIVERY_PARTNER role can request/verify this login OTP.
 - Successful login issues the standard MOBILE access and refresh tokens.
 
