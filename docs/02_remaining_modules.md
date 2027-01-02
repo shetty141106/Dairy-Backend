@@ -779,3 +779,12 @@ Remaining verification:
 3. Rebuild the Android development client so `usesCleartextTraffic` is applied; Expo Go may not inherit this app setting.
 4. Confirm OTP/login, app restart with a valid refresh token, expired access-token refresh, protected catalogue requests and retry after backend/network outage.
 5. Use HTTPS for production; do not ship a private LAN IP or cleartext HTTP API URL in a release build.
+
+
+## Customer cancellation and delivery-run consistency fix — 2 January 2027
+
+- Customer/admin order cancellation now also marks an existing `SCHEDULED` or `ASSIGNED` delivery stop as `CANCELLED`, clears any pending OTP hash/expiry, and retains the stop as an audit record rather than deleting it.
+- Added the terminal `CANCELLED` delivery-stop state. Run closure treats cancelled stops as terminal, so a cancelled customer order does not leave a run permanently uncloseable.
+- Admin Orders data now refetches on page mount and browser-window focus, preventing a stale React Query cache from continuing to display `SCHEDULED` after the customer cancels.
+- Existing runs/stops remain historical; cancelled orders are not eligible for new run generation because order generation already selects only `SCHEDULED` orders and an order remains uniquely associated with its existing stop.
+- Verification pending: pull the branch, restart Spring Boot and the admin frontend, cancel a scheduled order that is already in a planned run, confirm Admin shows `CANCELLED`, and confirm the stop is marked `CANCELLED` and the run can close after its other stops are terminal. Run `.\\mvnw.cmd test` and `npm run build` before treating this as fully verified.
