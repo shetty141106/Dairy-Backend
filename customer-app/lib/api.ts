@@ -8,6 +8,18 @@ if (!BASE) {
 
 type AuthTokens = { accessToken: string; refreshToken: string };
 type RetryConfig = InternalAxiosRequestConfig & { _retry?: boolean };
+type AuthListener = (authenticated: boolean) => void;
+
+const authListeners = new Set<AuthListener>();
+
+export function subscribeToAuthChanges(listener: AuthListener) {
+  authListeners.add(listener);
+  return () => authListeners.delete(listener);
+}
+
+function notifyAuthChanges(authenticated: boolean) {
+  authListeners.forEach(listener => listener(authenticated));
+}
 
 export const api = axios.create({ baseURL: BASE, timeout: 20000 });
 
@@ -21,6 +33,7 @@ async function saveTokens(tokens: AuthTokens) {
     SecureStore.setItemAsync('accessToken', tokens.accessToken),
     SecureStore.setItemAsync('refreshToken', tokens.refreshToken),
   ]);
+  notifyAuthChanges(true);
   return tokens;
 }
 
@@ -29,6 +42,7 @@ export async function clearSession() {
     SecureStore.deleteItemAsync('accessToken'),
     SecureStore.deleteItemAsync('refreshToken'),
   ]);
+  notifyAuthChanges(false);
 }
 
 async function refreshAccessToken(): Promise<string> {
