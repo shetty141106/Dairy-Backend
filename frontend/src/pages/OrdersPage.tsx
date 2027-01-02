@@ -29,7 +29,7 @@ export default function OrdersPage({ user }: { user: User }) {
   const [reason,setReason] = useState('')
   const [actionError,setActionError] = useState('')
   const canWrite = user.permissions?.includes('ORDER_WRITE') === true
-  const orders = useQuery({ queryKey:['admin-orders'], queryFn: async () => await adminApi.orders.list() as Order[] })
+  const orders = useQuery({ queryKey:['admin-orders'], queryFn: async () => await adminApi.orders.list() as Order[], staleTime: 0, refetchOnMount: 'always', refetchOnWindowFocus: true })
   const detail = useQuery({ queryKey:['admin-order',selected], enabled:selected !== null, queryFn: async () => await adminApi.orders.get(selected!) as Order })
   const history = useQuery({ queryKey:['admin-order-history',selected], enabled:selected !== null, queryFn: async () => await adminApi.orders.history(selected!) as History[] })
   const refresh = () => { void client.invalidateQueries({queryKey:['admin-orders']}); void client.invalidateQueries({queryKey:['admin-order',selected]}); void client.invalidateQueries({queryKey:['admin-order-history',selected]}) }
