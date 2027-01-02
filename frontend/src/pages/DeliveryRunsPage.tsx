@@ -22,9 +22,14 @@ const errorText=(e:unknown)=>(e as {response?:{data?:{message?:string;detail?:st
 const time=(v?:string)=>v?.slice(0,5)||'—'
 type AddressSnapshot={label?:string;line1?:string;line2?:string;landmark?:string;city?:string;pincode?:string;contactName?:string;contactPhone?:string}
 const formatAddress=(raw?:string|null,fallback?:DeliveryAddress)=>{
- if(!raw)return 'Address unavailable'
- try{const a=JSON.parse(raw) as AddressSnapshot;if(a&&typeof a==='object'&&!Array.isArray(a)){const parts=[a.line1,a.line2,a.landmark,[a.city,a.pincode].filter(Boolean).join(' - ')].filter(Boolean);const contact=[a.contactName,a.contactPhone].filter(Boolean).join(' · ');return [a.label,parts.join(', '),contact?'Contact: '+contact:''].filter(Boolean).join(' — ')}}catch{}
- return raw
+ if(!raw&&!fallback)return 'Address unavailable'
+ let snapshot:AddressSnapshot={}
+ try{if(raw){const parsed=JSON.parse(raw) as AddressSnapshot;if(parsed&&typeof parsed==='object'&&!Array.isArray(parsed))snapshot=parsed}}catch{}
+ const a={...(fallback||{}),...snapshot}
+ const parts=[a.line1,a.line2,a.landmark,[a.city,a.pincode].filter(Boolean).join(' - ')].filter(Boolean)
+ const contact=[a.contactName,a.contactPhone].filter(Boolean).join(' · ')
+ if(parts.length)return [a.label,parts.join(', '),contact?'Contact: '+contact:''].filter(Boolean).join(' — ')
+ return raw||'Address unavailable'
 }
 
 export default function DeliveryRunsPage({user}:{user:User}) {
