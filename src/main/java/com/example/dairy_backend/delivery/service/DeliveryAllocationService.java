@@ -548,7 +548,18 @@ public class DeliveryAllocationService {
         return new DeliveryStopResponse(
                 s.getId(), s.getRun().getId(), s.getOrder().getId(), s.getOrder().getOrderNo(),
                 s.getSequenceNo(), s.getStatus(), s.getProofType(),
-                s.getOrder().getAddressSnapshot(), s.getOrder().getTotalAmount(),
+                s.getOrder().getAddressSnapshot(),
+                new DeliveryAddressResponse(
+                        s.getOrder().getAddress().getLabel(),
+                        s.getOrder().getAddress().getLine1(),
+                        s.getOrder().getAddress().getLine2(),
+                        s.getOrder().getAddress().getLandmark(),
+                        s.getOrder().getAddress().getCity(),
+                        s.getOrder().getAddress().getPincode(),
+                        s.getOrder().getAddress().getContactName(),
+                        s.getOrder().getAddress().getContactPhone()
+                ),
+                s.getOrder().getTotalAmount(),
                 s.getOrder().getPaymentMode().name(), s.getOrder().getPaymentStatus().name(),
                 s.getOrder().getSubtotal(), s.getOrder().getTaxAmount(), s.getOrder().getDeliveryFee(),
                 s.getOrder().getDiscount(),
