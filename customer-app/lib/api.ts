@@ -12,9 +12,11 @@ type AuthListener = (authenticated: boolean) => void;
 
 const authListeners = new Set<AuthListener>();
 
-export function subscribeToAuthChanges(listener: AuthListener) {
+export function subscribeToAuthChanges(listener: AuthListener): () => void {
   authListeners.add(listener);
-  return () => authListeners.delete(listener);
+  return () => {
+    authListeners.delete(listener);
+  };
 }
 
 function notifyAuthChanges(authenticated: boolean) {
