@@ -390,3 +390,14 @@ This section supersedes older status notes in this document where they describe 
 - Local browser/API tests are still required for authentication, refresh/logout, roles, all admin mutations and the recent delivery-partner fixes.
 - Re-run `.\\mvnw.cmd test` on current `master`, verify Flyway migrations against PostgreSQL, and run integration/concurrency tests. Do not infer current test success from earlier commits.
 
+
+
+## Customer mobile authentication and connectivity fix — 2 January 2027
+
+Changes committed on `fix/customer-mobile-network-session` (verification pending):
+- Customer API client now normalizes the configured base URL, attaches the stored access token, and logs request/response diagnostics in development without printing token values.
+- A single shared refresh request handles concurrent 401 responses. A successful refresh rotates and securely persists both tokens before retrying the original request.
+- Refresh-token credentials are cleared only when the refresh endpoint explicitly rejects them (401/403). Temporary network failures no longer erase a valid refresh token.
+- App startup restores the saved session before route decisions; an expired access token can be renewed using the saved refresh token.
+- Android app config enables cleartext HTTP for local development builds. Production must use HTTPS.
+- Device testing, Expo native rebuild behavior, typecheck and end-to-end login/refresh/catalogue verification remain pending. Expo Go may not apply app-specific native cleartext settings; use a rebuilt development client or HTTPS if Android still blocks HTTP.
