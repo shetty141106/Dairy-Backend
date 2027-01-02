@@ -820,3 +820,12 @@ The customer app uses the protected customer catalogue endpoints; catalogue auth
 The Android Expo config now permits cleartext HTTP for local development builds, and development logs report request URL, status, network error details and whether an access token exists (never the token itself). The local API base URL used for the current device test is `http://192.168.7.13:8081/api/v1`. This LAN URL is development-only; production must use HTTPS and a deployed API hostname.
 
 **Verification is still required:** run the customer app TypeScript check, rebuild the Android development client to apply native cleartext settings, and test login, app restart, token refresh, protected catalogue loading and recovery from temporary connectivity loss. Expo Go may not apply the project's native Android cleartext setting.
+
+
+## Customer cancellation and delivery-run consistency fix — 2 January 2027
+
+- Customer/admin order cancellation now also marks an existing `SCHEDULED` or `ASSIGNED` delivery stop as `CANCELLED`, clears any pending OTP hash/expiry, and retains the stop as an audit record rather than deleting it.
+- Added the terminal `CANCELLED` delivery-stop state. Run closure treats cancelled stops as terminal, so a cancelled customer order does not leave a run permanently uncloseable.
+- Admin Orders data now refetches on page mount and browser-window focus, preventing a stale React Query cache from continuing to display `SCHEDULED` after the customer cancels.
+- Existing runs/stops remain historical; cancelled orders are not eligible for new run generation because order generation already selects only `SCHEDULED` orders and an order remains uniquely associated with its existing stop.
+- Verification pending: pull the branch, restart Spring Boot and the admin frontend, cancel a scheduled order that is already in a planned run, confirm Admin shows `CANCELLED`, and confirm the stop is marked `CANCELLED` and the run can close after its other stops are terminal. Run `.\\mvnw.cmd test` and `npm run build` before treating this as fully verified.
