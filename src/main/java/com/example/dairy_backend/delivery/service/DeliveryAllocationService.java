@@ -172,16 +172,24 @@ public class DeliveryAllocationService {
                 .toList();
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public List<DeliveryRunResponse> listPartnerActiveRuns(Long partnerId) {
-        return runRepo.findByDeliveryPartnerIdAndStatusInOrderByDeliveryDateAsc(partnerId,
-                        List.of(DeliveryRunStatus.ASSIGNED, DeliveryRunStatus.LOADED, DeliveryRunStatus.IN_PROGRESS))
-                .stream().map(this::toRunResponse).toList();
+        List<DeliveryRun> runs = runRepo.findByDeliveryPartnerIdAndStatusInOrderByDeliveryDateAsc(partnerId,
+                List.of(DeliveryRunStatus.ASSIGNED, DeliveryRunStatus.LOADED, DeliveryRunStatus.IN_PROGRESS));
+        runs.forEach(this::synchronizeRunCompletion);
+        return runs.stream()
+                .filter(run -> run.getStatus() != DeliveryRunStatus.COMPLETED
+                        && run.getStatus() != DeliveryRunStatus.CLOSED)
+                .map(this::toRunResponse).toList();
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public List<DeliveryRunResponse> listPartnerRuns(Long partnerId, LocalDate date) {
-        return runRepo.findByDeliveryPartnerIdAndDeliveryDate(partnerId, date).stream()
+        List<DeliveryRun> runs = runRepo.findByDeliveryPartnerIdAndDeliveryDate(partnerId, date);
+        runs.forEach(this::synchronizeRunCompletion);
+        return runs.stream()
+                .filter(run -> run.getStatus() != DeliveryRunStatus.COMPLETED
+                        && run.getStatus() != DeliveryRunStatus.CLOSED)
                 .map(this::toRunResponse).toList();
     }
 
@@ -519,11 +527,15 @@ public class DeliveryAllocationService {
     }
 
     private void updateRunCompletion(DeliveryRun run) {
+        synchronizeRunCompletion(run);
+    }
+
+    // Also repairs runs completed before the automatic-completion fix was deployed.
+    // This is called when the partner opens today's runs or assignments.
+    private void synchronizeRunCompletion(DeliveryRun run) {
         if (run.getStatus() != DeliveryRunStatus.IN_PROGRESS) {
             return;
         }
-        // Flush the latest stop status before checking the database. The stop may
-        // have been loaded separately from the run's lazy stops collection.
         stopRepo.flush();
         long openStops = stopRepo.countByRunIdAndStatusNotIn(run.getId(),
                 List.of(DeliveryStopStatus.DELIVERED, DeliveryStopStatus.FAILED, DeliveryStopStatus.CANCELLED));
@@ -531,7 +543,7 @@ public class DeliveryAllocationService {
             run.setStatus(DeliveryRunStatus.COMPLETED);
             run.setCompletedAt(Instant.now());
             runRepo.saveAndFlush(run);
-            log.info("Delivery run {} automatically completed; all stops are terminal", run.getRunNo());
+            log.info("Delivery run {} repaired to COMPLETED while loading partner runs", run.getRunNo());
         }
     }
 
