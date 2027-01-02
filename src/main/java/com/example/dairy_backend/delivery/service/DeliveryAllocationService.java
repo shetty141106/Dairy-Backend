@@ -22,6 +22,7 @@ import com.example.dairy_backend.inventory.service.InventoryOperationsService;
 import com.example.dairy_backend.order.entity.Order;
 import com.example.dairy_backend.order.entity.OrderItem;
 import com.example.dairy_backend.order.entity.OrderStatus;
+import com.example.dairy_backend.order.entity.PaymentStatus;
 import com.example.dairy_backend.order.repository.OrderRepository;
 import com.example.dairy_backend.order.service.OrderService;
 import com.example.dairy_backend.user.entity.User;
@@ -433,16 +434,17 @@ public class DeliveryAllocationService {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR,
                     "Collected cash must equal the COD order total");
         }
-        if (ledgerService.hasDeliveryCashCollection(stopId)) {
-            throw new BusinessException(ErrorCode.VALIDATION_ERROR,
-                    "COD cash has already been recorded for this delivery stop");
-        }
-        return ledgerService.recordPayment(new com.example.dairy_backend.billing.dto.BillingDtos.ManualPaymentRequest(
-                order.getCustomer().getUserId(), order.getId(), null,
-                com.example.dairy_backend.billing.entity.PaymentPurpose.ORDER,
-                com.example.dairy_backend.billing.entity.PaymentMethod.CASH,
-                com.example.dairy_backend.billing.entity.PaymentChannel.COLLECTED_BY_PARTNER,
-                req.amount(), "DELIVERY_STOP_CASH_" + stopId), partnerId);
+        // Keep the payment request idempotent so a retry after a network timeout
+        // returns the original payment instead of reporting a false failure.
+        com.example.dairy_backend.billing.dto.BillingDtos.PaymentResponse payment =
+                ledgerService.recordPayment(new com.example.dairy_backend.billing.dto.BillingDtos.ManualPaymentRequest(
+                        order.getCustomer().getUserId(), order.getId(), null,
+                        com.example.dairy_backend.billing.entity.PaymentPurpose.ORDER,
+                        com.example.dairy_backend.billing.entity.PaymentMethod.CASH,
+                        com.example.dairy_backend.billing.entity.PaymentChannel.COLLECTED_BY_PARTNER,
+                        req.amount(), "DELIVERY_STOP_CASH_" + stopId), partnerId);
+        order.setPaymentStatus(PaymentStatus.PAID);
+        return payment;
     }
 
     @Transactional
