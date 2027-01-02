@@ -522,14 +522,16 @@ public class DeliveryAllocationService {
         if (run.getStatus() != DeliveryRunStatus.IN_PROGRESS) {
             return;
         }
-        boolean allStopsTerminal = run.getStops().stream().allMatch(stop ->
-                stop.getStatus() == DeliveryStopStatus.DELIVERED
-                        || stop.getStatus() == DeliveryStopStatus.FAILED
-                        || stop.getStatus() == DeliveryStopStatus.CANCELLED);
-        if (allStopsTerminal) {
+        // Flush the latest stop status before checking the database. The stop may
+        // have been loaded separately from the run's lazy stops collection.
+        stopRepo.flush();
+        long openStops = stopRepo.countByRunIdAndStatusNotIn(run.getId(),
+                List.of(DeliveryStopStatus.DELIVERED, DeliveryStopStatus.FAILED, DeliveryStopStatus.CANCELLED));
+        if (openStops == 0) {
             run.setStatus(DeliveryRunStatus.COMPLETED);
             run.setCompletedAt(Instant.now());
-            runRepo.save(run);
+            runRepo.saveAndFlush(run);
+            log.info("Delivery run {} automatically completed; all stops are terminal", run.getRunNo());
         }
     }
 
