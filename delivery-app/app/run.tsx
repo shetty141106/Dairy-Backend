@@ -8,7 +8,7 @@ function deliveryAddress(stop:any){
  let snapshot:DeliveryAddress|null=null;
  if(stop?.addressSnapshot&&typeof stop.addressSnapshot==='object') snapshot=stop.addressSnapshot;
  else if(typeof stop?.addressSnapshot==='string'){try{const parsed=JSON.parse(stop.addressSnapshot);if(parsed&&typeof parsed==='object'&&!Array.isArray(parsed))snapshot=parsed;}catch{}}
- const a=snapshot||stop?.deliveryAddress||{};
+ const a={...(stop?.deliveryAddress||{}),...(snapshot||{})};
  const lines=[a.line1,a.line2,a.landmark,[a.city,a.pincode].filter(Boolean).join(' - ')].filter((v:any)=>typeof v==='string'&&v.trim());
  const contact=[a.contactName,a.contactPhone].filter(Boolean).join(' · ');
  if(!lines.length&&typeof stop?.addressSnapshot==='string'&&!snapshot&&stop.addressSnapshot.trim())lines.push(stop.addressSnapshot);
