@@ -15,6 +15,8 @@ public interface DeliveryStopRepository extends JpaRepository<DeliveryStop, Long
     @Query("select s from DeliveryStop s where s.id = :id")
     Optional<DeliveryStop> findForUpdate(@Param("id") Long id);
     boolean existsByOrderId(Long orderId);
+    Optional<DeliveryStop> findByOrderId(Long orderId);
+    long countByRunIdAndStatusNotIn(Long runId, List<DeliveryStopStatus> statuses);
     List<DeliveryStop> findByStatus(DeliveryStopStatus status);
     List<DeliveryStop> findByStatusAndRunBranchId(DeliveryStopStatus status, Long branchId);
 }

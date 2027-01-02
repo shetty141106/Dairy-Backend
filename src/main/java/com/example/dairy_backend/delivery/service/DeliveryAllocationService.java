@@ -22,6 +22,7 @@ import com.example.dairy_backend.inventory.service.InventoryOperationsService;
 import com.example.dairy_backend.order.entity.Order;
 import com.example.dairy_backend.order.entity.OrderItem;
 import com.example.dairy_backend.order.entity.OrderStatus;
+import com.example.dairy_backend.order.entity.PaymentStatus;
 import com.example.dairy_backend.order.repository.OrderRepository;
 import com.example.dairy_backend.order.service.OrderService;
 import com.example.dairy_backend.user.entity.User;
@@ -171,23 +172,38 @@ public class DeliveryAllocationService {
                 .toList();
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public List<DeliveryRunResponse> listPartnerActiveRuns(Long partnerId) {
-        return runRepo.findByDeliveryPartnerIdAndStatusInOrderByDeliveryDateAsc(partnerId,
-                        List.of(DeliveryRunStatus.ASSIGNED, DeliveryRunStatus.LOADED, DeliveryRunStatus.IN_PROGRESS))
-                .stream().map(this::toRunResponse).toList();
+        List<DeliveryRun> runs = runRepo.findByDeliveryPartnerIdAndStatusInOrderByDeliveryDateAsc(partnerId,
+                List.of(DeliveryRunStatus.ASSIGNED, DeliveryRunStatus.LOADED, DeliveryRunStatus.IN_PROGRESS));
+        runs.forEach(this::synchronizeRunCompletion);
+        return runs.stream()
+                .filter(run -> run.getStatus() != DeliveryRunStatus.COMPLETED
+                        && run.getStatus() != DeliveryRunStatus.CLOSED)
+                .map(this::toRunResponse).toList();
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public List<DeliveryRunResponse> listPartnerRuns(Long partnerId, LocalDate date) {
-        return runRepo.findByDeliveryPartnerIdAndDeliveryDate(partnerId, date).stream()
+        List<DeliveryRun> runs = runRepo.findByDeliveryPartnerIdAndDeliveryDate(partnerId, date);
+        runs.forEach(this::synchronizeRunCompletion);
+        return runs.stream()
+                .filter(run -> run.getStatus() != DeliveryRunStatus.COMPLETED
+                        && run.getStatus() != DeliveryRunStatus.CLOSED)
                 .map(this::toRunResponse).toList();
     }
 
     @Transactional(readOnly = true)
     public List<DeliveryRunResponse> listPartnerRunHistory(Long partnerId, LocalDate beforeDate) {
-        return runRepo.findByDeliveryPartnerIdAndDeliveryDateBeforeOrderByDeliveryDateDesc(partnerId, beforeDate)
-                .stream().map(this::toRunResponse).toList();
+        // Delivery may be completed against a run whose scheduled delivery date is
+        // later than the current date. History must therefore be based on terminal
+        // stop activity, not only on deliveryDate < tomorrow.
+        return runRepo.findByDeliveryPartnerIdOrderByDeliveryDateDesc(partnerId).stream()
+                .filter(run -> run.getStops().stream().anyMatch(stop ->
+                        stop.getStatus() == DeliveryStopStatus.DELIVERED
+                                || stop.getStatus() == DeliveryStopStatus.FAILED
+                                || stop.getStatus() == DeliveryStopStatus.CANCELLED))
+                .map(this::toRunResponse).toList();
     }
 
     @Transactional(readOnly = true)
@@ -381,6 +397,7 @@ public class DeliveryAllocationService {
 
         orderService.changeStatus(order.getId(), OrderStatus.DELIVERED, "Delivered with OTP", partnerId);
         ledgerService.chargeOrderDelivery(order, partnerId);
+        updateRunCompletion(stop.getRun());
         return toStopResponse(stop);
     }
 
@@ -410,6 +427,7 @@ public class DeliveryAllocationService {
                     stop.getRun().getBranch().getId(), item.getId(), partnerId, reason.getLabel());
         }
         orderService.changeStatus(stop.getOrder().getId(), OrderStatus.FAILED, reason.getLabel(), partnerId);
+        updateRunCompletion(stop.getRun());
         return toStopResponse(stop);
     }
 
@@ -433,16 +451,17 @@ public class DeliveryAllocationService {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR,
                     "Collected cash must equal the COD order total");
         }
-        if (ledgerService.hasDeliveryCashCollection(stopId)) {
-            throw new BusinessException(ErrorCode.VALIDATION_ERROR,
-                    "COD cash has already been recorded for this delivery stop");
-        }
-        return ledgerService.recordPayment(new com.example.dairy_backend.billing.dto.BillingDtos.ManualPaymentRequest(
-                order.getCustomer().getUserId(), order.getId(), null,
-                com.example.dairy_backend.billing.entity.PaymentPurpose.ORDER,
-                com.example.dairy_backend.billing.entity.PaymentMethod.CASH,
-                com.example.dairy_backend.billing.entity.PaymentChannel.COLLECTED_BY_PARTNER,
-                req.amount(), "DELIVERY_STOP_CASH_" + stopId), partnerId);
+        // Keep the payment request idempotent so a retry after a network timeout
+        // returns the original payment instead of reporting a false failure.
+        com.example.dairy_backend.billing.dto.BillingDtos.PaymentResponse payment =
+                ledgerService.recordPayment(new com.example.dairy_backend.billing.dto.BillingDtos.ManualPaymentRequest(
+                        order.getCustomer().getUserId(), order.getId(), null,
+                        com.example.dairy_backend.billing.entity.PaymentPurpose.ORDER,
+                        com.example.dairy_backend.billing.entity.PaymentMethod.CASH,
+                        com.example.dairy_backend.billing.entity.PaymentChannel.COLLECTED_BY_PARTNER,
+                        req.amount(), "DELIVERY_STOP_CASH_" + stopId), partnerId);
+        order.setPaymentStatus(PaymentStatus.PAID);
+        return payment;
     }
 
     @Transactional
@@ -481,14 +500,16 @@ public class DeliveryAllocationService {
     public DeliveryRunResponse closeRun(Long runId, CloseRunRequest req, CurrentUser user) {
         DeliveryRun run = findRunForUpdate(runId);
         branchAccessService.assertCanAccessBranch(user, run.getBranch().getId());
-        if (run.getStatus() != DeliveryRunStatus.IN_PROGRESS) {
-            throw new BusinessException(ErrorCode.INVALID_STATE_TRANSITION, "Only an IN_PROGRESS run can be closed");
+        if (run.getStatus() != DeliveryRunStatus.COMPLETED) {
+            throw new BusinessException(ErrorCode.INVALID_STATE_TRANSITION,
+                    "The run must be COMPLETED (all stops delivered, failed or cancelled) before it can be closed");
         }
         if (req.cashDeposited().signum() < 0) {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR, "Cash deposited cannot be negative");
         }
         boolean hasOpenStops = run.getStops().stream().anyMatch(stop ->
-                stop.getStatus() != DeliveryStopStatus.DELIVERED && stop.getStatus() != DeliveryStopStatus.FAILED);
+                stop.getStatus() != DeliveryStopStatus.DELIVERED && stop.getStatus() != DeliveryStopStatus.FAILED
+                        && stop.getStatus() != DeliveryStopStatus.CANCELLED);
         if (hasOpenStops) {
             throw new BusinessException(ErrorCode.INVALID_STATE_TRANSITION,
                     "All stops must be delivered or failed before closing the run");
@@ -510,6 +531,27 @@ public class DeliveryAllocationService {
         run.setClosedAt(Instant.now());
         run.setStatus(DeliveryRunStatus.CLOSED);
         return toRunResponse(runRepo.save(run));
+    }
+
+    private void updateRunCompletion(DeliveryRun run) {
+        synchronizeRunCompletion(run);
+    }
+
+    // Also repairs runs completed before the automatic-completion fix was deployed.
+    // This is called when the partner opens today's runs or assignments.
+    private void synchronizeRunCompletion(DeliveryRun run) {
+        if (run.getStatus() != DeliveryRunStatus.IN_PROGRESS) {
+            return;
+        }
+        stopRepo.flush();
+        long openStops = stopRepo.countByRunIdAndStatusNotIn(run.getId(),
+                List.of(DeliveryStopStatus.DELIVERED, DeliveryStopStatus.FAILED, DeliveryStopStatus.CANCELLED));
+        if (openStops == 0) {
+            run.setStatus(DeliveryRunStatus.COMPLETED);
+            run.setCompletedAt(Instant.now());
+            runRepo.saveAndFlush(run);
+            log.info("Delivery run {} repaired to COMPLETED while loading partner runs", run.getRunNo());
+        }
     }
 
     // --- Helpers ---
@@ -548,7 +590,18 @@ public class DeliveryAllocationService {
         return new DeliveryStopResponse(
                 s.getId(), s.getRun().getId(), s.getOrder().getId(), s.getOrder().getOrderNo(),
                 s.getSequenceNo(), s.getStatus(), s.getProofType(),
-                s.getOrder().getAddressSnapshot(), s.getOrder().getTotalAmount(),
+                s.getOrder().getAddressSnapshot(),
+                new DeliveryAddressResponse(
+                        s.getOrder().getAddress().getLabel(),
+                        s.getOrder().getAddress().getLine1(),
+                        s.getOrder().getAddress().getLine2(),
+                        s.getOrder().getAddress().getLandmark(),
+                        s.getOrder().getAddress().getCity(),
+                        s.getOrder().getAddress().getPincode(),
+                        s.getOrder().getAddress().getContactName(),
+                        s.getOrder().getAddress().getContactPhone()
+                ),
+                s.getOrder().getTotalAmount(),
                 s.getOrder().getPaymentMode().name(), s.getOrder().getPaymentStatus().name(),
                 s.getOrder().getSubtotal(), s.getOrder().getTaxAmount(), s.getOrder().getDeliveryFee(),
                 s.getOrder().getDiscount(),

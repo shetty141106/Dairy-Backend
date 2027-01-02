@@ -15,6 +15,7 @@ export default function Cart(){
  const [slots,setSlots]=React.useState<Slot[]>([]);
  const [addressId,setAddressId]=React.useState<number|null>(null);
  const [slotId,setSlotId]=React.useState<number|null>(null);
+ const [paymentMode,setPaymentMode]=React.useState<'ACCOUNT'|'COD'>('ACCOUNT');
  const [deliveryDate,setDeliveryDate]=React.useState(dateAfter(1));
  const [loading,setLoading]=React.useState(true);
  const [busy,setBusy]=React.useState(false);
@@ -69,7 +70,7 @@ export default function Cart(){
   const key=idempotencyKey||('cust-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12));
   setIdempotencyKey(key);
   try{
-   const response=await api.post('/customer/orders',{addressId:selectedAddress.id,deliveryDate,slotId,items:items.map(x=>({variantId:x.variantId,quantity:x.quantity}))},{headers:{'Idempotency-Key':key}});
+   const response=await api.post('/customer/orders',{addressId:selectedAddress.id,deliveryDate,slotId,paymentMode:paymentMode==='COD'?'COD':null,items:items.map(x=>({variantId:x.variantId,quantity:x.quantity}))},{headers:{'Idempotency-Key':key}});
    await clearCart();setItems([]);setIdempotencyKey('');
    Alert.alert('Order placed',`Order ${response.data?.orderNo||''} has been scheduled.`,[{text:'View orders',onPress:()=>router.replace('/(tabs)/orders')}]);
   }catch(e){Alert.alert('Unable to place order',errorMessage(e)+' Your cart is saved; you can retry safely.');}
@@ -92,7 +93,11 @@ export default function Cart(){
     {slots.map(slot=><Pressable key={slot.id} accessibilityRole="radio" accessibilityState={{selected:Number(slotId)===Number(slot.id)}} onPress={()=>{setSlotId(Number(slot.id));setIdempotencyKey('');const min=earliestForSlot(slot);setDeliveryDate(current=>current<min?min:current);}} style={[s.option,Number(slotId)===Number(slot.id)&&s.selected]}><View style={s.optionRow}><Text style={s.optionTitle}>{slot.name}</Text><Text style={s.radio}>{Number(slotId)===Number(slot.id)?'●':'○'}</Text></View><Text style={s.sub}>{String(slot.startTime).slice(0,5)} – {String(slot.endTime).slice(0,5)}</Text></Pressable>)}
     {!slots.length?<Text style={s.warning}>No active delivery slots configured for your branch.</Text>:null}
    </View>
-   <View style={s.totalCard}><Text style={s.sub}>Estimated item total (taxes/fees are confirmed by the server)</Text><Text style={s.total}>₹{total.toFixed(2)}</Text><Text style={s.sub}>Payment mode follows your account billing setting. No online payment is collected in this checkout.</Text><Pressable disabled={busy||loading} onPress={()=>void placeOrder()} style={[s.checkout,(busy||loading)&&{opacity:.6}]}>{busy?<ActivityIndicator color="#fff"/>:<Text style={s.checkoutText}>Place order</Text>}</Pressable></View>
+   <View style={s.card}><Text style={s.cardTitle}>Payment method</Text>
+    <Pressable accessibilityRole="radio" accessibilityState={{selected:paymentMode==='ACCOUNT'}} onPress={()=>{setPaymentMode('ACCOUNT');setIdempotencyKey('');}} style={[s.option,paymentMode==='ACCOUNT'&&s.selected]}><View style={s.optionRow}><Text style={s.optionTitle}>Use account billing</Text><Text style={s.radio}>{paymentMode==='ACCOUNT'?'●':'○'}</Text></View><Text style={s.sub}>Use the billing mode configured for your customer account.</Text></Pressable>
+    <Pressable accessibilityRole="radio" accessibilityState={{selected:paymentMode==='COD'}} onPress={()=>{setPaymentMode('COD');setIdempotencyKey('');}} style={[s.option,paymentMode==='COD'&&s.selected]}><View style={s.optionRow}><Text style={s.optionTitle}>Cash on Delivery (COD)</Text><Text style={s.radio}>{paymentMode==='COD'?'●':'○'}</Text></View><Text style={s.sub}>Pay the delivery partner in cash when your order arrives.</Text></Pressable>
+   </View>
+   <View style={s.totalCard}><Text style={s.sub}>Estimated item total (taxes/fees are confirmed by the server)</Text><Text style={s.total}>₹{total.toFixed(2)}</Text><Text style={s.sub}>{paymentMode==='COD'?'Payment due in cash at delivery.':'Payment mode follows your account billing setting. No online payment is collected in this checkout.'}</Text><Pressable disabled={busy||loading} onPress={()=>void placeOrder()} style={[s.checkout,(busy||loading)&&{opacity:.6}]}>{busy?<ActivityIndicator color="#fff"/>:<Text style={s.checkoutText}>Place order</Text>}</Pressable></View>
   </>:null}
  </ScrollView>;
 }

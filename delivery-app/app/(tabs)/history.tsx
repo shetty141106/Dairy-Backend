@@ -7,10 +7,10 @@ export default function History(){
  const [runs,setRuns]=React.useState<any[]>([]),[loading,setLoading]=React.useState(true),[error,setError]=React.useState(''),[refreshing,setRefreshing]=React.useState(false);
  const load=React.useCallback(async()=>{setError('');try{const r=await api.get('/delivery/runs/history');setRuns(Array.isArray(r.data)?r.data:[]);}catch(e){setError(errorMessage(e));}finally{setLoading(false);setRefreshing(false);}},[]);
  useFocusEffect(React.useCallback(()=>{void load();},[load]));
- const stops=runs.flatMap(run=>(run.stops||[]).filter((stop:any)=>['DELIVERED','FAILED'].includes(stop.status)).map((stop:any)=>({...stop,runNo:run.runNo,deliveryDate:run.deliveryDate,runId:run.id})));
+ const stops=runs.flatMap(run=>(run.stops||[]).filter((stop:any)=>['DELIVERED','FAILED','CANCELLED'].includes(stop.status)).map((stop:any)=>({...stop,runNo:run.runNo,deliveryDate:run.deliveryDate,runId:run.id})));
  const delivered=stops.filter(x=>x.status==='DELIVERED'),failed=stops.filter(x=>x.status==='FAILED');
  return <ScrollView style={s.page} contentContainerStyle={s.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={()=>{setRefreshing(true);void load();}} tintColor={green}/>}>
- <Text style={s.kicker}>YOUR COMPLETED WORK</Text><Text style={s.title}>Delivery history</Text><Text style={s.muted}>Every delivered and failed order from your assigned runs.</Text>
+ <Text style={s.kicker}>YOUR COMPLETED WORK</Text><Text style={s.title}>Delivery history</Text><Text style={s.muted}>Delivered, failed and cancelled orders from your assigned runs.</Text>
  {loading?<ActivityIndicator color={green}/>:null}{error?<Text style={s.error}>{error}</Text>:null}
  {!loading&&!error?<View style={s.metrics}><View style={s.metric}><Text style={s.metricValue}>{delivered.length}</Text><Text style={s.muted}>Delivered</Text></View><View style={s.metric}><Text style={s.metricValue}>{failed.length}</Text><Text style={s.muted}>Failed</Text></View><View style={s.metric}><Text style={s.metricValue}>{runs.length}</Text><Text style={s.muted}>Past runs</Text></View></View>:null}
  {!loading&&!error&&!stops.length?<View style={s.card}><Text style={s.heading}>No delivery records yet</Text><Text style={s.muted}>Delivered and failed orders will appear here after you complete a run.</Text></View>:null}

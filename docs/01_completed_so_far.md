@@ -390,3 +390,37 @@ This section supersedes older status notes in this document where they describe 
 - Local browser/API tests are still required for authentication, refresh/logout, roles, all admin mutations and the recent delivery-partner fixes.
 - Re-run `.\\mvnw.cmd test` on current `master`, verify Flyway migrations against PostgreSQL, and run integration/concurrency tests. Do not infer current test success from earlier commits.
 
+
+
+## Customer mobile authentication and connectivity fix — 2 January 2027
+
+Changes committed on `fix/customer-mobile-network-session` (verification pending):
+- Customer API client now normalizes the configured base URL, attaches the stored access token, and logs request/response diagnostics in development without printing token values.
+- A single shared refresh request handles concurrent 401 responses. A successful refresh rotates and securely persists both tokens before retrying the original request.
+- Refresh-token credentials are cleared only when the refresh endpoint explicitly rejects them (401/403). Temporary network failures no longer erase a valid refresh token.
+- App startup restores the saved session before route decisions; an expired access token can be renewed using the saved refresh token.
+- Android app config enables cleartext HTTP for local development builds. Production must use HTTPS.
+- Device testing, Expo native rebuild behavior, typecheck and end-to-end login/refresh/catalogue verification remain pending. Expo Go may not apply app-specific native cleartext settings; use a rebuilt development client or HTTPS if Android still blocks HTTP.
+
+
+## Customer cancellation and delivery-run consistency fix — 2 January 2027
+
+- Customer/admin order cancellation now also marks an existing `SCHEDULED` or `ASSIGNED` delivery stop as `CANCELLED`, clears any pending OTP hash/expiry, and retains the stop as an audit record rather than deleting it.
+- Added the terminal `CANCELLED` delivery-stop state. Run closure treats cancelled stops as terminal, so a cancelled customer order does not leave a run permanently uncloseable.
+- Admin Orders data now refetches on page mount and browser-window focus, preventing a stale React Query cache from continuing to display `SCHEDULED` after the customer cancels.
+- Existing runs/stops remain historical; cancelled orders are not eligible for new run generation because order generation already selects only `SCHEDULED` orders and an order remains uniquely associated with its existing stop.
+- Verification pending: pull the branch, restart Spring Boot and the admin frontend, cancel a scheduled order that is already in a planned run, confirm Admin shows `CANCELLED`, and confirm the stop is marked `CANCELLED` and the run can close after its other stops are terminal. Run `.\\mvnw.cmd test` and `npm run build` before treating this as fully verified.
+
+
+### Delivery partner COD collection and home status fix — 2 January 2027
+- COD cash collection now uses the existing per-stop idempotency key for safe retries after network interruptions, and marks the order payment status `PAID` after the payment is successfully recorded.
+- The delivery app pre-fills the COD collection amount with the exact order total while allowing the partner to edit it.
+- Delivery home now loads all runs for the current business date (including closed runs) and displays each stop's delivery and payment status, so completed deliveries remain visible after the run is closed.
+
+
+## Automatic delivery-run completion and COD reconciliation — 2 January 2027
+
+- When the delivery partner completes or marks a stop failed, the backend checks every stop in that run. Once every stop is terminal (DELIVERED, FAILED or CANCELLED), the run automatically changes from IN_PROGRESS to COMPLETED and records its completion timestamp.
+- The admin/branch-manager Deliveries page now shows cash reconciliation only for COMPLETED runs. While a run is IN_PROGRESS, it explains that reconciliation becomes available after all stops are terminal.
+- Closing a run now requires COMPLETED, records the actual COD cash deposited, verifies that every delivered COD stop has a recorded cash collection, calculates the variance and then changes the run to CLOSED.
+- Verification pending: run .\mvnw.cmd test from the repository root and npm run build from frontend/; then test a multi-stop run including delivered, failed and cancelled stops, COD collection, automatic completion and final cash reconciliation. No local build or live workflow test is claimed.

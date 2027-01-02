@@ -767,3 +767,38 @@ UI improvements now provide branch, date and active-slot selectors; active/activ
 - Verify the category API returns active categories with stable IDs and that category images/product `imageUrls` are publicly reachable; add catalogue images in admin where missing.
 - Validate search, category selection from Home deep links, sorting, multi-pack variant selection, unavailable products, repeated add-to-cart, cart persistence and checkout.
 - Confirm the catalogue endpoint's availability semantics and that all shown variants are eligible for customer purchase.
+
+
+## Customer mobile session/connectivity work — 2 January 2027
+
+A fix branch `fix/customer-mobile-network-session` contains changes to the customer Axios client, startup session restoration and Android development network configuration. The changes preserve refresh credentials during temporary network failures, refresh and rotate tokens after an expired-access-token 401, and add development-only API diagnostics. This is committed work, not yet verified on a physical device.
+
+Remaining verification:
+1. Install dependencies and run `npx tsc --noEmit` in `customer-app`.
+2. Restart Metro with cache cleared after the environment/config changes.
+3. Rebuild the Android development client so `usesCleartextTraffic` is applied; Expo Go may not inherit this app setting.
+4. Confirm OTP/login, app restart with a valid refresh token, expired access-token refresh, protected catalogue requests and retry after backend/network outage.
+5. Use HTTPS for production; do not ship a private LAN IP or cleartext HTTP API URL in a release build.
+
+
+## Customer cancellation and delivery-run consistency fix — 2 January 2027
+
+- Customer/admin order cancellation now also marks an existing `SCHEDULED` or `ASSIGNED` delivery stop as `CANCELLED`, clears any pending OTP hash/expiry, and retains the stop as an audit record rather than deleting it.
+- Added the terminal `CANCELLED` delivery-stop state. Run closure treats cancelled stops as terminal, so a cancelled customer order does not leave a run permanently uncloseable.
+- Admin Orders data now refetches on page mount and browser-window focus, preventing a stale React Query cache from continuing to display `SCHEDULED` after the customer cancels.
+- Existing runs/stops remain historical; cancelled orders are not eligible for new run generation because order generation already selects only `SCHEDULED` orders and an order remains uniquely associated with its existing stop.
+- Verification pending: pull the branch, restart Spring Boot and the admin frontend, cancel a scheduled order that is already in a planned run, confirm Admin shows `CANCELLED`, and confirm the stop is marked `CANCELLED` and the run can close after its other stops are terminal. Run `.\\mvnw.cmd test` and `npm run build` before treating this as fully verified.
+
+
+### Delivery partner COD collection and home status fix — 2 January 2027
+- COD cash collection now uses the existing per-stop idempotency key for safe retries after network interruptions, and marks the order payment status `PAID` after the payment is successfully recorded.
+- The delivery app pre-fills the COD collection amount with the exact order total while allowing the partner to edit it.
+- Delivery home now loads all runs for the current business date (including closed runs) and displays each stop's delivery and payment status, so completed deliveries remain visible after the run is closed.
+
+
+## Automatic delivery-run completion and COD reconciliation — 2 January 2027
+
+- When the delivery partner completes or marks a stop failed, the backend checks every stop in that run. Once every stop is terminal (DELIVERED, FAILED or CANCELLED), the run automatically changes from IN_PROGRESS to COMPLETED and records its completion timestamp.
+- The admin/branch-manager Deliveries page now shows cash reconciliation only for COMPLETED runs. While a run is IN_PROGRESS, it explains that reconciliation becomes available after all stops are terminal.
+- Closing a run now requires COMPLETED, records the actual COD cash deposited, verifies that every delivered COD stop has a recorded cash collection, calculates the variance and then changes the run to CLOSED.
+- Verification pending: run .\mvnw.cmd test from the repository root and npm run build from frontend/; then test a multi-stop run including delivered, failed and cancelled stops, COD collection, automatic completion and final cash reconciliation. No local build or live workflow test is claimed.
