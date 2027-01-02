@@ -767,3 +767,15 @@ UI improvements now provide branch, date and active-slot selectors; active/activ
 - Verify the category API returns active categories with stable IDs and that category images/product `imageUrls` are publicly reachable; add catalogue images in admin where missing.
 - Validate search, category selection from Home deep links, sorting, multi-pack variant selection, unavailable products, repeated add-to-cart, cart persistence and checkout.
 - Confirm the catalogue endpoint's availability semantics and that all shown variants are eligible for customer purchase.
+
+
+## Customer mobile session/connectivity work — 2 January 2027
+
+A fix branch `fix/customer-mobile-network-session` contains changes to the customer Axios client, startup session restoration and Android development network configuration. The changes preserve refresh credentials during temporary network failures, refresh and rotate tokens after an expired-access-token 401, and add development-only API diagnostics. This is committed work, not yet verified on a physical device.
+
+Remaining verification:
+1. Install dependencies and run `npx tsc --noEmit` in `customer-app`.
+2. Restart Metro with cache cleared after the environment/config changes.
+3. Rebuild the Android development client so `usesCleartextTraffic` is applied; Expo Go may not inherit this app setting.
+4. Confirm OTP/login, app restart with a valid refresh token, expired access-token refresh, protected catalogue requests and retry after backend/network outage.
+5. Use HTTPS for production; do not ship a private LAN IP or cleartext HTTP API URL in a release build.
