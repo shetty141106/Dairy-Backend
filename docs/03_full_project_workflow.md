@@ -835,3 +835,11 @@ The Android Expo config now permits cleartext HTTP for local development builds,
 - COD cash collection now uses the existing per-stop idempotency key for safe retries after network interruptions, and marks the order payment status `PAID` after the payment is successfully recorded.
 - The delivery app pre-fills the COD collection amount with the exact order total while allowing the partner to edit it.
 - Delivery home now loads all runs for the current business date (including closed runs) and displays each stop's delivery and payment status, so completed deliveries remain visible after the run is closed.
+
+
+## Automatic delivery-run completion and COD reconciliation — 2 January 2027
+
+- When the delivery partner completes or marks a stop failed, the backend checks every stop in that run. Once every stop is terminal (DELIVERED, FAILED or CANCELLED), the run automatically changes from IN_PROGRESS to COMPLETED and records its completion timestamp.
+- The admin/branch-manager Deliveries page now shows cash reconciliation only for COMPLETED runs. While a run is IN_PROGRESS, it explains that reconciliation becomes available after all stops are terminal.
+- Closing a run now requires COMPLETED, records the actual COD cash deposited, verifies that every delivered COD stop has a recorded cash collection, calculates the variance and then changes the run to CLOSED.
+- Verification pending: run .\mvnw.cmd test from the repository root and npm run build from frontend/; then test a multi-stop run including delivered, failed and cancelled stops, COD collection, automatic completion and final cash reconciliation. No local build or live workflow test is claimed.
