@@ -16,6 +16,8 @@ import com.example.dairy_backend.inventory.service.InventoryService;
 import com.example.dairy_backend.order.dto.OrderDtos.*;
 import com.example.dairy_backend.order.entity.*;
 import com.example.dairy_backend.order.repository.OrderRepository;
+import com.example.dairy_backend.delivery.repository.DeliveryStopRepository;
+import com.example.dairy_backend.delivery.entity.DeliveryStopStatus;
 import com.example.dairy_backend.order.repository.OrderStatusHistoryRepository;
 import com.example.dairy_backend.product.entity.ProductVariant;
 import com.example.dairy_backend.product.service.ProductService;
@@ -37,6 +39,7 @@ public class OrderService {
     private static final ZoneId BUSINESS_ZONE = ZoneId.of("Asia/Kolkata");
 
     private final OrderRepository orderRepo;
+    private final DeliveryStopRepository deliveryStopRepo;
     private final OrderStatusHistoryRepository historyRepo;
     private final DeliverySlotRepository slotRepo;
     private final CustomerService customerService;
@@ -393,6 +396,17 @@ public class OrderService {
         order.setCancelReason(reason);
         order.setCancelledBy(actorId);
         orderRepo.save(order);
+
+        // A planned run may already contain this order. Keep the audit record,
+        // but make the stop terminal so it cannot be delivered or block run closure.
+        deliveryStopRepo.findByOrderId(order.getId()).ifPresent(stop -> {
+            if (stop.getStatus() == DeliveryStopStatus.SCHEDULED
+                    || stop.getStatus() == DeliveryStopStatus.ASSIGNED) {
+                stop.setStatus(DeliveryStopStatus.CANCELLED);
+                stop.setOtpHash(null);
+                stop.setOtpExpiresAt(null);
+            }
+        });
 
         recordHistory(order, oldStatus, OrderStatus.CANCELLED, reason, actorId);
         return toOrderResponse(order);
