@@ -382,6 +382,7 @@ public class DeliveryAllocationService {
 
         orderService.changeStatus(order.getId(), OrderStatus.DELIVERED, "Delivered with OTP", partnerId);
         ledgerService.chargeOrderDelivery(order, partnerId);
+        updateRunCompletion(stop.getRun());
         return toStopResponse(stop);
     }
 
@@ -411,6 +412,7 @@ public class DeliveryAllocationService {
                     stop.getRun().getBranch().getId(), item.getId(), partnerId, reason.getLabel());
         }
         orderService.changeStatus(stop.getOrder().getId(), OrderStatus.FAILED, reason.getLabel(), partnerId);
+        updateRunCompletion(stop.getRun());
         return toStopResponse(stop);
     }
 
@@ -483,8 +485,9 @@ public class DeliveryAllocationService {
     public DeliveryRunResponse closeRun(Long runId, CloseRunRequest req, CurrentUser user) {
         DeliveryRun run = findRunForUpdate(runId);
         branchAccessService.assertCanAccessBranch(user, run.getBranch().getId());
-        if (run.getStatus() != DeliveryRunStatus.IN_PROGRESS) {
-            throw new BusinessException(ErrorCode.INVALID_STATE_TRANSITION, "Only an IN_PROGRESS run can be closed");
+        if (run.getStatus() != DeliveryRunStatus.COMPLETED) {
+            throw new BusinessException(ErrorCode.INVALID_STATE_TRANSITION,
+                    "The run must be COMPLETED (all stops delivered, failed or cancelled) before it can be closed");
         }
         if (req.cashDeposited().signum() < 0) {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR, "Cash deposited cannot be negative");
@@ -513,6 +516,21 @@ public class DeliveryAllocationService {
         run.setClosedAt(Instant.now());
         run.setStatus(DeliveryRunStatus.CLOSED);
         return toRunResponse(runRepo.save(run));
+    }
+
+    private void updateRunCompletion(DeliveryRun run) {
+        if (run.getStatus() != DeliveryRunStatus.IN_PROGRESS) {
+            return;
+        }
+        boolean allStopsTerminal = run.getStops().stream().allMatch(stop ->
+                stop.getStatus() == DeliveryStopStatus.DELIVERED
+                        || stop.getStatus() == DeliveryStopStatus.FAILED
+                        || stop.getStatus() == DeliveryStopStatus.CANCELLED);
+        if (allStopsTerminal) {
+            run.setStatus(DeliveryRunStatus.COMPLETED);
+            run.setCompletedAt(Instant.now());
+            runRepo.save(run);
+        }
     }
 
     // --- Helpers ---
