@@ -195,8 +195,15 @@ public class DeliveryAllocationService {
 
     @Transactional(readOnly = true)
     public List<DeliveryRunResponse> listPartnerRunHistory(Long partnerId, LocalDate beforeDate) {
-        return runRepo.findByDeliveryPartnerIdAndDeliveryDateBeforeOrderByDeliveryDateDesc(partnerId, beforeDate)
-                .stream().map(this::toRunResponse).toList();
+        // Delivery may be completed against a run whose scheduled delivery date is
+        // later than the current date. History must therefore be based on terminal
+        // stop activity, not only on deliveryDate < tomorrow.
+        return runRepo.findByDeliveryPartnerIdOrderByDeliveryDateDesc(partnerId).stream()
+                .filter(run -> run.getStops().stream().anyMatch(stop ->
+                        stop.getStatus() == DeliveryStopStatus.DELIVERED
+                                || stop.getStatus() == DeliveryStopStatus.FAILED
+                                || stop.getStatus() == DeliveryStopStatus.CANCELLED))
+                .map(this::toRunResponse).toList();
     }
 
     @Transactional(readOnly = true)
