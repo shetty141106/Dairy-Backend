@@ -55,6 +55,17 @@ public final class DeliveryDtos {
             BigDecimal totalQty
     ) {}
 
+    public record DeliveryAddressResponse(
+            String label,
+            String line1,
+            String line2,
+            String landmark,
+            String city,
+            String pincode,
+            String contactName,
+            String contactPhone
+    ) {}
+
     public record DeliveryStopResponse(
             Long id,
             Long runId,
@@ -64,6 +75,7 @@ public final class DeliveryDtos {
             DeliveryStopStatus status,
             ProofType proofType,
             String addressSnapshot,
+            DeliveryAddressResponse deliveryAddress,
             BigDecimal orderTotal,
             String paymentMode,
             String paymentStatus,
