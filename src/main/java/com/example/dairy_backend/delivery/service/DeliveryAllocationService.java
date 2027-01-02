@@ -488,7 +488,8 @@ public class DeliveryAllocationService {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR, "Cash deposited cannot be negative");
         }
         boolean hasOpenStops = run.getStops().stream().anyMatch(stop ->
-                stop.getStatus() != DeliveryStopStatus.DELIVERED && stop.getStatus() != DeliveryStopStatus.FAILED);
+                stop.getStatus() != DeliveryStopStatus.DELIVERED && stop.getStatus() != DeliveryStopStatus.FAILED
+                        && stop.getStatus() != DeliveryStopStatus.CANCELLED);
         if (hasOpenStops) {
             throw new BusinessException(ErrorCode.INVALID_STATE_TRANSITION,
                     "All stops must be delivered or failed before closing the run");
